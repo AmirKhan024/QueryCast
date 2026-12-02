@@ -60,4 +60,19 @@ measurement. Full picture: `source_of_truth_v1.md`. Current progress: `STATUS.md
 
 ## Commands
 
-_Fill this in as they appear (e.g. `make up`, `make test`, `make benchmark`)._
+Keep this list current as new commands appear.
+
+| Task | Command |
+|---|---|
+| Start db + api | `docker compose up -d --build --wait` |
+| Stop (keep data) / wipe data | `docker compose down` / `docker compose down -v` |
+| Install Python deps | `uv sync` |
+| Unit tests only (no Docker) | `uv run pytest -m "not integration"` |
+| All tests (needs containers) | `uv run pytest` |
+| Lint / format | `uv run ruff check .` / `uv run ruff format .` |
+| API check | `curl http://127.0.0.1:8000/health` and `/ready` |
+| psql as admin | `docker compose exec db psql -U querycast -d querycast` |
+
+Notes: use `127.0.0.1`, not `localhost`, on Windows (IPv6 fallback makes connections slow).
+CI (`.github/workflows/ci.yml`) also runs gitleaks, pip-audit and Trivy; see LEARNING.md for how
+to run them locally.
