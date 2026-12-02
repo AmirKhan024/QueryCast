@@ -37,7 +37,12 @@ curl http://127.0.0.1:8000/ready
 | Secret scan | No leaks found (git history) | gitleaks |
 | Dependency vulnerabilities | No known vulnerabilities | pip-audit |
 | Image vulnerabilities | 1 HIGH (`libzstd1`) found → fixed with OS upgrade → 0 HIGH/CRITICAL | Trivy |
-| CI on GitHub | _see below_ | GitHub Actions |
+| CI on GitHub | All 3 jobs green on commit `e4515f0` (first run failed, see below) | GitHub Actions |
+
+**CI bug found and fixed:** the first CI run failed in integration tests. CI sets DB passwords as
+real environment variables, so the unit test "missing password raises an error" found a password.
+Unit tests now clear QueryCast's env vars automatically (`tests/unit/conftest.py`). Lesson: unit
+tests must not depend on the machine's environment.
 
 ## Decisions and deviations from the source of truth
 - **PostgreSQL 18** (latest stable; HypoPG packaged for it).
