@@ -1,0 +1,4 @@
+# Keep LF line endings in the repo (shell scripts break inside Linux containers with CRLF)
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf

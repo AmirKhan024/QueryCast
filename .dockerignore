@@ -1,0 +1,17 @@
+.env
+.env.*
+.git
+.venv
+.github
+.deepeval
+**/__pycache__
+.pytest_cache
+.ruff_cache
+data
+artifacts
+reports
+tests
+evals
+docker
+*.md
+!README.md

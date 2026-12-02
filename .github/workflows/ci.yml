@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-unit:
+    name: Lint + unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -m "not integration" -q
+
+  integration:
+    name: Integration + security tests (real Postgres)
+    runs-on: ubuntu-latest
+    needs: lint-and-unit
+    env:
+      QC_REQUIRE_DB: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Generate throwaway database passwords
+        run: |
+          pw1=$(openssl rand -hex 24); pw2=$(openssl rand -hex 24)
+          echo "::add-mask::$pw1"; echo "::add-mask::$pw2"
+          echo "POSTGRES_PASSWORD=$pw1" >> "$GITHUB_ENV"
+          echo "QC_READER_PASSWORD=$pw2" >> "$GITHUB_ENV"
+      - name: Start containers
+        run: docker compose up -d --build --wait
+      - name: Smoke test API
+        run: |
+          curl -fsS http://127.0.0.1:8000/health
+          curl -fsS http://127.0.0.1:8000/ready
+      - run: uv sync --frozen
+      - run: uv run pytest -q
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - if: always()
+        run: docker compose down -v
+
+  security-scans:
+    name: Secret, dependency and image scans
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Secret scan (gitleaks, full history)
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest git /repo --redact --no-banner
+      - name: Dependency vulnerabilities (pip-audit)
+        run: |
+          uv export --frozen --no-dev --no-emit-project --format requirements-txt -q > req.txt
+          uvx pip-audit --disable-pip -r req.txt
+      - name: Build API image
+        run: docker build -t querycast-api:ci .
+      - name: Image vulnerabilities (Trivy, HIGH/CRITICAL with a fix available)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
+            image --quiet --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 querycast-api:ci
