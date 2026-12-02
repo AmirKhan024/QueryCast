@@ -1,0 +1,49 @@
+[project]
+name = "querycast"
+version = "0.1.0"
+description = "Predict SQL query latency before execution and recommend indexes verified by measurement."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.165.0",
+    "psycopg[binary]>=3.3.9",
+    "pydantic-settings>=2.16.3",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/querycast"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "evals"]
+markers = ["integration: needs the Postgres container (docker compose up -d db)"]
+addopts = "-ra"
+filterwarnings = [
+    # Starlette suggests a different HTTP client package; revisit once it's well established.
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/F: errors, I: imports, B: bugbear, UP: modern syntax, S: security (bandit rules), SIM: simplify
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+"evals/**" = ["S101", "S105", "S106"]
+"conftest.py" = ["S101"]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+]
