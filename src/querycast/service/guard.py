@@ -16,8 +16,12 @@ Rules (all must pass):
 4. Functions: an allowlist of everyday SQL functions. Unknown functions are refused, which keeps
    out `pg_sleep`, `dblink`, `pg_read_file`, `query_to_xml` (runs a SQL string) and anything
    that could allocate huge memory while the planner folds constants (`repeat`, `lpad`...).
-5. No casts to `reg*` types (they look up catalog objects by name).
-6. Size limits: characters and AST nodes, so parsing and planning stay cheap.
+5. Types (casts): an allowlist of plain data types. This keeps out `reg*` types and their array
+   forms (`'{postgres}'::_regrole` looks up catalog objects and leaks whether they exist),
+   `%TYPE` references, and `bit(1000000)`. `char(n)`/`varchar(n)` lengths are capped: the
+   planner folds `'x'::char(10485760)` into a 10 MB padded value.
+6. Size limits: characters and AST nodes, so parsing and planning stay cheap. No function can
+   multiply its input (`replace` is out: nested, it grows 1000x per level while planning).
 
 This is layer 1. Behind it: plain EXPLAIN only (never ANALYZE), a read-only role, a READ ONLY
 transaction that is always rolled back, a statement timeout, and a check of the relations in
@@ -32,6 +36,16 @@ from pglast.visitors import Visitor
 
 MAX_SQL_CHARS = 20_000
 MAX_AST_NODES = 5_000
+MAX_CHAR_LENGTH = 1_000  # char(n) / varchar(n): padding allocates n characters per value
+
+# Plain data types a query may cast to (parser names; `int` arrives as pg_catalog.int4 etc.).
+ALLOWED_TYPES = frozenset(
+    {
+        "int2", "int4", "int8", "float4", "float8", "numeric", "bool", "text", "varchar",
+        "bpchar", "date", "time", "timetz", "timestamp", "timestamptz", "interval", "uuid",
+    }
+)  # fmt: skip
+_LENGTH_TYPES = frozenset({"varchar", "bpchar"})
 
 # Everyday SQL functions; none can sleep, touch files, run SQL strings or connect elsewhere.
 # Volatile functions (random, clock_timestamp...) are left out: they don't help prediction.
@@ -53,7 +67,7 @@ ALLOWED_FUNCTIONS = frozenset(
         # strings (TRIM / SUBSTRING / POSITION parse to btrim... / substring / position)
         "lower", "upper", "initcap", "length", "char_length", "character_length",
         "octet_length", "substring", "substr", "position", "strpos", "btrim", "ltrim", "rtrim",
-        "left", "right", "split_part", "replace", "concat", "concat_ws", "starts_with",
+        "left", "right", "split_part", "concat", "concat_ws", "starts_with",
         "reverse", "to_number",
         # math
         "abs", "round", "ceil", "ceiling", "floor", "trunc", "mod", "div", "power", "sqrt",
@@ -119,10 +133,8 @@ class _Walker(Visitor):
             self.relations.append(node)  # judged after the walk, once all CTE names are known
         elif isinstance(node, ast.FuncCall):
             self._function(_names(node.funcname))
-        elif isinstance(node, ast.TypeCast):
-            type_name = _names(node.typeName.names)[-1].lower()
-            if type_name.startswith("reg"):
-                raise UnsafeSQL("type_not_allowed", f"casts to {type_name} are not allowed")
+        elif isinstance(node, ast.TypeName):  # casts, and anywhere else a type is named
+            self._type(node)
 
     def _function(self, parts: list[str]) -> None:
         # Special syntax (EXTRACT, TRIM...) arrives as pg_catalog.<name>; anything else
@@ -134,6 +146,23 @@ class _Walker(Visitor):
             shown = ".".join(parts)
             raise UnsafeSQL("function_not_allowed", f"function {shown}() is not allowed")
         self.functions.add(name)
+
+    def _type(self, node: ast.TypeName) -> None:
+        parts = _names(node.names)
+        if len(parts) == 2 and parts[0] == "pg_catalog":
+            parts = parts[1:]
+        name = parts[-1].lower() if parts else ""
+        shown = ".".join(parts)
+        if node.pct_type or len(parts) != 1 or name not in ALLOWED_TYPES:
+            raise UnsafeSQL("type_not_allowed", f"type {shown} is not allowed")
+        for mod in node.typmods or ():
+            value = getattr(getattr(mod, "val", None), "ival", None)
+            if not isinstance(mod, ast.A_Const) or not isinstance(value, int):
+                raise UnsafeSQL("type_not_allowed", f"type {shown} needs constant modifiers")
+            if name in _LENGTH_TYPES and value > MAX_CHAR_LENGTH:
+                raise UnsafeSQL(
+                    "type_not_allowed", f"{shown} length is limited to {MAX_CHAR_LENGTH}"
+                )
 
     def check_relations(self) -> None:
         for rel in self.relations:
@@ -157,15 +186,24 @@ def check_sql(text: str, schema: str, tables: frozenset[str]) -> CheckedSQL:
         raise UnsafeSQL("too_long", f"SQL is longer than {MAX_SQL_CHARS} characters")
     if "\x00" in text:
         raise UnsafeSQL("nul_byte", "SQL contains a NUL byte")
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:  # e.g. a lone surrogate, sent as "\ud800" in JSON
+        raise UnsafeSQL("invalid_text", "SQL is not valid Unicode text") from None
     sql = text.strip()
     try:
         stmts = parse_sql(sql)
     except ParseError as exc:
         raise UnsafeSQL("syntax_error", f"syntax error: {exc}") from None
+    except Exception:  # anything unexpected from the parser: refuse, never crash
+        raise UnsafeSQL("syntax_error", "the SQL could not be parsed") from None
     if len(stmts) != 1:
         raise UnsafeSQL("multiple_statements", "send exactly one statement")
     walker = _Walker(schema, tables)
-    walker(stmts[0].stmt)
+    try:
+        walker(stmts[0].stmt)
+    except RecursionError:
+        raise UnsafeSQL("too_complex", "query is nested too deeply") from None
     walker.check_relations()
     return CheckedSQL(sql, frozenset(walker.tables), frozenset(walker.functions))
 

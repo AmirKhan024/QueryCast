@@ -135,6 +135,20 @@ ATTACKS = [
     ("SELECT 'plans'::regclass", "type_not_allowed", "catalog lookup by cast"),
     ("SELECT 'pg_sleep'::regproc", "type_not_allowed", "function lookup by cast"),
     ("SELECT CAST('x' AS pg_catalog.regtype)", "type_not_allowed", "catalog lookup by cast"),
+    # found by the independent review (2026-12-03), each confirmed against the live server
+    ("SELECT '{pg_authid}'::_regclass", "type_not_allowed", "reg* array form: catalog probe"),
+    ("SELECT '{postgres}'::_regrole", "type_not_allowed", "role existence leaks in the error"),
+    ("SELECT 'x'::pg_class.relname%TYPE", "type_not_allowed", "%TYPE resolves catalog columns"),
+    ("SELECT 'x'::char(10485760)", "type_not_allowed", "planner pads to 10 MB per value"),
+    ("SELECT 'x'::varchar(10485760)", "type_not_allowed", "oversized length"),
+    ("SELECT '1'::bit(1000000)", "type_not_allowed", "1M-bit literal folded into the plan"),
+    ("SELECT 'x'::public.mytype", "type_not_allowed", "user-defined type in another schema"),
+    (
+        "SELECT replace(replace('aaaa', 'a', 'aaaa'), 'a', 'aaaa')",
+        "function_not_allowed",
+        "nested replace multiplies size while planning",
+    ),
+    ("SELECT '\ud800'", "invalid_text", "lone surrogate crashed the parser call"),
     ("SELECT * FROM plans WHERE plan_id = $1", "parameter", "parameters are not supported"),
     (
         "SELECT * FROM XMLTABLE('/a' PASSING '<a/>' COLUMNS x int)",
@@ -194,6 +208,15 @@ def test_special_syntax_functions_are_allowed():
         "SELECT extract(day FROM started_at), trim(apn), substring(apn FROM 1 FOR 3), "
         "started_at AT TIME ZONE 'UTC', coalesce(bytes_up, 0), greatest(1, 2), current_date "
         "FROM data_sessions LIMIT 1"
+    )
+
+
+def test_everyday_casts_are_allowed():
+    guard(
+        "SELECT 1::int, 2::bigint, '3'::numeric(10, 2), 4::float, 'a'::text, 'b'::varchar(20), "
+        "'c'::char(5), true::boolean, '2026-08-01'::date, '2026-08-01'::timestamptz, "
+        "'1 day'::interval, interval '1' hour, CAST(5 AS double precision), "
+        "ARRAY[1, 2]::bigint[], '2026-08-01 10:00'::timestamp(3)"
     )
 
 

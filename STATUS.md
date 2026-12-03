@@ -4,7 +4,7 @@ _Last updated: 2026-12-03_
 
 ## Current stage
 
-**Stage 3: Service + first deploy** (next, not started)
+**Stage 3: Service + first deploy**: part 1 (local service) done; part 2 (AWS deploy) next
 
 ## Completed stages
 
@@ -25,8 +25,9 @@ _Last updated: 2026-12-03_
   `uv run querycast-data collect --scales xs,s,m,l --generated 200 --per-generated 4` (~1 h 48 min).
   Don't mix labels across runs (they drift ~10–30%). Don't run other DB work during a collect,
   and don't start a collect right after `generate`.
-- **Champion model: `artifacts/models/gbm_20261203T084924Z`** (git-ignored; `champion.json`
-  points to it). Rebuild bit-identically with
+- **Champion model: `artifacts/models/gbm_20261203T120623Z`** (git-ignored; `champion.json`
+  points to it). Same trees as Stage 2's `gbm_20261203T084924Z` (identical SHA-256), retrained
+  in Stage 3 only to add the risk calibration to its metadata. Rebuild bit-identically with
   `uv run querycast-model train data/datasets/20261203T063507Z` (~25 s). Results in
   `reports/stage-2-results/`. Headline (train generated → test hand-written): median q-error
   1.23× vs baseline 1.42×, p90 2.05× vs 4.22×.
@@ -34,10 +35,26 @@ _Last updated: 2026-12-03_
   a key whitelist. Never use `actual_rows`, buffers, `jit_functions`, `runs_ms`,
   `analyze_plan_json`.
 
-## Next up (Stage 3): start here in the next session
+## Stage 3 progress
 
-**Start of next session:** the user approved starting Stage 3. Do **part 1 locally first**
-(service, SQL guard, UI, tests; no AWS cost), then part 2 on AWS.
+Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
+
+**Part 1 (local) done:**
+- [x] SQL guard `src/querycast/service/guard.py` (pglast = PostgreSQL 18's parser; one SELECT,
+      benchmark tables only, function allowlist). `evals/security/test_sql_guard.py`: 90+
+      attacks refused, ~1,000 benchmark queries accepted.
+- [x] `/api/predict` `src/querycast/service/predict.py`: plain EXPLAIN as the read-only role in a
+      rolled-back READ ONLY transaction, timeout, binary cursor (one statement per call), plan
+      relation check. `evals/security/test_explain_layers.py` proves each DB layer with the
+      guard bypassed.
+- [x] Risk flags `src/querycast/predictor/risk.py`, calibrated at training time.
+- [x] Hardware check: `querycast-data fingerprint` → `QC_HARDWARE_ID`; mismatch = warning.
+- [x] UI (`src/querycast/api/static/`), security headers, rate limit, body limit, `/ready`.
+- [x] k6 load test (laptop): `reports/stage-3-results/load-local-laptop.json`.
+- [x] CI: end-to-end predict + refusal check after the training step.
+- [ ] Independent security review of the boundary (running / apply findings).
+
+**Part 2 (AWS) next: start here in the next session**
 - AWS access: CLI profile `querycast` (Sydney `ap-southeast-2`, role `AccountFullAccessRole`,
   short-lived). If commands fail with expired credentials, ask the user to run
   `aws login --profile querycast --region ap-southeast-2` in their own PowerShell window.
@@ -46,20 +63,12 @@ _Last updated: 2026-12-03_
   anything.
 - Record every AWS action in `docs/aws-setup-log.md` (what, why, command, output, where to see
   it in the console).
-
-- [ ] Plan the stage first (multi-file): API shape, SQL validation, UI choice (HTMX vs React),
-      AWS layout and cost; show the cost before creating anything
-- [ ] SQL input guard (untrusted SQL): parse with a real parser (e.g. sqlglot or pglast), allow a
-      single read-only SELECT; every attack idea → `evals/security/`
-- [ ] `/predict`: plain `EXPLAIN (FORMAT JSON)` as the read-only role with statement timeout →
-      features → champion model → `{predicted_ms, low_ms, high_ms, verdict}`; refuse to serve
-      if the model's `hardware_id` doesn't match (or warn)
-- [ ] Risk flag for plans the model can't judge (large `log_limit_discount`, unseen operators):
-      widen the range / say so (see Stage 2 known issues)
-- [ ] Simple UI; container (image already loads LightGBM); load test (k6/Locust)
-- [ ] AWS: Budget alerts first; EC2 + Docker Compose + HTTPS; re-collect the dataset and retrain
-      on the instance (labels are hardware-specific)
-- [ ] Tests, Stage 3 report, LEARNING.md section
+- [ ] Budget alert check; cost estimate (instance, disk, public IPv4) → user approval
+- [ ] EC2 + Docker Compose + Caddy (HTTPS) + firewall; uvicorn `--proxy-headers` with
+      `FORWARDED_ALLOW_IPS` = the proxy only, so the rate limiter sees real client IPs
+- [ ] A `tools` compose service (admin creds) to generate data, collect and train on the
+      instance (labels are hardware-specific); set `QC_HARDWARE_ID` there
+- [ ] Load test against the live URL, Stage 3 report, LEARNING.md section
 
 ## Blockers / needs the human
 
@@ -112,9 +121,20 @@ _Last updated: 2026-12-03_
 | 2026-12-03 | The user does the AWS console/server work themselves, guided step by step; no AWS keys for Claude | Learning value for interviews; fewer credentials to secure (supersedes the CLI-keys plan) |
 | 2026-12-03 | Claude operates AWS via the CLI with short-lived credentials from the user's own login (never pasted in chat); every action recorded step by step in `docs/aws-setup-log.md` | User's request (supersedes the row above): Free plan limits make guided clicking awkward; the log keeps the learning value |
 | 2026-12-03 | AWS region Sydney (ap-southeast-2), not Mumbai | Free plan can't change region; ~150 ms extra latency from India is fine for a demo |
+| 2026-12-03 | SQL guard uses pglast (libpg_query, PostgreSQL 18 grammar), not sqlglot or regex | Same parser as the server: no parser-differential bypasses; installs on Windows |
+| 2026-12-03 | Function **allowlist** (~90 common functions), not a denylist | Unknown = refused; denylists miss things (e.g. `repeat()` allocates 1 GB while the planner folds constants) |
+| 2026-12-03 | Tables: only the benchmark schema's; any `pg_*` name refused | `pg_catalog` is always on the search path, so unqualified `pg_authid` would resolve |
+| 2026-12-03 | EXPLAIN uses VERBOSE, and the plan's relations are checked against the schema | Authoritative "what did it touch" after the fact; VERBOSE gives identical features (tested) |
+| 2026-12-03 | EXPLAIN runs through a binary cursor | A default psycopg cursor without parameters uses the simple protocol and runs `SELECT 1; SELECT 2` (found by a test) |
+| 2026-12-03 | LIMIT-optimism risk at `log_limit_discount >= 2`; range widened to the factor measured on those rows (7.05×, 778 out-of-fold rows) | Out-of-fold p90 q-error 6–8× above the threshold vs 2.2× overall; widen with a measured number, never an invented one |
+| 2026-12-03 | Unseen operators / cost beyond training: flagged, range not widened | No measured error for these; say so instead of inventing a factor |
+| 2026-12-03 | Hardware mismatch warns instead of refusing | A fresh server must work before its own model is trained; the UI says the numbers are indicative |
+| 2026-12-03 | UI: static page + plain JavaScript (no HTMX/React, no CDN) | One endpoint; no build step; strict CSP `script-src 'self'`; `textContent` only, so no XSS |
+| 2026-12-03 | In-memory per-IP token bucket (30/min) | Enough for one instance; Redis-backed limits and auth are Stage 5 |
+| 2026-12-03 | `/ready` = database + model + benchmark data | A server without a model can't serve predictions; CI points the API at its smoke model explicitly (xs can't pass the gate) |
+| 2026-12-03 | Load testing with k6 as a Docker image | No Python dependency; runs on the compose network; same command on EC2 |
 
 ## Open questions
 
-- Web UI approach (HTMX vs small React app): decide in Stage 3.
 - Job queue library: decide in Stage 4.
 - LLM judge for DeepEval (Groq model vs other): decide in Stage 4.

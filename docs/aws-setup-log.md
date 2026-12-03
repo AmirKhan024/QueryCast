@@ -129,3 +129,36 @@ and approved before anything is created.
 
 **See it yourself:** search bar → **EC2** → left menu **Instances** (empty) and **Security Groups**
 (only `default`).
+
+## Step 5 – Prices before choosing a server (Claude, read-only, 2026-12-03)
+
+**What and why:** looked up which instance types the Free plan covers here, and their prices,
+so the cost is known before anything is created. Both calls are read-only and free.
+
+```
+aws ec2 describe-instance-types --profile querycast --region ap-southeast-2 \
+  --filters Name=free-tier-eligible,Values=true
+aws pricing get-products --profile querycast --region us-east-1 --service-code AmazonEC2 \
+  --filters regionCode=ap-southeast-2, instanceType=<type>, Linux, Shared tenancy   # (abridged)
+```
+(The Pricing API only lives in us-east-1, but it returns Sydney prices.)
+
+Sydney on-demand prices (USD, from the Pricing API on 2026-12-03):
+
+| Item | Price | If on 24/7 for a month (~720 h) |
+|---|---|---|
+| m7i-flex.large (2 vCPU, 8 GB, x86) | $0.1197 per hour | ~$86 |
+| c7i-flex.large (2 vCPU, 4 GB, x86) | $0.1107 per hour | ~$80 |
+| t3.small (2 vCPU, 2 GB, x86, burstable) | $0.0264 per hour | ~$19 |
+| t9g.small (2 vCPU, 2 GB, ARM Graviton5, burstable) | $0.0263 per hour | ~$19 |
+| t4g.small (2 vCPU, 2 GB, ARM, burstable) | $0.0212 per hour | ~$15 |
+| t3.micro (2 vCPU, 1 GB, x86, burstable) | $0.0132 per hour | ~$10 |
+| gp3 disk | $0.192 per GB-month | ~$6 for 30 GB |
+| Public IPv4 address (in use or idle) | $0.005 per hour | ~$3.60 |
+
+**What it means:** on the Free plan, usage is paid from the $120 credit. An `m7i-flex.large`
+running all the time would use the credit up in about 5–6 weeks, so the hosting shape needs a
+decision before anything is created (see STATUS.md, part 2).
+
+**See it yourself:** console search bar → **EC2** → **Instance types** (filter "Free tier
+eligible"); prices at https://aws.amazon.com/ec2/pricing/on-demand/ (region Asia Pacific (Sydney)).
