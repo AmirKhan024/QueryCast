@@ -74,7 +74,8 @@ def prepare(df: pl.DataFrame) -> Prepared:
         "rows_used": usable.height,
         "rows_ok": int(ok.sum()),
         "rows_censored": int((~ok).sum()),
-        "rows_dropped_error": df.height - usable.height,
+        # Errors, and timeouts of the plain EXPLAIN itself: no plan, so nothing to predict from.
+        "rows_dropped_no_plan": df.height - usable.height,
         "templates": usable["template_id"].n_unique(),
         "scales": sorted(usable["scale"].unique().to_list()),
     }
@@ -295,7 +296,9 @@ def headline_interval(p: Prepared, k: int, seed: int) -> dict[str, Any] | None:
     return {
         "target_coverage": M.INTERVAL_COVERAGE,
         "factor": round(factor, 3),
-        "test_coverage": M.interval_coverage(final.predict(p.x[lab]), p.ms[lab], factor),
+        # Over labelled rows only: censored rows have no exact latency to check against.
+        "test_coverage_labelled": M.interval_coverage(final.predict(p.x[lab]), p.ms[lab], factor),
+        "test_rows_censored": int((hand & ~p.ok).sum()),
     }
 
 
@@ -396,7 +399,8 @@ def to_markdown(results: dict[str, Any]) -> str:
         i = results["interval"]
         lines += [
             "",
-            f"90% range (headline): factor {i['factor']}, coverage on test {i['test_coverage']}",
+            f"90% range (headline): factor {i['factor']}, coverage on labelled test rows "
+            f"{i['test_coverage_labelled']} ({i['test_rows_censored']} censored test rows)",
         ]
     lines += [
         "",

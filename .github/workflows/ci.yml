@@ -53,6 +53,8 @@ jobs:
       - run: uv run pytest -q
       - name: Build the xs dataset with one command (end-to-end check)
         run: uv run querycast-data build --scales xs --params 2 --runs 3 --generated 30 --per-generated 2
+      - name: Evaluate + train the predictor on it (smoke test; xs numbers are not meaningful)
+        run: uv run querycast-model train latest --bootstrap 50
       - name: Container logs on failure
         if: failure()
         run: docker compose logs --no-color

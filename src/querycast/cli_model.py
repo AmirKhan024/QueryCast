@@ -34,16 +34,29 @@ MODELS = Path("artifacts/models")
 log = logging.getLogger("querycast.model")
 
 
-def resolve_run(arg: str, root: Path = DATASETS) -> Path:
-    """A dataset directory, or `latest`: the newest run whose manifest says complete."""
+def _complete(run: Path) -> bool:
+    try:
+        manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return manifest.get("complete") is True and (run / "workload.parquet").is_file()
+
+
+def resolve_run(arg: str, root: Path = DATASETS, allow_incomplete: bool = False) -> Path:
+    """A dataset directory, or `latest`: the newest run whose manifest says complete.
+
+    An interrupted collection leaves a partial dataset (some scales or configs missing); training
+    on it silently would skew every number, so it is refused unless explicitly allowed.
+    """
     if arg != "latest":
         path = Path(arg)
         if not (path / "workload.parquet").is_file():
             raise FileNotFoundError(f"no workload.parquet in {path}")
+        if not allow_incomplete and not _complete(path):
+            raise ValueError(f"{path} is not a complete run (use --allow-incomplete to override)")
         return path
     for run in sorted((p for p in root.glob("*") if p.is_dir()), reverse=True):
-        manifest = run / "manifest.json"
-        if manifest.is_file() and json.loads(manifest.read_text(encoding="utf-8")).get("complete"):
+        if _complete(run):
             return run
     raise FileNotFoundError(f"no complete dataset under {root}")
 
@@ -59,7 +72,7 @@ def _write(out: Path, results: dict[str, Any]) -> None:
 
 
 def _evaluate(args: argparse.Namespace) -> tuple[Path, dict[str, Any], dict[str, np.ndarray]]:
-    run = resolve_run(args.dataset)
+    run = resolve_run(args.dataset, allow_incomplete=args.allow_incomplete)
     log.info("dataset %s", run)
     df = pl.read_parquet(run / "workload.parquet")
     results, oof = evaluate(df, k=args.folds, n_boot=args.bootstrap, seed=args.seed, log=log.info)
@@ -86,15 +99,22 @@ def cmd_train(args: argparse.Namespace) -> int:
     model = GbmModel().fit(p.x[p.ok], p.ms[p.ok])
     baseline = CostBaseline().fit(p.cost[p.ok], p.ms[p.ok])
     # 90% range from grouped out-of-fold errors: error on templates the model hadn't seen.
-    factor = M.interval_factor(oof["pred"], oof["actual"]) if oof else 10.0
-    head = results["splits"].get("generated_to_handwritten", {}).get("predictors", {})
+    if not oof:
+        raise ValueError("no grouped cross-validation results: need at least 2 templates")
+    factor = M.interval_factor(oof["pred"], oof["actual"])
     meta = {
         "trained_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "dataset": results["dataset"],
         "code": results["code"],
         "train_rows": int(p.ok.sum()),
         "gate": results["gate"],
-        "headline": {k: v["q_error"] for k, v in head.items()},
+        # Evaluation numbers come from models trained per split (e.g. generated-only for the
+        # headline); this saved model is then trained on all labelled rows.
+        "eval_summary": {
+            name: {k: v["q_error"] for k, v in s.get("predictors", {}).items()}
+            for name, s in results["splits"].items()
+        },
+        "interval_source": "grouped_kfold out-of-fold q-error, 90th percentile (labelled rows)",
         "feature_importance_gain": model.importance(),
     }
     model_id = f"gbm_{_stamp()}"
@@ -121,6 +141,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--folds", type=int, default=DEFAULT_FOLDS)
         p.add_argument("--bootstrap", type=int, default=DEFAULT_BOOT, help="resamples for CIs")
         p.add_argument("--seed", type=int, default=0)
+        p.add_argument("--allow-incomplete", action="store_true", help="accept a partial run")
 
     ev = sub.add_parser("evaluate", help="run every evaluation split and save the results")
     common(ev)

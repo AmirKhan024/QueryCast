@@ -59,9 +59,24 @@ def _tamper(saved, **changes):
         ({"feature_names": list(reversed(FEATURE_NAMES))}, "disagree on features"),
         ({"interval_factor": 0.5}, "invalid interval_factor"),
         ({"interval_factor": float("nan")}, "invalid interval_factor"),
+        ({"interval_factor": 1e9}, "invalid interval_factor"),
+        ({"feature_names": [FEATURE_NAMES[0], FEATURE_NAMES[0]]}, "doesn't produce"),
+        ({"model_sha256": "0" * 64}, "hash does not match"),
+        ({"baseline": {"intercept": 0, "slope": 1, "evil": 2}}, "invalid baseline"),
+        ({"offset": {"intercept": float("inf"), "slope": 1}}, "invalid baseline"),
     ],
 )
 def test_tampered_metadata_is_refused(saved, changes, message):
     _tamper(saved, **changes)
     with pytest.raises(ValueError, match=message):
+        load(saved, "m1")
+
+
+def test_modified_model_file_is_refused(saved):
+    """The model file can't be swapped or edited without updating the hash in its metadata."""
+    path = saved / "m1" / "model.txt"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace("leaf_value=", "leaf_value=9"), encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="hash does not match"):
         load(saved, "m1")
