@@ -4,6 +4,7 @@
     querycast-data collect  --scales xs,s          # measure the workload -> Parquet
     querycast-data build    --scales xs            # both, in one command
     querycast-data templates                       # list the query templates
+    querycast-data summarize data/datasets/<run_id> # write summary.json for a dataset
 
 Only ever point this at a database you own: it drops and recreates `bench_*` schemas and executes
 the workload queries.
@@ -22,6 +23,7 @@ from querycast.data import spec as S
 from querycast.data.load import generate_scale
 from querycast.data.schema import INDEX_CONFIGS
 from querycast.workload.runner import CollectConfig, collect
+from querycast.workload.summary import summarize_run
 from querycast.workload.templates import TEMPLATES
 
 DEFAULT_OUT = Path("data/datasets")
@@ -49,8 +51,10 @@ def _collect(args: argparse.Namespace, settings: Settings) -> None:
         template_ids=args.templates,
     )
     run_dir = collect(settings, cfg, args.out)
+    summarize_run(run_dir)
     print(f"dataset: {run_dir / 'workload.parquet'}")
     print(f"manifest: {run_dir / 'manifest.json'}")
+    print(f"summary:  {run_dir / 'summary.json'}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -77,6 +81,8 @@ def main(argv: list[str] | None = None) -> int:
     scales_arg(p_build)
     collect_args(p_build)
     sub.add_parser("templates", help="list query templates")
+    p_sum = sub.add_parser("summarize", help="write summary.json for a collected dataset")
+    p_sum.add_argument("run_dir", type=Path)
 
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -84,6 +90,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "templates":
         for t in TEMPLATES:
             print(f"{t.family:20} {t.id}")
+        return 0
+    if args.command == "summarize":
+        print(json.dumps(summarize_run(args.run_dir), indent=2))
         return 0
     for name in args.scales:
         S.get_scale(name)  # fail fast on typos
