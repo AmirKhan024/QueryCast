@@ -44,17 +44,33 @@ jobs:
           echo "POSTGRES_PASSWORD=$pw1" >> "$GITHUB_ENV"
           echo "QC_READER_PASSWORD=$pw2" >> "$GITHUB_ENV"
       - name: Start containers
-        run: docker compose up -d --build --wait
-      - name: Smoke test API
         run: |
-          curl -fsS http://127.0.0.1:8000/health
-          curl -fsS http://127.0.0.1:8000/ready
+          # Created by the runner user first, so training can write the models the API mounts.
+          mkdir -p artifacts/models
+          docker compose up -d --build --wait
+      - name: Smoke test API (no model yet, so only liveness)
+        run: curl -fsS http://127.0.0.1:8000/health
       - run: uv sync --frozen
       - run: uv run pytest -q
       - name: Build the xs dataset with one command (end-to-end check)
         run: uv run querycast-data build --scales xs --params 2 --runs 3 --generated 30 --per-generated 2
       - name: Evaluate + train the predictor on it (smoke test; xs numbers are not meaningful)
         run: uv run querycast-model train latest --bootstrap 50
+      - name: End-to-end API check with the trained model
+        run: |
+          # The xs smoke dataset is too small to pass the promotion gate, so for this test only
+          # the API is pointed at the model just trained (a real deploy keeps the gate).
+          model=$(ls artifacts/models | grep '^gbm_' | head -n 1)
+          echo "{\"model_id\": \"$model\"}" > artifacts/models/champion.json
+          docker compose restart api && docker compose up -d --wait
+          curl -fsS http://127.0.0.1:8000/ready
+          url=http://127.0.0.1:8000/api/predict
+          ok='{"sql": "SELECT count(*) FROM call_records WHERE subscriber_id = 1", "scale": "xs"}'
+          curl -fsS -X POST "$url" -H 'content-type: application/json' -d "$ok"
+          bad='{"sql": "DROP TABLE plans", "scale": "xs"}'
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$url" \
+            -H 'content-type: application/json' -d "$bad")
+          test "$code" = "422"
       - name: Container logs on failure
         if: failure()
         run: docker compose logs --no-color

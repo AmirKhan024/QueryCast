@@ -5,6 +5,7 @@
     querycast-data build    --scales xs            # both, in one command
     querycast-data templates                       # list the query templates
     querycast-data summarize data/datasets/<run_id> # write summary.json for a dataset
+    querycast-data fingerprint                     # hardware_id of the database server
 
 Only ever point this at a database you own: it drops and recreates `bench_*` schemas and executes
 the workload queries.
@@ -22,6 +23,7 @@ from querycast.config import Settings
 from querycast.data import spec as S
 from querycast.data.load import generate_scale
 from querycast.data.schema import INDEX_CONFIGS
+from querycast.workload.fingerprint import collect_fingerprint
 from querycast.workload.generated import DEFAULT_GEN_SEED, generate_templates
 from querycast.workload.runner import CollectConfig, collect
 from querycast.workload.summary import summarize_run
@@ -92,6 +94,8 @@ def main(argv: list[str] | None = None) -> int:
     p_tpl.add_argument("--gen-seed", type=int, default=DEFAULT_GEN_SEED)
     p_sum = sub.add_parser("summarize", help="write summary.json for a collected dataset")
     p_sum.add_argument("run_dir", type=Path)
+    p_fp = sub.add_parser("fingerprint", help="print the server's hardware_id (QC_HARDWARE_ID)")
+    p_fp.add_argument("--full", action="store_true", help="print the whole fingerprint as JSON")
 
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -104,6 +108,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "summarize":
         print(json.dumps(summarize_run(args.run_dir), indent=2))
+        return 0
+    if args.command == "fingerprint":
+        with psycopg.connect(**Settings().admin_conninfo()) as conn:
+            fp = collect_fingerprint(conn)
+        print(json.dumps(fp, indent=2) if args.full else fp["hardware_id"])
         return 0
     for name in args.scales:
         S.get_scale(name)  # fail fast on typos
