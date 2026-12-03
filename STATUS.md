@@ -50,22 +50,41 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
 - [x] Risk flags `src/querycast/predictor/risk.py`, calibrated at training time.
 - [x] Hardware check: `querycast-data fingerprint` → `QC_HARDWARE_ID`; mismatch = warning.
 - [x] UI (`src/querycast/api/static/`), security headers, rate limit, body limit, `/ready`.
-- [x] k6 load test (laptop): `reports/stage-3-results/load-local-laptop.json`.
-- [x] CI: end-to-end predict + refusal check after the training step.
-- [ ] Independent security review of the boundary (running / apply findings).
+- [x] k6 load test (laptop, final code): 24,960 predictions, 0 failures, ~305 req/s, p95 73 ms
+      (`reports/stage-3-results/load-local-laptop.json`).
+- [x] CI: end-to-end predict + refusal check after the training step (not yet run on GitHub:
+      nothing pushed this session).
+- [x] Independent security review: findings re-tested live, then fixed + tested (type
+      allowlist incl. a `_regrole` catalog probe, `char(n)`/`bit`/`replace` amplification while
+      planning, chunked-body limit, surrogate crash, `/ready` cache, IPv6 /64 rate keys).
 
 **Part 2 (AWS) next: start here in the next session**
 - AWS access: CLI profile `querycast` (Sydney `ap-southeast-2`, role `AccountFullAccessRole`,
   short-lived). If commands fail with expired credentials, ask the user to run
   `aws login --profile querycast --region ap-southeast-2` in their own PowerShell window.
-- The account is empty (only the default security group). The likely server is `m7i-flex.large`
-  (8 GB, Free-plan eligible). Check the price and credit usage and get approval before creating
-  anything.
+- The account is empty (only the default security group). Prices were looked up
+  (`docs/aws-setup-log.md` Step 5): an always-on `m7i-flex.large` is ~$86/month, which would use
+  the $120 credit in ~6 weeks. **Decide the hosting shape with the user before creating
+  anything.** Options (monthly, always-on, incl. ~30 GB gp3 ≈ $6 and public IPv4 ≈ $3.60):
+  - **A. Measure big, serve small** (Claude's recommendation): rent `m7i-flex.large` for a few
+    hours (~$1) to generate data, collect and train (stable, non-burstable CPU, all scales);
+    serve 24/7 from a `t3.small` (~$29/month) with the same data and pinned planner settings.
+    Predictions then mean "latency on the reference server". Needs a small design change: the
+    model's hardware becomes the stated target, and `QC_HARDWARE_ID` compares planner settings.
+  - **B. One small server for everything:** `t3.small` (~$29/month). Simplest, but a 2 GB
+    burstable CPU gives noisier labels (CPU credits run out during a 2-hour collection unless
+    "unlimited" mode is on for that window) and scale `l` is too big for it.
+  - **C. `m7i-flex.large` only while demoing** (~$10–25/month): the demo link is down most of
+    the time, which is bad for a resume link.
+  - Not viable: `m7i-flex.large` always on (~$96/month).
 - Record every AWS action in `docs/aws-setup-log.md` (what, why, command, output, where to see
   it in the console).
 - [ ] Budget alert check; cost estimate (instance, disk, public IPv4) → user approval
 - [ ] EC2 + Docker Compose + Caddy (HTTPS) + firewall; uvicorn `--proxy-headers` with
       `FORWARDED_ALLOW_IPS` = the proxy only, so the rate limiter sees real client IPs
+- [ ] Deferred from the review to the server setup: a separate least-privilege DB role for the
+      public API (no `pg_read_all_stats`; `CONNECTION LIMIT`, `idle_in_transaction_session_timeout`,
+      `lock_timeout`); `mem_limit`/`pids_limit` on the db container; proxy body-size limit
 - [ ] A `tools` compose service (admin creds) to generate data, collect and train on the
       instance (labels are hardware-specific); set `QC_HARDWARE_ID` there
 - [ ] Load test against the live URL, Stage 3 report, LEARNING.md section
@@ -133,6 +152,8 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
 | 2026-12-03 | In-memory per-IP token bucket (30/min) | Enough for one instance; Redis-backed limits and auth are Stage 5 |
 | 2026-12-03 | `/ready` = database + model + benchmark data | A server without a model can't serve predictions; CI points the API at its smoke model explicitly (xs can't pass the gate) |
 | 2026-12-03 | Load testing with k6 as a Docker image | No Python dependency; runs on the compose network; same command on EC2 |
+| 2026-12-03 | Review findings reproduced live before fixing; casts use a type allowlist, `char`/`varchar` ≤ 1,000, no `bit`, no `replace` | The reviewer had no shell; all 6 testable findings were real (e.g. `_regrole` leaked role existence; `char(10485760)` allocates 10 MB while planning) |
+| 2026-12-03 | Request size counted while streaming (ASGI middleware), not only via Content-Length | A chunked 200 KB body was read in full before |
 
 ## Open questions
 
