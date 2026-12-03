@@ -15,9 +15,9 @@ build/
 dist/
 
 # Data, models, results (large / generated)
-data/
-artifacts/
-mlruns/
+/data/
+/artifacts/
+/mlruns/
 *.parquet
 *.csv.gz
 
