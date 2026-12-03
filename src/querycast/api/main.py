@@ -8,6 +8,7 @@
 /              the web UI (static files, no framework)
 """
 
+import ipaddress
 import logging
 import threading
 import time
@@ -17,11 +18,13 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, Request, Response, status
+from fastapi import FastAPI, HTTPException, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from querycast import __version__
 from querycast.api.examples import EXAMPLES
@@ -34,6 +37,7 @@ from querycast.service.predict import PostgresExplainer, PredictionService, Serv
 logger = logging.getLogger("querycast.api")
 STATIC = Path(__file__).parent / "static"
 MAX_BODY_BYTES = 64 * 1024
+READY_CACHE_S = 5.0  # /ready hits the database; repeated calls within this reuse the answer
 
 # Strict browser policy: only our own scripts/styles, no inline code, no framing.
 SECURITY_HEADERS = {
@@ -73,6 +77,47 @@ class RateLimiter:
             return allowed
 
 
+def client_key(host: str) -> str:
+    """Rate-limit key: the IPv4 address, or the IPv6 /64 network (one home/server gets a whole
+    /64, so per-address limits would be trivial to dodge)."""
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return host
+    if ip.version == 6:
+        return str(ipaddress.ip_network(f"{ip}/64", strict=False))
+    return str(ip)
+
+
+class BodySizeLimit:
+    """Counts request body bytes as they arrive and stops at the limit.
+
+    Checking the Content-Length header alone is not enough: a chunked upload has none, and the
+    whole body would be read into memory before validation (confirmed with a 200 KB request).
+    """
+
+    def __init__(self, app: ASGIApp, max_bytes: int):
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        received = 0
+
+        async def limited() -> Message:
+            nonlocal received
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > self.max_bytes:
+                    raise HTTPException(413, f"request body over {self.max_bytes} bytes")
+            return message
+
+        await self.app(scope, limited, send)
+
+
 def build_service(settings: Settings) -> tuple[PredictionService, Callable[[], None]]:
     """The real service: a pooled read-only connection and the champion model."""
     explainer = PostgresExplainer(settings)
@@ -97,6 +142,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.service = service
     app.state.limiter = RateLimiter(settings.rate_limit_per_min)
     app.state.schemas = []
+    app.state.schemas_at = 0.0
     try:
         yield
     finally:
@@ -111,6 +157,7 @@ app = FastAPI(
     redoc_url=None,
 )
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+app.add_middleware(BodySizeLimit, max_bytes=MAX_BODY_BYTES)
 
 
 @app.middleware("http")
@@ -135,6 +182,12 @@ async def service_error(_request: Request, exc: ServiceError) -> JSONResponse:
     return _error(exc.status, exc.code, exc.message)
 
 
+@app.exception_handler(StarletteHTTPException)
+async def http_error(_request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    codes = {404: "not_found", 405: "method_not_allowed", 413: "too_large"}
+    return _error(exc.status_code, codes.get(exc.status_code, "http_error"), str(exc.detail))
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
     # The default handler echoes the input back; a short reason is enough.
@@ -148,9 +201,12 @@ def _service(request: Request) -> PredictionService:
 
 
 def _schemas(request: Request, refresh: bool = False) -> list[str]:
-    if refresh or not request.app.state.schemas:
-        request.app.state.schemas = _service(request).explainer.available_schemas()
-    return request.app.state.schemas
+    state = request.app.state
+    stale = time.monotonic() - state.schemas_at > READY_CACHE_S
+    if not state.schemas or (refresh and stale):
+        state.schemas = _service(request).explainer.available_schemas()
+        state.schemas_at = time.monotonic()
+    return state.schemas
 
 
 def _scales(schemas: list[str]) -> list[str]:
@@ -204,7 +260,7 @@ class PredictRequest(BaseModel):
 @app.post("/api/predict")
 def predict(body: PredictRequest, request: Request) -> dict[str, Any]:
     client = request.client.host if request.client else "unknown"
-    if not request.app.state.limiter.allow(client):
+    if not request.app.state.limiter.allow(client_key(client)):
         raise ServiceError(429, "rate_limited", "too many requests; wait a minute")
     try:
         schemas = _schemas(request)

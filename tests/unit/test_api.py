@@ -158,3 +158,32 @@ def test_examples_are_accepted_by_the_guard_except_the_refusal_demo():
 
 def test_docs_page_is_disabled(client):
     assert client.get("/docs").status_code == 404
+
+
+def test_chunked_bodies_are_limited_while_streaming(client):
+    """No Content-Length header: the size must be counted as the body arrives."""
+
+    def chunks():
+        for _ in range(20):
+            yield b"x" * 8192
+
+    r = client.post("/api/predict", content=chunks(), headers={"content-type": "application/json"})
+    assert r.status_code == 413
+    assert r.json()["error"]["code"] == "too_large"
+    assert "content-security-policy" in r.headers
+
+
+def test_ready_reuses_a_recent_database_check(client, fake):
+    """Hammering /ready must not tie up the connection pool."""
+    before = fake.schema_calls
+    for _ in range(20):
+        assert client.get("/ready").status_code == 200
+    assert fake.schema_calls - before <= 1
+
+
+def test_rate_limit_key_groups_ipv6_by_64():
+    a = main.client_key("2001:db8:1:2:aaaa::1")
+    b = main.client_key("2001:db8:1:2:bbbb::2")
+    assert a == b == "2001:db8:1:2::/64"
+    assert main.client_key("203.0.113.7") == "203.0.113.7"
+    assert main.client_key("testclient") == "testclient"

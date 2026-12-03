@@ -69,6 +69,7 @@ class FakeExplainer:
         self.schemas = ["bench_xs", "bench_l"] if schemas is None else schemas
         self.calls: list[tuple[str, str]] = []
         self.error: Exception | None = None
+        self.schema_calls = 0
 
     def explain(self, text: str, schema: str) -> dict[str, Any]:
         self.calls.append((text, schema))
@@ -77,6 +78,7 @@ class FakeExplainer:
         return self.doc
 
     def available_schemas(self) -> list[str]:
+        self.schema_calls += 1
         if self.error:
             raise self.error
         return self.schemas
