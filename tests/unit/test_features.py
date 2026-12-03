@@ -168,3 +168,32 @@ def test_feature_matrix_order_and_shape():
     i = F.FEATURE_NAMES.index("n_nodes")
     assert np.all(x[:, i] == 4)
     assert F.feature_matrix([]).shape == (0, len(F.FEATURE_NAMES))
+
+
+def test_limit_discount_and_max_node_cost():
+    """LIMIT optimism: the Limit costs 14 but its input would cost 2,000,000 to run fully."""
+    plan = {
+        "Plan": {
+            "Node Type": "Limit",
+            "Total Cost": 14.0,
+            "Plan Rows": 10,
+            "Plan Width": 8,
+            "Plans": [
+                {
+                    "Node Type": "Merge Join",
+                    "Join Type": "Anti",
+                    "Total Cost": 2e6,
+                    "Plan Rows": 1e5,
+                }
+            ],
+        }
+    }
+    f = F.plan_features(plan)
+    assert f["log_limit_discount"] == pytest.approx(math.log1p(2e6) - math.log1p(14.0))
+    assert f["log_max_node_cost"] == pytest.approx(math.log1p(2e6))
+    assert F.plan_features(PLAN)["log_limit_discount"] == 0
+
+
+def test_only_whitelisted_jit_keys_can_be_read():
+    with pytest.raises(KeyError, match="not whitelisted"):
+        F._jit({"JIT": {"Timing": {}}}, "Timing")

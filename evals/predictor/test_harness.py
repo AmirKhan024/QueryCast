@@ -94,7 +94,7 @@ def results():
 
 def test_prepare_drops_errors_and_keeps_censored_without_label(prepared):
     p = prepared
-    assert p.meta["rows_dropped_error"] == 1 and p.meta["rows_censored"] == 1
+    assert p.meta["rows_dropped_no_plan"] == 1 and p.meta["rows_censored"] == 1
     assert len(p.ms) == p.meta["rows_used"] == p.meta["rows"] - 1
     censored = ~p.ok
     assert np.isnan(p.ms[censored]).all() and p.slow[censored].all()

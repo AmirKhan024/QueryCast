@@ -13,7 +13,7 @@ from typing import Any
 
 import numpy as np
 
-FEATURE_VERSION = "1"
+FEATURE_VERSION = "2"  # v2: limit-discount and max-node-cost features
 
 # Operators that get their own count / cost / rows features. Anything else goes to "other".
 NODE_TYPES = (
@@ -95,6 +95,8 @@ def _build_names() -> list[str]:
         "log_scan_rows",
         "log_sort_bytes",
         "log_hash_bytes",
+        "log_max_node_cost",
+        "log_limit_discount",
         "jit_planned",
         "jit_functions",
         "jit_inlining",
@@ -121,12 +123,31 @@ def _get(node: dict[str, Any], key: str, default: Any = None) -> Any:
     return node.get(key, default)
 
 
+# Top-level plan-document keys read for JIT (planned compilation, reported by plain EXPLAIN).
+_JIT_KEYS = frozenset({"Functions", "Options"})
+_JIT_OPTIONS = frozenset({"Inlining", "Optimization"})
+
+
+def _jit(explain: dict[str, Any], key: str, default: Any = None) -> Any:
+    if key not in _JIT_KEYS:
+        raise KeyError(f"JIT key {key!r} is not whitelisted for features")
+    jit = explain.get("JIT")
+    return jit.get(key, default) if isinstance(jit, dict) else default
+
+
 def plan_features(explain: dict[str, Any]) -> dict[str, float]:
     """Features for one plan, as returned by `EXPLAIN (FORMAT JSON)` (the object holding "Plan")."""
     root = explain["Plan"]
     f = dict.fromkeys(FEATURE_NAMES, 0.0)
     relations: set[str] = set()
-    sums = {"max_rows": 0.0, "scan_rows": 0.0, "sort_bytes": 0.0, "hash_bytes": 0.0}
+    sums = {
+        "max_rows": 0.0,
+        "scan_rows": 0.0,
+        "sort_bytes": 0.0,
+        "hash_bytes": 0.0,
+        "max_cost": 0.0,
+        "limit_discount": 0.0,
+    }
     per_type: dict[str, list[float]] = {}  # slug -> [count, own cost, rows]
 
     def walk(node: dict[str, Any], depth: int) -> None:
@@ -168,6 +189,14 @@ def plan_features(explain: dict[str, Any]) -> dict[str, float]:
         if node_type == "Hash":
             sums["hash_bytes"] += rows * width
         sums["max_rows"] = max(sums["max_rows"], rows)
+        sums["max_cost"] = max(sums["max_cost"], total)
+        if node_type == "Limit" and children:
+            # A Limit's cost is a fraction of its input's: the planner assumes it can stop early.
+            # A big discount flags "LIMIT optimism" (e.g. an anti-join that must scan far before
+            # finding enough rows): cost 14 in the plan, 25 s in reality in our dataset.
+            child_total = float(_get(children[0], "Total Cost", 0))
+            discount = math.log1p(child_total) - math.log1p(total)
+            sums["limit_discount"] = max(sums["limit_discount"], discount)
         for child in children:
             walk(child, depth + 1)
 
@@ -182,15 +211,16 @@ def plan_features(explain: dict[str, Any]) -> dict[str, float]:
     f["log_scan_rows"] = math.log1p(sums["scan_rows"])
     f["log_sort_bytes"] = math.log1p(sums["sort_bytes"])
     f["log_hash_bytes"] = math.log1p(sums["hash_bytes"])
+    f["log_max_node_cost"] = math.log1p(sums["max_cost"])
+    f["log_limit_discount"] = sums["limit_discount"]
     # Plain EXPLAIN reports planned JIT compilation (cost above jit_above_cost) at the top level.
-    jit = explain.get("JIT")
-    if isinstance(jit, dict):
+    if isinstance(explain.get("JIT"), dict):
         f["jit_planned"] = 1.0
-        f["jit_functions"] = float(jit.get("Functions", 0))
-        options = jit.get("Options", {})
+        f["jit_functions"] = float(_jit(explain, "Functions", 0))
+        options = _jit(explain, "Options", {})
         # Inlining and optimisation are the expensive compile steps (the "JIT cliff").
-        f["jit_inlining"] = float(bool(options.get("Inlining", False)))
-        f["jit_optimization"] = float(bool(options.get("Optimization", False)))
+        for opt in _JIT_OPTIONS:
+            f[f"jit_{opt.lower()}"] = float(bool(options.get(opt, False)))
     for slug, (count, own, rows) in per_type.items():
         f[f"cnt_{slug}"] = count
         f[f"cost_{slug}"] = math.log1p(own)

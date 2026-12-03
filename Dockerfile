@@ -10,7 +10,9 @@ RUN uv sync --frozen --no-dev --no-editable
 
 FROM python:3.12-slim
 # Pick up OS security fixes released after the base image was built (Trivy gates this in CI).
+# libgomp1: the OpenMP runtime LightGBM (the latency model) needs on Linux.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends libgomp1 \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 10001 app
 WORKDIR /app

@@ -77,3 +77,28 @@ def test_save_and_load_round_trip(tmp_path):
     [p] = loaded.predict_ms([PLAN])
     assert p["low_ms"] < p["predicted_ms"] < p["high_ms"]
     assert p["high_ms"] / p["predicted_ms"] == pytest.approx(2.5)
+
+
+def test_residual_model_falls_back_to_the_cost_line_outside_training_data():
+    """Trees can't extrapolate; the residual model follows the baseline where data is missing."""
+    rng = np.random.default_rng(2)
+    cost_col = FEATURE_NAMES.index("root_log_total_cost")
+    x = np.zeros((400, len(FEATURE_NAMES)))
+    x[:, cost_col] = rng.uniform(0, 8, 400)  # training costs up to e^8
+    ms = np.exp(0.9 * x[:, cost_col] - 5)
+    far = np.zeros((1, len(FEATURE_NAMES)))
+    far[0, cost_col] = 16.0  # never seen: true latency e^(14.4 - 5)
+    truth = np.exp(0.9 * 16 - 5)
+    residual = GbmModel().fit(x, ms).predict(far)[0]
+    plain = GbmModel(residual=False).fit(x, ms).predict(far)[0]
+    assert max(residual / truth, truth / residual) < 1.5
+    assert truth / plain > 100  # the plain tree model is stuck at the training maximum
+
+
+def test_residual_offset_is_saved_and_used(tmp_path):
+    x, ms = synthetic()
+    model = GbmModel().fit(x, ms)
+    save(TrainedPredictor(model, CostBaseline(), 2.0, {}), tmp_path, "res")
+    loaded = load(tmp_path, "res")
+    assert loaded.model.residual and loaded.model.offset == model.offset
+    assert np.allclose(loaded.model.predict(x), model.predict(x))
