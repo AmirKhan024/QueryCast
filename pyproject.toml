@@ -6,10 +6,15 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.165.0",
+    "numpy>=2.5.5",
+    "polars>=2.2.0",
     "psycopg[binary]>=3.3.9",
     "pydantic-settings>=2.16.3",
     "uvicorn[standard]>=0.55.0",
 ]
+
+[project.scripts]
+querycast-data = "querycast.cli_data:main"
 
 [build-system]
 requires = ["hatchling"]

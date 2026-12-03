@@ -1,0 +1,76 @@
+"""The measurement runner against real Postgres: every template runs, output is complete."""
+
+import json
+
+import polars as pl
+import psycopg
+import pytest
+
+from querycast.workload.runner import COLUMNS, CollectConfig, collect, measure
+from querycast.workload.templates import TEMPLATES
+
+pytestmark = pytest.mark.integration
+
+
+@pytest.fixture(scope="module")
+def dataset(settings, bench_schema, tmp_path_factory):
+    out = tmp_path_factory.mktemp("datasets")
+    cfg = CollectConfig(
+        scales=["xs"], per_template=1, runs=2, timeout_ms=10_000, schemas={"xs": bench_schema}
+    )
+    run_dir = collect(settings, cfg, out)
+    return pl.read_parquet(run_dir / "workload.parquet"), json.loads(
+        (run_dir / "manifest.json").read_text(encoding="utf-8")
+    )
+
+
+def test_every_template_runs_under_every_index_config(dataset):
+    df, _ = dataset
+    assert df.columns == list(COLUMNS)
+    assert df.height == len(TEMPLATES) * 3
+    failures = df.filter(pl.col("status") != "ok").select("template_id", "status", "error")
+    assert failures.height == 0, failures.to_dicts()
+    combos = df.group_by("template_id", "index_config").len()
+    assert combos.height == len(TEMPLATES) * 3 and (combos["len"] == 1).all()
+
+
+def test_rows_have_plans_and_measurements(dataset):
+    df, _ = dataset
+    assert df["median_ms"].min() > 0
+    assert (df["n_runs"] == 2).all()
+    assert df["est_total_cost"].min() > 0
+    plan = json.loads(df["plan_json"][0])
+    assert "Plan" in plan and "Total Cost" in plan["Plan"]
+    assert df["sql_text"].str.contains("EXPLAIN").not_().all()  # raw query, not the wrapper
+
+
+def test_indexes_change_plans(dataset):
+    df, _ = dataset
+    shapes = df.group_by("template_id").agg(pl.col("plan_shape").n_unique().alias("n"))
+    # A good share of templates must get a different plan when indexes change.
+    assert (shapes["n"] > 1).sum() >= len(TEMPLATES) // 3
+
+
+def test_manifest_records_environment(dataset):
+    _, manifest = dataset
+    assert manifest["complete"] is True
+    assert manifest["rows_by_status"] == {"ok": len(TEMPLATES) * 3}
+    fp = manifest["fingerprint"]
+    assert len(fp["hardware_id"]) == 12
+    assert fp["server"]["version"].startswith("18")
+    assert "work_mem" in fp["server"]["settings"]
+    assert manifest["scales"]["xs"]["seed"] == "42"
+
+
+def test_timeout_is_recorded_and_connection_survives(settings, db_available):
+    with psycopg.connect(**settings.reader_conninfo(), autocommit=True) as conn:
+        conn.execute("SET statement_timeout = 200")
+        m = measure(conn, "SELECT pg_sleep(2)", runs=3, slow_ms=10_000)
+        assert m["status"] == "timeout" and m["median_ms"] is None
+        assert conn.execute("SELECT 1").fetchone()[0] == 1
+
+
+def test_collect_refuses_missing_schema(settings, db_available, tmp_path):
+    cfg = CollectConfig(scales=["xs"], schemas={"xs": "bench_does_not_exist"})
+    with pytest.raises(RuntimeError, match="has no data"):
+        collect(settings, cfg, tmp_path)
