@@ -54,3 +54,19 @@ def sample_table(admin_conn):
     admin_conn.execute("ANALYZE qc_test_items")
     yield "qc_test_items"
     admin_conn.execute("DROP TABLE IF EXISTS qc_test_items")
+
+
+BENCH_TEST_SCHEMA = "bench_pytest"
+
+
+@pytest.fixture(scope="session")
+def bench_schema(settings: Settings, db_available: None):
+    """The xs scale generated once into a throwaway schema, dropped after the test session."""
+    from querycast.data.load import generate_scale
+    from querycast.data.spec import SCALES
+
+    with psycopg.connect(**settings.admin_conninfo(), autocommit=True) as conn:
+        generate_scale(conn, SCALES["xs"], 42, settings.db_reader_user, schema=BENCH_TEST_SCHEMA)
+    yield BENCH_TEST_SCHEMA
+    with psycopg.connect(**settings.admin_conninfo(), autocommit=True) as conn:
+        conn.execute(f"DROP SCHEMA IF EXISTS {BENCH_TEST_SCHEMA} CASCADE")
