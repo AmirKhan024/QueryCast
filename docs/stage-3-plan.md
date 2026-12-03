@@ -1,0 +1,47 @@
+# Stage 3 plan: service + first deploy
+
+Part 1 runs locally and costs nothing. Part 2 is the AWS deploy; its cost is shown and approved
+before anything is created.
+
+## Part 1: local service
+
+### Request flow (`POST /api/predict`)
+
+```
+SQL text ──► guard (pglast = PostgreSQL 18's own parser)
+               single SELECT · only benchmark tables · allowlisted functions · size limits
+          ──► EXPLAIN (FORMAT JSON), never ANALYZE
+               read-only role · READ ONLY transaction · statement_timeout · rolled back
+          ──► features (Stage 2 extractor) ──► champion model
+          ──► risk flags ──► {predicted_ms, low_ms, high_ms, verdict, risks, plan, baseline_ms}
+```
+
+### Pieces
+
+| Piece | File | Notes |
+|---|---|---|
+| SQL guard | `src/querycast/service/guard.py` | AST walk: one statement, `SelectStmt` only (also inside CTEs), no `SELECT INTO` / `FOR UPDATE`, tables must belong to the benchmark schema (CTE names allowed), function **allowlist**, no `reg*` casts, 20,000-character limit, node-count limit. |
+| Explain + predict | `src/querycast/service/predict.py` | psycopg connection pool (also caps concurrency). `SET TRANSACTION READ ONLY`, `SET LOCAL search_path / statement_timeout / TimeZone`, then rollback. The final `EXPLAIN …` text is parsed again and must be exactly one plain EXPLAIN. |
+| Risk flags | `src/querycast/predictor/risk.py` | `limit_optimism` (LIMIT discount ≥ 2: measured out-of-fold p90 6–8× vs 2.2× overall, so the range is widened to the factor measured on those rows), `unseen_operator`, `beyond_training_cost`. Stored in the model metadata at training time. |
+| Hardware check | config `QC_HARDWARE_ID` | `querycast-data fingerprint` prints the id (needs admin). If it doesn't match the model's, the response says so (warn, don't refuse). |
+| API | `src/querycast/api/main.py` | `/api/predict`, `/api/info`, `/api/examples`, `/health`, `/ready` (DB **and** model). Security headers (strict CSP), body-size limit, per-IP rate limit, SQL never logged (only a hash). |
+| UI | `src/querycast/api/static/` | One static page + plain JavaScript (no framework, no build step, no CDN). All output via `textContent` (no HTML injection). |
+| Container | `docker-compose.yml` | Mounts `artifacts/models` read-only into the API. |
+| Load test | `evals/load/` | k6 (run as a Docker image), results saved to `reports/stage-3-results/`. |
+
+### Tests
+- `evals/security/test_sql_guard.py`: every attack idea (stacked statements, DML/DDL in CTEs,
+  `SELECT INTO`, `FOR UPDATE`, `pg_sleep`, `dblink`, `pg_read_file`, `query_to_xml`, catalog
+  tables, comment tricks, `EXPLAIN ANALYZE` smuggling, huge inputs, NUL bytes…).
+- All 241 benchmark templates must pass the guard (no false positives on real queries).
+- Integration: the attack list against the live API; psycopg refuses stacked statements on its
+  own (extended protocol), checked as a separate layer.
+- Unit tests for risk flags, the predict pipeline (fake DB), the API (fake service).
+
+## Part 2: AWS (after part 1 is green)
+1. Budget alert check, then price + credit estimate for the instance, disk and public IP: **ask
+   before creating**.
+2. EC2 (Sydney) + Docker Compose + Caddy (automatic HTTPS) + firewall (80/443 only; SSH locked to
+   the user's IP or SSM).
+3. Generate data and re-collect + retrain **on the instance** (labels are hardware-specific).
+4. Smoke test, load test against the live URL, Stage 3 report, LEARNING.md section.
