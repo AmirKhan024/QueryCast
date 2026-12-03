@@ -57,7 +57,7 @@ def _run_git(*args: str) -> str:
     return out.stdout.strip()
 
 
-def _git() -> dict[str, Any]:
+def git_info() -> dict[str, Any]:
     try:
         return {
             "commit": _run_git("rev-parse", "HEAD"),
@@ -90,5 +90,5 @@ def collect_fingerprint(admin_conn: psycopg.Connection) -> dict[str, Any]:
             "polars": polars.__version__,
             "psycopg": psycopg.__version__,
         },
-        "git": _git(),
+        "git": git_info(),
     }
