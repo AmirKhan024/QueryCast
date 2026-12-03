@@ -455,7 +455,7 @@ TEMPLATES: list[Template] = [
         "join_subquery",
         "SELECT d.device_id, d.brand, d.model FROM devices d WHERE d.brand = {brand} "
         "AND NOT EXISTS (SELECT 1 FROM data_sessions ds WHERE ds.device_id = d.device_id "
-        "AND ds.started_at >= {t0}) LIMIT {n}",
+        "AND ds.started_at >= {t0}) ORDER BY d.device_id LIMIT {n}",
         lambda r, c: {
             "brand": C.choice(r, S.BRAND_NAMES),
             "t0": C.since(r, 60),

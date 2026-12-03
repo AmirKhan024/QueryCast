@@ -422,7 +422,9 @@ class TelecomGenerator:
             return {
                 "subscriber_id": sub + 1,
                 "amount": amount.astype(np.float64),
-                "channel": _strings(S.RECHARGE_CHANNELS, rng.choice(4, n, p=[0.55, 0.25, 0.1, 0.1])),
+                "channel": _strings(
+                    S.RECHARGE_CHANNELS, rng.choice(4, n, p=[0.55, 0.25, 0.1, 0.1])
+                ),
                 "status": _strings(S.RECHARGE_STATUSES, rng.choice(3, n, p=[0.95, 0.04, 0.01])),
                 "recharged_at": _timestamps(offsets),
             }

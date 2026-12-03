@@ -98,3 +98,118 @@ Runs on every push and pull request. Three jobs:
   inside a Linux container with confusing errors.
 - **Lockfile (`uv.lock`):** pins exact versions of every dependency, so CI, Docker and your laptop
   install the same thing (`--frozen` refuses to change it).
+
+---
+
+## Stage 1: Data
+
+Goal: a **labelled dataset**, where each row is one SQL query with (a) what Postgres *plans* to do
+and (b) how long it *actually* took. Stage 2 trains a model to predict (b) from (a).
+
+### The telecom schema (7 tables)
+```
+plans ── subscribers ── devices
+             │   └──────── data_sessions ── cell_towers
+             ├── call_records (CDRs) ─────── cell_towers
+             └── recharges
+```
+- **Dimension tables** (small, describe things): `plans`, `cell_towers`, `subscribers`, `devices`.
+- **Fact/event tables** (big, record what happened): `call_records`, `data_sessions` (like
+  AAA/RADIUS accounting), `recharges` (prepaid top-ups, like an online charging system).
+- **Primary key**: unique row id. **Foreign key**: a column that must point at an existing row in
+  another table (`call_records.subscriber_id` → `subscribers`). **Unique constraint**: no duplicates
+  (`msisdn`, `imei`).
+
+### Why synthetic data has to be *realistic*
+A latency model learns from how the optimizer copes with the data. Uniform random data is easy for
+the optimizer and teaches nothing. So the generator adds what real telecom data has:
+- **Skew:** activity per subscriber is *log-normal*: most people are light users, a few are very
+  heavy. The top 10% of subscribers make well over 30% of calls (a test checks this).
+- **Time patterns:** evening peak, quieter nights and weekends, slow growth.
+- **Correlation:** people mostly use towers in their home region. The optimizer assumes columns are
+  independent, so correlated columns are where its row estimates go wrong. That's exactly the
+  error QueryCast should learn to correct.
+- **Physical order:** event rows are stored in time order, like an append-only CDR table. Postgres
+  tracks this ("correlation" in `pg_stats`), and it changes whether an index scan is cheap.
+
+### Determinism: same seed → same data
+- Every random number comes from `numpy.random.default_rng([seed, table_code, day, ...])`. Each
+  table and each day gets its own independent random stream.
+- So the output doesn't depend on generation order or chunk size (tested: 7,000-row chunks give
+  identical data to 1,000,000-row chunks), and an integration test md5-hashes every table
+  generated twice.
+- Why it matters: anyone can rebuild the exact dataset, and a bug can be reproduced.
+- Caveat: `ANALYZE` *samples* rows randomly, so planner statistics (and occasionally plans) can
+  differ slightly between two loads of identical data.
+
+### Loading fast: COPY, then constraints
+- `COPY ... FROM STDIN` streams CSV into Postgres, which is far faster than millions of `INSERT`s.
+- Keys and foreign keys are added **after** loading. Building an index once over sorted data beats
+  updating it per row. Adding foreign keys last makes Postgres **validate every reference**, so a
+  generator bug can't sneak in orphan rows.
+- `VACUUM (ANALYZE)` then collects planner statistics (row counts, value distributions) and sets
+  the *visibility map*, which allows index-only scans.
+
+### Scales and why each lives in its own schema
+`bench_xs` (100k calls, for CI) · `bench_s` (2M) · `bench_m` (8M) · `bench_l` (20M). Separate
+schemas keep the same table names at every size. Stage 2 can then test on a size the model never
+trained on: data size is a second axis of "unseen", next to unseen templates.
+
+### The workload: 41 templates in 6 families
+- A **template** is a query shape with placeholders, e.g. "calls of subscriber {sid} between {t0}
+  and {t1}". Parameters change selectivity (1 row vs 100,000 rows) and so the plan and runtime.
+- Families: lookup, subscriber_activity, range_filter, aggregate, top_n, join_subquery.
+- Time windows are **log-uniform** (10 minutes ... 60 days), so small and huge ranges are equally
+  common on a log scale. Latency spans orders of magnitude, so this is the scale that matters.
+- **Why split by template later:** if the same template appears in train and test with different
+  parameters, the model can memorise "this shape takes ~X ms". That's **leakage**, and the test
+  score would look better than real life. Holding out whole templates tests generalisation.
+- Parameters are rendered into SQL with `psycopg.sql.Literal` (proper quoting, e.g. `O'Brien` →
+  `'O''Brien'`), never with string formatting. A test feeds in an injection-shaped string.
+
+### Index configurations
+The same queries are measured under three index setups:
+`pk_only` (keys only) → `fk` (every foreign key column indexed) → `tuned` (composite
+`(subscriber_id, started_at)`-style indexes). Plans and latency change with indexing, so the model
+sees many plan shapes. Stage 4 (index advisor) can also use these before/after pairs.
+Managed indexes are named `qcx_*`, so switching configs never drops anything else.
+
+### How a query is measured (the runner)
+1. `EXPLAIN (FORMAT JSON)`: plan tree + optimizer cost. **This is the model's input**, because
+   in production QueryCast never executes the user's query.
+2. `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON)`, repeated (default 5×): Postgres really
+   runs the query and reports `Execution Time`, rows, and buffer counts.
+   - `TIMING OFF`: per-node clocks add overhead (many `clock_gettime` calls). We only need the
+     total, which is still measured.
+   - `BUFFERS`: pages found in Postgres's memory (`shared hit`) vs read from the OS/disk
+     (`shared read`). This is how the **cache state is measured, not guessed**.
+3. **Label = median of runs 2..N** ("warm"). Run 1 is often slower (cold cache) and is kept
+   separately (`first_ms`, `shared_read_first`). The median ignores one-off spikes, which the mean
+   doesn't.
+4. If run 1 is slower than 5 s, only 3 runs are done (keeps big scales affordable).
+5. **Timeouts** (default 30 s) are recorded as `status = timeout` with no label. That's *censored*
+   data: we only know the query takes at least 30 s. It is not dropped silently.
+6. `plan_changed` flags when the executed plan differs from the plain `EXPLAIN` plan.
+7. Query order is **shuffled** (with a seed) per index config, so cache warm-up isn't tied to
+   template order.
+
+**Why the read-only role runs the timed queries:** even if a template had a bug and contained a
+`DELETE`, it would fail (a security test proves it). Executing queries at all is only acceptable
+because `bench_*` is our own benchmark database. The product itself will only ever run `EXPLAIN`.
+
+### Dataset format
+- **Parquet**: a columnar, compressed, typed file format (pandas/polars read it directly). One row
+  per (scale, index config, query): SQL text, parameters, plan JSON, costs, runs, label, buffers.
+- **manifest.json** next to it records the config, row counts, generated-data metadata (seed, row
+  counts), and a **hardware fingerprint**: CPU, RAM, Postgres version and planner settings, git
+  commit. Latency depends on all of these, so a dataset without them can't be interpreted.
+  `hardware_id` (a hash) lets Stage 2/3 tell laptop data from EC2 data.
+
+### Interview-style questions to be ready for
+- *Why not just use EXPLAIN's cost as the prediction?* Cost is in abstract units, calibrated for
+  generic hardware, and built on row estimates that are wrong under skew and correlation. Stage 2
+  converts cost to ms as a fair baseline and tries to beat it.
+- *Is your benchmark realistic?* Synthetic, but with skew, correlation, time patterns and physical
+  ordering. Limitation: it's one schema and one machine. The collector (Stage 5) closes that gap.
+- *How do you know the labels are trustworthy?* Repeated runs, warm median, measured cache state,
+  fixed seed, recorded hardware and settings, and shuffled order.
