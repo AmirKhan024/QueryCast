@@ -44,6 +44,9 @@ select = ["E", "F", "I", "B", "UP", "S", "SIM"]
 "tests/**" = ["S101", "S105", "S106"]
 "evals/**" = ["S101", "S105", "S106"]
 "conftest.py" = ["S101"]
+# Builds SQL text only from the fixed schema metadata in the same file; every value is a
+# placeholder rendered later with psycopg.sql.Literal (see templates.render).
+"src/querycast/workload/generated.py" = ["S608"]
 
 [dependency-groups]
 dev = [

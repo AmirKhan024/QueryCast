@@ -25,6 +25,8 @@ def _row(scale, config, cost, ms, status="ok", **extra):
         "plan_changed": False,
         "cold_retry": False,
         "jit_functions": 0,
+        "source": "generated" if cost > 3 else "handwritten",
+        "plan_json": '{"Plan": {"Node Type": "Seq Scan"}}',
         **extra,
     }
 
@@ -41,3 +43,5 @@ def test_summary_counts_and_rank_correlation():
     assert xs["index_configs"]["pk_only"]["sum_of_labels_ms"] == pytest.approx(1.0)
     assert s["root_row_estimate_q_error"]["p50"] == pytest.approx(10.0)
     assert s["run_noise"]["median_first_over_warm"] == pytest.approx(2.0)
+    assert s["by_source"]["generated"]["templates"] == 2
+    assert s["operator_templates"]["Seq Scan"] == {"all": 5, "generated": 2, "handwritten": 3}

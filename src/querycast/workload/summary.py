@@ -1,6 +1,7 @@
 """Summarise a collected dataset into `summary.json` (the numbers the Stage 1 report quotes)."""
 
 import json
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,35 @@ def _latency(df: pl.DataFrame) -> dict[str, Any]:
     out = {f"p{int(p * 100)}": round(float(ok.quantile(p)), 3) for p in PERCENTILES}
     out.update(min=round(float(ok.min()), 3), max=round(float(ok.max()), 3))
     return out
+
+
+def _operators(node: dict[str, Any], out: set[str]) -> None:
+    out.add(node["Node Type"])
+    for child in node.get("Plans", []):
+        _operators(child, out)
+
+
+def operator_coverage(df: pl.DataFrame) -> dict[str, dict[str, int]]:
+    """For each plan operator: in how many distinct templates it appears, per source.
+
+    Held-out-template evaluation is only fair for operators that many templates contain.
+    """
+    templates: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    cols = ["template_id", "source", "plan_json"] if "source" in df.columns else None
+    if cols is None or df.is_empty():
+        return {}
+    for template_id, source, plan_json in df.select(cols).iter_rows():
+        if plan_json is None:
+            continue
+        ops: set[str] = set()
+        _operators(json.loads(plan_json)["Plan"], ops)
+        for op in ops:
+            templates[op][source].add(template_id)
+            templates[op]["all"].add(template_id)
+    return {
+        op: {src: len(ids) for src, ids in sorted(by_src.items())}
+        for op, by_src in sorted(templates.items(), key=lambda kv: len(kv[1]["all"]))
+    }
 
 
 def summarize(df: pl.DataFrame) -> dict[str, Any]:
@@ -77,6 +107,18 @@ def summarize(df: pl.DataFrame) -> dict[str, Any]:
             "p99": round(float(est_error.quantile(0.99)), 2) if est_error.len() else None,
         },
         "by_scale": by_scale,
+        "by_source": {
+            src: {
+                "rows": part.height,
+                "templates": part["template_id"].n_unique(),
+                "status": dict(part.group_by("status").len().sort("status").rows()),
+                "latency_ms": _latency(part),
+            }
+            for (src,), part in df.group_by("source", maintain_order=True)
+        }
+        if "source" in df.columns
+        else {},
+        "operator_templates": operator_coverage(df),
     }
 
 
