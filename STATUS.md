@@ -12,20 +12,30 @@ _Last updated: 2026-12-02_
 |---|---|
 | 0. Foundation | [reports/stage-0-foundation.md](reports/stage-0-foundation.md) |
 
-## Next up (Stage 1)
+## Next up (Stage 1): start here in the next session
 
-- [ ] Telecom-style schema (subscribers, plans, sessions, call-detail records, …)
-- [ ] Data generator with several scales (small for CI, larger for benchmarks), sized for the AWS instance
-- [ ] Query workload generator: parameterised templates (joins, filters, aggregations, sorts)
-- [ ] Runner: EXPLAIN plan + measured runtime (repeated runs, cold/warm tracked), saved as a dataset
-- [ ] Stage 1 tests, report and LEARNING.md section
+**First step:** show the user the planned schema (tables + relationships) for a quick review
+before generating any data.
+
+- [ ] Telecom-style schema: subscribers, plans, devices, sessions, call-detail records (CDRs),
+      recharges; realistic keys and foreign keys
+- [ ] Data generator: several scales (small for CI in seconds → tens of millions of CDR rows),
+      realistic skew (heavy users, peak hours), deterministic from a seed
+- [ ] Query workload generator: ~30–50 parameterised templates (joins, filters, GROUP BY,
+      ORDER BY/LIMIT, subqueries), many parameter values each, run with and without some indexes
+- [ ] Measurement runner: EXPLAIN plan + optimizer cost, several timed runs → median, cold/warm
+      cache tracked, timeout, hardware fingerprint recorded; output a versioned Parquet dataset
+- [ ] Tests (schema integrity, same seed → same data, runner timeout), Stage 1 report,
+      LEARNING.md section
+
+Stages 1–2 run on the laptop only. No AWS needed until Stage 3.
 
 ## Blockers / needs the human
 
 - AWS: set a Budget alert (e.g. $10 / $50 / $90) before creating any resources. Needed by Stage 3.
 - The Groq key was shared in chat; consider rotating it at console.groq.com and updating `.env`.
-- Optional: install `gh` (`winget install GitHub.cli`) so Claude can read CI logs directly
-  (GitHub only serves job logs to logged-in users).
+- ~~Install `gh`~~ Done 2026-12-02: gh 2.106.0, logged in as AmirKhan024, CI logs readable.
+  (In a fresh shell, refresh PATH if `gh` isn't found.)
 
 ## Decision log
 
@@ -39,6 +49,8 @@ _Last updated: 2026-12-02_
 | 2026-12-02 | Security scanners run as Docker images in CI | Fewer third-party actions (supply-chain risk) |
 | 2026-12-02 | Kept `httpx` despite Starlette suggesting another package | Unverified package; revisit later |
 | 2026-12-02 | Stage reports in `reports/`; evaluation + security strategy in source of truth §12 | User request: trackable progress, production-grade evaluation |
+| 2026-12-03 | Re-run data collection and retrain **on the EC2 instance** in Stage 3 | Latency depends on hardware; a laptop-trained model is wrong on EC2 (per-deployment model) |
+| 2026-12-03 | AWS access: dedicated IAM user/role (not root); user runs `aws configure` themselves; CI deploys via GitHub OIDC (no stored AWS keys); region ap-south-1; show cost before creating anything | Keys never pass through chat; production-grade credential handling; protect the $100 credit |
 
 ## Open questions
 
