@@ -21,11 +21,12 @@ curl http://127.0.0.1:8000/ready
 
 ```bash
 uv run querycast-data build --scales xs        # small telecom DB + labelled dataset, in seconds
-uv run querycast-data templates                # the 41 query templates
+uv run querycast-data templates --generated 200   # 41 hand-written + 200 generated query templates
 ```
 
 Larger scales (`s`, `m`, `l` up to 20M call records) and what the dataset contains:
-[reports/stage-1-data.md](reports/stage-1-data.md).
+[reports/stage-1-data.md](reports/stage-1-data.md) and
+[reports/stage-1b-generated-templates.md](reports/stage-1b-generated-templates.md).
 
 ## Docs
 

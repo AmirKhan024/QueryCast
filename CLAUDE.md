@@ -73,9 +73,9 @@ Keep this list current as new commands appear.
 | API check | `curl http://127.0.0.1:8000/health` and `/ready` |
 | psql as admin | `docker compose exec db psql -U querycast -d querycast` |
 | Generate benchmark data | `uv run querycast-data generate --scales xs,s,m,l` (schemas `bench_<scale>`) |
-| Measure workload → dataset | `uv run querycast-data collect --scales xs,s,m,l` (→ `data/datasets/<run_id>/`) |
+| Measure workload → dataset | `uv run querycast-data collect --scales xs,s,m,l --generated 200 --per-generated 4` (→ `data/datasets/<run_id>/`, ~1 h 48 min; `--generated 0` = hand-written only) |
 | Both in one command | `uv run querycast-data build --scales xs` |
-| List query templates | `uv run querycast-data templates` |
+| List query templates | `uv run querycast-data templates` (add `--generated 200` for generated ones) |
 | Dataset statistics → summary.json | `uv run querycast-data summarize data/datasets/<run_id>` |
 
 Notes: use `127.0.0.1`, not `localhost`, on Windows (IPv6 fallback makes connections slow).

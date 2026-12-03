@@ -230,3 +230,81 @@ because `bench_*` is our own benchmark database. The product itself will only ev
   ordering. Limitation: it's one schema and one machine. The collector (Stage 5) closes that gap.
 - *How do you know the labels are trustworthy?* Repeated runs, warm median, measured cache state,
   fixed seed, recorded hardware and settings, and shuffled order.
+
+---
+
+## Stage 1b: More query shapes (generated templates)
+
+### The problem: rows are not independent samples
+The first dataset had 3,936 rows, but they weren't 3,936 independent examples:
+- 41 templates × 8 parameter sets, re-sampled per scale → **1,260 distinct SQL queries**;
+- each measured under 3 index configs.
+
+The model is judged on **query shapes it has never seen** (held-out templates). So the number that
+limits how well we can measure generalisation is the **number of templates (41)**, not the rows.
+This is the *effective sample size*: rows from the same template are correlated, so they count
+for less.
+
+A concrete check showed the risk. Of 21 plan operators, **4 appeared in only one template**
+(`WindowAgg`, `Unique`, `Incremental Sort`, and the `Result` node of the correlated-subquery
+plan). Hold that template out and the model meets an operator it has never seen. It fails, and
+we can't tell whether the model or the data is to blame.
+
+### The fix: generate query shapes from the schema
+`src/querycast/workload/generated.py` builds random but valid queries by walking the
+**foreign-key graph** (`call_records → subscribers → plans`, `data_sessions → devices`, ...):
+1. Pick a shape: select, aggregate, top_n, distinct, window, exists, or in_subquery.
+2. Pick a starting table and join 0–2 neighbours along foreign keys.
+3. Add 1–3 filters on real columns: `=`, `<>`, `IN`, ranges, `BETWEEN`, time windows, id lists,
+   `LIKE` prefixes. Parameters are sampled per scale, just like the hand-written templates.
+4. Add GROUP BY / HAVING / ORDER BY / LIMIT / DISTINCT ON / window clauses depending on the shape.
+
+This is how learned cost-model research builds training workloads: random queries over a schema
+give the model many different combinations of operators, sizes and selectivities.
+
+**Guard rails** (why each exists):
+- *At most one event table per query.* `call_records JOIN data_sessions` through a shared
+  subscriber multiplies rows (1,000 calls × 500 sessions = 500,000 rows per subscriber). That's
+  unrealistic and would make the collection take days.
+- *No correlated scalar subqueries over event tables.* Postgres can't rewrite them into joins,
+  so they run once per outer row. They would mostly time out, and `subscriber_360` already
+  covers the pattern.
+- *Window queries filter time to ≤ 7 days.* Sorting 13M rows per query adds nothing new.
+
+### Why hand-written and generated queries are measured in the same run
+If generated queries were measured on a different day, any drift (other programs running, cache
+state, a Docker update) would line up exactly with "generated vs hand-written". The
+"train on generated, test on hand-written" evaluation would then partly measure the drift. One
+shuffled run gives both sets identical conditions.
+
+### How Stage 2 will evaluate
+- **Grouped k-fold over all templates.** Every template is in the test fold exactly once, so no
+  template is wasted on a fixed small test set.
+- **Train on generated only, test on the 41 hand-written templates.** This is the honest headline:
+  realistic queries written by a person, none of whose shapes were in training.
+- **Held-out scale (`l`).** Does it extrapolate to more data?
+- **Confidence intervals by bootstrapping templates** (resample templates, not rows, because rows
+  of one template are correlated). With dozens of groups, a single number without an interval
+  overstates how sure we are.
+
+### What the full run showed (measured, run `20261203T063507Z`)
+- **Coverage worked.** 241 templates and 1,379 distinct plan shapes (Stage 1: 217). Every operator
+  except the trivial `Result` node now appears in ≥ 7 templates; `WindowAgg` went from 1 to 16.
+- **An index made a query slower.** `gen_192` finished in at most 5.9 s with no indexes, but timed
+  out (> 30 s) once a `subscriber_id` index existed. The planner thought a nested loop over the
+  index was cheaper (estimated cost 1.53M vs 2.01M) and was wrong. That is why QueryCast must
+  *measure* an index before recommending it, not trust the optimizer's cost.
+- **The same query, measured twice, drifts.** The 3,936 hand-written rows had the same SQL and
+  (almost always) the same plans as in Stage 1, yet ran 14–23% faster (median ratio 0.86;
+  rank order preserved, Spearman 0.99). Queries served from cache drifted only ~8%. Scan-heavy
+  queries measured right after data generation drifted most, so leftover background disk
+  activity is the likely cause. Lessons:
+  - never mix labels from two runs;
+  - let the machine settle before measuring;
+  - treat ~10–30% as the noise floor when comparing models across runs.
+
+### Interview angle
+*"How did you make sure your test set was meaningful?"* We noticed the effective sample size
+was 41 templates, not 3,936 rows. We measured that 4 operators appeared in only one template.
+We added 200 generated query shapes to cover operators many times, kept the 41 realistic ones as
+the final test, and report bootstrap intervals over templates.
