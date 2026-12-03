@@ -2,7 +2,8 @@
 
 Safety layers around the database call (the guard in `guard.py` is layer 1):
 2. Plain `EXPLAIN` only: the query is planned, never executed (no ANALYZE, ever).
-3. The read-only role: SELECT privileges only, read-only by default (see initdb scripts).
+3. The API's own role: SELECT on the benchmark schemas only, read-only by default, at most 10
+   connections, short lock/idle timeouts (docker/postgres/initdb/30-api-role.sh).
 4. `SET TRANSACTION READ ONLY` + a short `statement_timeout`, inside a transaction that is
    always rolled back, so not even session settings survive the request.
 5. The EXPLAIN goes through a binary cursor, which forces the extended query protocol: the
@@ -32,6 +33,7 @@ from querycast.predictor import risk
 from querycast.predictor.features import FEATURE_NAMES, plan_features
 from querycast.predictor.model import TrainedPredictor
 from querycast.service.guard import ALLOWED_FUNCTIONS, UnsafeSQL, check_sql, explain_sql
+from querycast.workload.fingerprint import PLAN_SETTINGS, plan_mismatches
 
 logger = logging.getLogger("querycast.service")
 BENCH_TABLES = frozenset(TABLES)
@@ -49,19 +51,20 @@ class ServiceError(Exception):
 class Explainer(Protocol):
     def explain(self, text: str, schema: str) -> dict[str, Any]: ...
     def available_schemas(self) -> list[str]: ...
+    def server_settings(self) -> tuple[str, dict[str, str]]: ...
 
 
 class PostgresExplainer:
-    """Runs the EXPLAIN as the read-only role, through a small connection pool."""
+    """Runs the EXPLAIN as the API's least-privilege role, through a small connection pool."""
 
     def __init__(self, settings: Settings):
         self.settings = settings
         self.pool = ConnectionPool(
-            kwargs=settings.reader_conninfo(),
+            kwargs=settings.api_conninfo(),
             min_size=1,
             max_size=settings.pool_size,
             open=False,
-            name="querycast-reader",
+            name="querycast-api",
         )
 
     def open(self) -> None:
@@ -82,6 +85,17 @@ class PostgresExplainer:
             conn.rollback()
         found = {r[0] for r in rows}
         return [n for n in names if n in found]
+
+    def server_settings(self) -> tuple[str, dict[str, str]]:
+        """(server version, plan-relevant settings) of the database we plan against."""
+        with self.pool.connection(timeout=self.settings.pool_timeout_s) as conn:
+            version = conn.execute("SHOW server_version").fetchone()[0]
+            rows = conn.execute(
+                "SELECT name, current_setting(name) FROM pg_settings WHERE name = ANY(%s)",
+                (list(PLAN_SETTINGS),),
+            ).fetchall()
+            conn.rollback()
+        return version, dict(rows)
 
     def explain(self, text: str, schema: str) -> dict[str, Any]:
         S.check_schema_name(schema)
@@ -160,20 +174,38 @@ def sql_hash(text: str) -> str:
 
 @dataclass
 class PredictionService:
+    """Predictions mean "latency on the reference server" (where the labels were measured).
+
+    The database we EXPLAIN against may run on other hardware (the demo serves from a smaller
+    server than it measured on). That's fine as long as it produces the same plans: same data,
+    statistics and plan settings. `check_server` compares the settings; `plan_mismatches` is
+    None until checked, [] when they match.
+    """
+
     explainer: Explainer
     predictor: TrainedPredictor | None
-    hardware_id: str | None = None  # of the server we're deployed against
+    plan_mismatches: list[str] | None = None
 
     @property
-    def model_hardware_id(self) -> str | None:
-        if self.predictor is None:
-            return None
-        return (self.predictor.meta.get("dataset") or {}).get("hardware_id")
+    def reference(self) -> dict[str, Any] | None:
+        return self.predictor.meta.get("reference_server") if self.predictor else None
 
     @property
-    def calibrated_here(self) -> bool:
-        """True when the model was trained on the hardware this service runs against."""
-        return bool(self.hardware_id) and self.hardware_id == self.model_hardware_id
+    def reference_description(self) -> str | None:
+        return self.reference.get("description") if self.reference else None
+
+    @property
+    def plans_match_reference(self) -> bool:
+        return self.plan_mismatches == []
+
+    def check_server(self) -> None:
+        if self.reference is None:
+            self.plan_mismatches = ["the model does not record its reference server"]
+            return
+        version, settings = self.explainer.server_settings()
+        self.plan_mismatches = plan_mismatches(self.reference, version, settings)
+        if self.plan_mismatches:
+            logger.warning("plans may differ from the reference server: %s", self.plan_mismatches)
 
     def info(self) -> dict[str, Any]:
         meta = self.predictor.meta if self.predictor else {}
@@ -185,7 +217,9 @@ class PredictionService:
             "headline_q_error": (meta.get("eval_summary") or {})
             .get("generated_to_handwritten", {})
             .get("gbm"),
-            "calibrated_for_this_server": self.calibrated_here,
+            "reference_server": self.reference_description,
+            "plans_match_reference": self.plans_match_reference,
+            "plan_setting_mismatches": self.plan_mismatches or [],
             "verdict_thresholds_ms": {"fast_below": M.FAST_MS, "slow_from": M.SLOW_MS},
         }
 
@@ -237,6 +271,7 @@ class PredictionService:
             "tables": sorted(checked.tables),
             "plan": compact_plan(doc["Plan"], [MAX_PLAN_NODES_SHOWN]),
             "model_id": self.predictor.meta.get("model_id"),
-            "calibrated_for_this_server": self.calibrated_here,
+            "reference_server": self.reference_description,
+            "plans_match_reference": self.plans_match_reference,
             "explain_ms": round(explain_ms, 1),
         }

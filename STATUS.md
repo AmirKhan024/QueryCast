@@ -25,9 +25,10 @@ _Last updated: 2026-12-03_
   `uv run querycast-data collect --scales xs,s,m,l --generated 200 --per-generated 4` (~1 h 48 min).
   Don't mix labels across runs (they drift ~10–30%). Don't run other DB work during a collect,
   and don't start a collect right after `generate`.
-- **Champion model: `artifacts/models/gbm_20261203T120623Z`** (git-ignored; `champion.json`
-  points to it). Same trees as Stage 2's `gbm_20261203T084924Z` (identical SHA-256), retrained
-  in Stage 3 only to add the risk calibration to its metadata. Rebuild bit-identically with
+- **Champion model (laptop): `artifacts/models/gbm_20261203T125326Z`** (git-ignored;
+  `champion.json` points to it). Same trees as Stage 2's `gbm_20261203T084924Z` (identical
+  SHA-256), retrained in Stage 3 only to add the risk calibration and `reference_server` to its
+  metadata. Rebuild bit-identically with
   `uv run querycast-model train data/datasets/20261203T063507Z` (~25 s). Results in
   `reports/stage-2-results/`. Headline (train generated → test hand-written): median q-error
   1.23× vs baseline 1.42×, p90 2.05× vs 4.22×.
@@ -48,7 +49,23 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
       relation check. `evals/security/test_explain_layers.py` proves each DB layer with the
       guard bypassed.
 - [x] Risk flags `src/querycast/predictor/risk.py`, calibrated at training time.
-- [x] Hardware check: `querycast-data fingerprint` → `QC_HARDWARE_ID`; mismatch = warning.
+- [x] Reference server: the model's metadata records the server it was measured on
+      (`reference_server`, from the dataset manifest; `--reference-label`). Predictions mean
+      "latency on that server". The API compares the serving database's planner settings and
+      major version with it (`plans_match_reference`); a mismatch is shown as a warning.
+      `querycast-data fingerprint [--full]` prints the current server's fingerprint.
+- [x] Least-privilege API role `querycast_api` (`docker/postgres/initdb/30-api-role.sh`):
+      SELECT on benchmark schemas only, no statistics access, `CONNECTION LIMIT 10`, read-only,
+      `statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout`.
+      `evals/security/test_api_role.py`. The API container gets only this role's password.
+- [x] Production overlay `docker-compose.prod.yml` + `deploy/Caddyfile`: Caddy HTTPS (only
+      way in; API host port removed), 64 KB proxy body cap, HSTS, uvicorn `--proxy-headers`,
+      memory/pids limits. Run locally with `QC_DOMAIN=localhost`: 30 requests then 429 even
+      with a different fake `X-Forwarded-For` per request; >64 KB → 413; port 8000 closed.
+      Found and fixed: LightGBM's OpenMP started one thread per CPU and crashed under
+      `pids_limit` → API uses `OMP_NUM_THREADS=2`. CI validates the overlay and Caddyfile.
+- [x] `tools` compose service: generate/collect/train inside the API image on a server
+      without Python (admin + reader creds; only on databases we own).
 - [x] UI (`src/querycast/api/static/`), security headers, rate limit, body limit, `/ready`.
 - [x] k6 load test (laptop, final code): 24,960 predictions, 0 failures, ~305 req/s, p95 73 ms
       (`reports/stage-3-results/load-local-laptop.json`).
@@ -62,31 +79,23 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
 - AWS access: CLI profile `querycast` (Sydney `ap-southeast-2`, role `AccountFullAccessRole`,
   short-lived). If commands fail with expired credentials, ask the user to run
   `aws login --profile querycast --region ap-southeast-2` in their own PowerShell window.
-- The account is empty (only the default security group). Prices were looked up
-  (`docs/aws-setup-log.md` Step 5): an always-on `m7i-flex.large` is ~$86/month, which would use
-  the $120 credit in ~6 weeks. **Decide the hosting shape with the user before creating
-  anything.** Options (monthly, always-on, incl. ~30 GB gp3 ≈ $6 and public IPv4 ≈ $3.60):
-  - **A. Measure big, serve small** (Claude's recommendation): rent `m7i-flex.large` for a few
-    hours (~$1) to generate data, collect and train (stable, non-burstable CPU, all scales);
-    serve 24/7 from a `t3.small` (~$29/month) with the same data and pinned planner settings.
-    Predictions then mean "latency on the reference server". Needs a small design change: the
-    model's hardware becomes the stated target, and `QC_HARDWARE_ID` compares planner settings.
-  - **B. One small server for everything:** `t3.small` (~$29/month). Simplest, but a 2 GB
-    burstable CPU gives noisier labels (CPU credits run out during a 2-hour collection unless
-    "unlimited" mode is on for that window) and scale `l` is too big for it.
-  - **C. `m7i-flex.large` only while demoing** (~$10–25/month): the demo link is down most of
-    the time, which is bad for a resume link.
-  - Not viable: `m7i-flex.large` always on (~$96/month).
+- The account is empty (only the default security group). Prices: `docs/aws-setup-log.md` Step 5.
+- **Hosting shape chosen by the user: Option A, "measure big, serve small"**, done as one
+  instance that is resized: launch `m7i-flex.large` (2 vCPU, 8 GB, non-burstable), generate +
+  collect + train there (~2.5 h, ~$1), then stop → change type to `t3.small` (credit mode
+  `standard`) → start. Same disk, so data, statistics and planner settings are identical and
+  plans match the reference server. Always-on ≈ $28/month (t3.small ≈ $19, 30 GB gp3 ≈ $5.76,
+  public IPv4 ≈ $3.60) → the $120 credit lasts ~4 months.
 - Record every AWS action in `docs/aws-setup-log.md` (what, why, command, output, where to see
   it in the console).
-- [ ] Budget alert check; cost estimate (instance, disk, public IPv4) → user approval
-- [ ] EC2 + Docker Compose + Caddy (HTTPS) + firewall; uvicorn `--proxy-headers` with
-      `FORWARDED_ALLOW_IPS` = the proxy only, so the rate limiter sees real client IPs
-- [ ] Deferred from the review to the server setup: a separate least-privilege DB role for the
-      public API (no `pg_read_all_stats`; `CONNECTION LIMIT`, `idle_in_transaction_session_timeout`,
-      `lock_timeout`); `mem_limit`/`pids_limit` on the db container; proxy body-size limit
-- [ ] A `tools` compose service (admin creds) to generate data, collect and train on the
-      instance (labels are hardware-specific); set `QC_HARDWARE_ID` there
+- [ ] **User approval** of the exact resource list + cost, and of pushing to GitHub (the server
+      clones the public repo; CI has not run on this session's commits)
+- [ ] Launch (Elastic IP, security group 80/443 only, SSM role, no SSH), Docker, clone, `.env`
+      secrets generated on the server
+- [ ] `docker compose --profile tools run --rm tools querycast-data generate --scales xs,s,m,l`,
+      then `collect` (base compose file, no memory caps), then
+      `querycast-model train latest --reference-label "AWS m7i-flex.large"`
+- [ ] Stop → `t3.small` → start → prod overlay with `QC_DOMAIN=<ip>.sslip.io` (fallback DuckDNS)
 - [ ] Load test against the live URL, Stage 3 report, LEARNING.md section
 
 ## Blockers / needs the human
@@ -154,6 +163,11 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
 | 2026-12-03 | Load testing with k6 as a Docker image | No Python dependency; runs on the compose network; same command on EC2 |
 | 2026-12-03 | Review findings reproduced live before fixing; casts use a type allowlist, `char`/`varchar` ≤ 1,000, no `bit`, no `replace` | The reviewer had no shell; all 6 testable findings were real (e.g. `_regrole` leaked role existence; `char(10485760)` allocates 10 MB while planning) |
 | 2026-12-03 | Request size counted while streaming (ASGI middleware), not only via Content-Length | A chunked 200 KB body was read in full before |
+| 2026-12-03 | Hosting: Option A (user's choice), as one instance resized `m7i-flex.large` → `t3.small` | Stable CPU for labels, cheap serving; same disk keeps data/statistics identical, so plans match |
+| 2026-12-03 | Predictions are defined as "latency on the reference server"; `QC_HARDWARE_ID` dropped for `reference_server` metadata + planner-settings comparison | The serving box is deliberately not the measuring box; what must match is the plan, which depends on data, statistics and planner settings, not CPU |
+| 2026-12-03 | Separate `querycast_api` DB role for the public API | Least privilege: the reader role keeps `pg_read_all_stats` for collection; the internet-facing role gets only SELECT on benchmark data, a connection cap and short timeouts |
+| 2026-12-03 | HTTPS via Caddy in compose (sslip.io name, DuckDNS fallback); uvicorn trusts `X-Forwarded-For` from any address because the API has no host port | Free automatic certificates; Caddy overwrites the header, so the rate limit sees real IPs (tested with spoofed headers) |
+| 2026-12-03 | `OMP_NUM_THREADS=2` for the API container | One-row predictions don't benefit from 24 threads; under `pids_limit` LightGBM crashed the API (found by running the prod overlay locally) |
 
 ## Open questions
 

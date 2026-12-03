@@ -5,6 +5,7 @@ import pytest
 
 from querycast.predictor import risk
 from querycast.predictor.features import plan_features
+from querycast.predictor.model import TrainedPredictor
 from querycast.service.predict import PredictionService, ServiceError, check_plan, compact_plan
 from tests.unit.service_fakes import FakeExplainer, limit_doc, plan_doc, scan, tiny_predictor
 
@@ -16,8 +17,11 @@ def predictor():
     return tiny_predictor()
 
 
-def service(predictor, doc=None, hardware_id="hw-test"):
-    return PredictionService(FakeExplainer(doc), predictor, hardware_id)
+def service(predictor, doc=None, checked=True):
+    svc = PredictionService(FakeExplainer(doc), predictor)
+    if checked:
+        svc.check_server()
+    return svc
 
 
 def test_prediction_shape_and_range(predictor):
@@ -29,7 +33,8 @@ def test_prediction_shape_and_range(predictor):
     assert r["risks"] == []
     assert r["tables"] == ["call_records"]
     assert r["plan"]["node"] == "Seq Scan" and r["plan"]["relation"] == "call_records"
-    assert r["calibrated_for_this_server"] is True
+    assert r["plans_match_reference"] is True
+    assert r["reference_server"].startswith("test box")
 
 
 def test_only_plain_explain_is_sent_and_in_the_right_schema(predictor):
@@ -63,10 +68,29 @@ def test_no_model_means_503():
     assert err.value.status == 503
 
 
-def test_hardware_mismatch_is_reported(predictor):
-    r = service(predictor, hardware_id="other").predict(SQL, "l", ["bench_l"])
-    assert r["calibrated_for_this_server"] is False
-    assert service(predictor, hardware_id=None).calibrated_here is False
+def test_other_hardware_is_fine_when_plan_settings_match(predictor):
+    # The fake server has different shared_buffers and minor version: plans still match.
+    svc = service(predictor)
+    assert svc.plan_mismatches == [] and svc.plans_match_reference
+
+
+def test_different_plan_settings_are_reported(predictor):
+    svc = service(predictor, checked=False)
+    svc.explainer.settings["random_page_cost"] = "1.1"
+    svc.check_server()
+    assert svc.plan_mismatches == ["random_page_cost = 1.1 (reference: 4)"]
+    r = svc.predict(SQL, "l", ["bench_l"])
+    assert r["plans_match_reference"] is False
+
+
+def test_unchecked_server_or_unknown_reference_is_not_claimed_to_match(predictor):
+    assert service(predictor, checked=False).plans_match_reference is False
+    svc = PredictionService(
+        FakeExplainer(),
+        TrainedPredictor(predictor.model, predictor.baseline, 2.0, {"model_id": "old"}),
+    )
+    svc.check_server()
+    assert not svc.plans_match_reference
 
 
 def test_plan_touching_another_schema_is_refused(predictor):

@@ -92,3 +92,50 @@ def collect_fingerprint(admin_conn: psycopg.Connection) -> dict[str, Any]:
         },
         "git": git_info(),
     }
+
+
+# The settings that change which plan PostgreSQL picks or what it costs. Two servers with the same
+# data, statistics and these settings produce the same plans, whatever their CPU and memory.
+PLAN_SETTINGS = (
+    "default_statistics_target",
+    "effective_cache_size",
+    "effective_io_concurrency",
+    "jit",
+    "max_parallel_workers_per_gather",
+    "random_page_cost",
+    "seq_page_cost",
+    "work_mem",
+)
+
+
+def major_version(version: str) -> str:
+    """'18.7 (Debian 18.7-1.pgdg13+5)' -> '18'."""
+    return version.split()[0].split(".")[0] if version else ""
+
+
+def describe_server(server: dict[str, Any], label: str | None = None) -> str:
+    """Human description of a measurement server, e.g. for the UI."""
+    parts = []
+    if server.get("cpu_count"):
+        parts.append(f"{server['cpu_count']} vCPUs")
+    if server.get("cpu_model"):
+        parts.append(str(server["cpu_model"]))
+    if server.get("mem_total_kb"):
+        parts.append(f"{server['mem_total_kb'] / 1024**2:.0f} GB RAM")
+    hardware = ", ".join(parts) or "unknown hardware"
+    pg = f"PostgreSQL {major_version(server.get('version', ''))}"
+    return f"{label} ({hardware}; {pg})" if label else f"{hardware}; {pg}"
+
+
+def plan_mismatches(reference: dict[str, Any], version: str, settings: dict[str, str]) -> list[str]:
+    """Why plans on this server could differ from the reference server's (empty = they match)."""
+    out = []
+    if major_version(reference.get("version", "")) != major_version(version):
+        out.append(
+            f"PostgreSQL {major_version(version)} vs {major_version(reference.get('version', ''))}"
+        )
+    ref = reference.get("settings") or {}
+    for name in PLAN_SETTINGS:
+        if ref.get(name) != settings.get(name):
+            out.append(f"{name} = {settings.get(name)} (reference: {ref.get(name)})")
+    return out

@@ -66,7 +66,14 @@ def bench_schema(settings: Settings, db_available: None):
     from querycast.data.spec import SCALES
 
     with psycopg.connect(**settings.admin_conninfo(), autocommit=True) as conn:
-        generate_scale(conn, SCALES["xs"], 42, settings.db_reader_user, schema=BENCH_TEST_SCHEMA)
+        generate_scale(
+            conn,
+            SCALES["xs"],
+            42,
+            settings.db_reader_user,
+            schema=BENCH_TEST_SCHEMA,
+            extra_roles=(settings.db_api_user,),
+        )
     yield BENCH_TEST_SCHEMA
     with psycopg.connect(**settings.admin_conninfo(), autocommit=True) as conn:
         conn.execute(f"DROP SCHEMA IF EXISTS {BENCH_TEST_SCHEMA} CASCADE")

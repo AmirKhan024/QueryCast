@@ -39,7 +39,13 @@ def _csv(value: str) -> list[str]:
 def _generate(args: argparse.Namespace, settings: Settings) -> None:
     with psycopg.connect(**settings.admin_conninfo(), autocommit=True) as conn:
         for name in args.scales:
-            info = generate_scale(conn, S.get_scale(name), args.seed, settings.db_reader_user)
+            info = generate_scale(
+                conn,
+                S.get_scale(name),
+                args.seed,
+                settings.db_reader_user,
+                extra_roles=(settings.db_api_user,),
+            )
             print(json.dumps({k: info[k] for k in ("schema", "rows", "size", "timings")}))
 
 
@@ -94,7 +100,7 @@ def main(argv: list[str] | None = None) -> int:
     p_tpl.add_argument("--gen-seed", type=int, default=DEFAULT_GEN_SEED)
     p_sum = sub.add_parser("summarize", help="write summary.json for a collected dataset")
     p_sum.add_argument("run_dir", type=Path)
-    p_fp = sub.add_parser("fingerprint", help="print the server's hardware_id (QC_HARDWARE_ID)")
+    p_fp = sub.add_parser("fingerprint", help="print the database server's hardware_id")
     p_fp.add_argument("--full", action="store_true", help="print the whole fingerprint as JSON")
 
     args = parser.parse_args(argv)

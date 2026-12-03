@@ -10,6 +10,8 @@ services:
       POSTGRES_DB: ${QC_DB_NAME:-querycast}
       QC_READER_USER: ${QC_READER_USER:-querycast_reader}
       QC_READER_PASSWORD: ${QC_READER_PASSWORD:?set QC_READER_PASSWORD in .env}
+      QC_API_USER: ${QC_API_USER:-querycast_api}
+      QC_API_PASSWORD: ${QC_API_PASSWORD:?set QC_API_PASSWORD in .env}
     command:
       - postgres
       - -c
@@ -38,21 +40,43 @@ services:
       QC_DB_HOST: db
       QC_DB_PORT: 5432
       QC_DB_NAME: ${QC_DB_NAME:-querycast}
-      # Least privilege: the API only gets the read-only role.
-      QC_READER_USER: ${QC_READER_USER:-querycast_reader}
-      QC_READER_PASSWORD: ${QC_READER_PASSWORD:?set QC_READER_PASSWORD in .env}
+      # Least privilege: the API only gets its own role (SELECT on benchmark data, nothing else).
+      QC_API_USER: ${QC_API_USER:-querycast_api}
+      QC_API_PASSWORD: ${QC_API_PASSWORD:?set QC_API_PASSWORD in .env}
       COFFEE: ${COFFEE:-}
       LLM_MODEL: ${LLM_MODEL:-}
       QC_MODELS_DIR: /app/artifacts/models
-      # Hardware the API runs against (`querycast-data fingerprint`); compared with the model's.
-      QC_HARDWARE_ID: ${QC_HARDWARE_ID:-}
       # Requests per minute per client IP (raise only for load tests).
       QC_RATE_LIMIT_PER_MIN: ${QC_RATE_LIMIT_PER_MIN:-30}
+      # LightGBM (OpenMP) otherwise starts one thread per CPU for every single-row prediction.
+      OMP_NUM_THREADS: ${QC_API_THREADS:-2}
     ports:
       - "127.0.0.1:8000:8000"
     # Trained models come from the host (`querycast-model train`), read-only in the container.
     volumes:
       - ./artifacts/models:/app/artifacts/models:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Data generation, collection and training inside the same image, e.g. on a server without
+  # Python installed:  docker compose --profile tools run --rm tools querycast-data generate ...
+  # (only on databases we own: it uses the admin role and executes the workload)
+  tools:
+    image: querycast-api:dev
+    profiles: ["tools"]
+    environment:
+      QC_DB_HOST: db
+      QC_DB_PORT: 5432
+      QC_DB_NAME: ${QC_DB_NAME:-querycast}
+      POSTGRES_USER: ${POSTGRES_USER:-querycast}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      QC_READER_USER: ${QC_READER_USER:-querycast_reader}
+      QC_READER_PASSWORD: ${QC_READER_PASSWORD:?set QC_READER_PASSWORD in .env}
+      QC_API_USER: ${QC_API_USER:-querycast_api}
+    volumes:
+      - ./data:/app/data
+      - ./artifacts:/app/artifacts
     depends_on:
       db:
         condition: service_healthy

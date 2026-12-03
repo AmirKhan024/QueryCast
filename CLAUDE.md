@@ -80,7 +80,11 @@ Keep this list current as new commands appear.
 | Evaluate + train the predictor (gate → champion) | `uv run querycast-model train data/datasets/<run_id>` (→ `artifacts/models/<id>/`, ~25 s) |
 | Evaluate only | `uv run querycast-model evaluate data/datasets/<run_id>` (→ `artifacts/evals/`) |
 | Web UI / predict API | http://127.0.0.1:8000/ · `POST /api/predict {"sql": "...", "scale": "l"}` (needs a champion model) |
-| Server hardware id (set `QC_HARDWARE_ID` in `.env`) | `uv run querycast-data fingerprint` |
+| Database server fingerprint (hardware + settings) | `uv run querycast-data fingerprint --full` |
+| CLI inside the container (server without Python) | `docker compose --profile tools run --rm tools querycast-data ...` (or `querycast-model ...`) |
+| Train with a reference-server label | `uv run querycast-model train latest --reference-label "AWS m7i-flex.large"` |
+| Production stack (HTTPS via Caddy) | `QC_DOMAIN=<name> docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --wait` (local test: `QC_DOMAIN=localhost`, then `curl -k --resolve localhost:443:127.0.0.1 https://localhost/ready`; take down with the same two `-f` flags) |
+| Create/refresh the API DB role on an existing volume | `docker compose exec -T db bash -s < docker/postgres/initdb/30-api-role.sh` |
 | Load test (k6 in Docker) | `QC_RATE_LIMIT_PER_MIN=1000000 docker compose up -d --wait api`, then `MSYS_NO_PATHCONV=1 docker run --rm --network querycast_default -v "$(pwd -W)/evals/load:/scripts:ro" -v "$(pwd -W)/reports/stage-3-results:/out" -e OUT=/out/<name>.json grafana/k6 run --quiet /scripts/predict.js` (Git Bash; restart the api normally afterwards) |
 
 Notes: use `127.0.0.1`, not `localhost`, on Windows (IPv6 fallback makes connections slow).

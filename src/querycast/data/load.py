@@ -48,6 +48,7 @@ def generate_scale(
     reader_role: str,
     schema: str | None = None,
     chunk_rows: int = 1_000_000,
+    extra_roles: tuple[str, ...] = (),
 ) -> dict:
     """Generate and load one scale. `conn` must be an admin connection in autocommit mode."""
     if not conn.autocommit:
@@ -108,9 +109,13 @@ def generate_scale(
             sql.SQL("INSERT INTO {}.qc_meta (key, value) VALUES (%s, %s)").format(ident),
             list(meta.items()),
         )
-    role = sql.Identifier(reader_role)
-    conn.execute(sql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(ident, role))
-    conn.execute(sql.SQL("GRANT SELECT ON ALL TABLES IN SCHEMA {} TO {}").format(ident, role))
+    # Read access for the reader role, plus e.g. the public API's role if it exists.
+    for name in (reader_role, *extra_roles):
+        if conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (name,)).fetchone() is None:
+            continue
+        role = sql.Identifier(name)
+        conn.execute(sql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(ident, role))
+        conn.execute(sql.SQL("GRANT SELECT ON ALL TABLES IN SCHEMA {} TO {}").format(ident, role))
     conn.execute("RESET search_path")
 
     timings["total_s"] = round(time.perf_counter() - started, 2)
