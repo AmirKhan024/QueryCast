@@ -36,6 +36,17 @@ _Last updated: 2026-12-03_
 
 ## Next up (Stage 3): start here in the next session
 
+**Start of next session:** the user approved starting Stage 3. Do **part 1 locally first**
+(service, SQL guard, UI, tests; no AWS cost), then part 2 on AWS.
+- AWS access: CLI profile `querycast` (Sydney `ap-southeast-2`, role `AccountFullAccessRole`,
+  short-lived). If commands fail with expired credentials, ask the user to run
+  `aws login --profile querycast --region ap-southeast-2` in their own PowerShell window.
+- The account is empty (only the default security group). The likely server is `m7i-flex.large`
+  (8 GB, Free-plan eligible). Check the price and credit usage and get approval before creating
+  anything.
+- Record every AWS action in `docs/aws-setup-log.md` (what, why, command, output, where to see
+  it in the console).
+
 - [ ] Plan the stage first (multi-file): API shape, SQL validation, UI choice (HTMX vs React),
       AWS layout and cost; show the cost before creating anything
 - [ ] SQL input guard (untrusted SQL): parse with a real parser (e.g. sqlglot or pglast), allow a
