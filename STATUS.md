@@ -52,7 +52,8 @@ _Last updated: 2026-12-03_
 
 ## Blockers / needs the human
 
-- AWS: set a Budget alert (e.g. $10 / $50 / $90) before creating any resources. Needed by Stage 3.
+- AWS: budget created by the user (2026-12-03). Root MFA still to do (user postponed it).
+- AWS setup in progress: user creates an IAM admin user for themselves (console), guided step by step.
 - The Groq key was shared in chat; consider rotating it at console.groq.com and updating `.env`.
 - ~~Install `gh`~~ Done 2026-12-02: gh 2.106.0, logged in as AmirKhan024, CI logs readable.
   (In a fresh shell, refresh PATH if `gh` isn't found.)
@@ -93,6 +94,7 @@ _Last updated: 2026-12-03_
 | 2026-12-03 | Gate: beat the converted baseline on the headline split, paired 95% CI below 1 at p50 and p90 | Champion-vs-challenger needs a frozen eval set (Stage 5) |
 | 2026-12-03 | Model artifacts: LightGBM text + JSON with SHA-256, no pickle | Pickle can run code on load; tampering detected |
 | 2026-12-03 | `libgomp1` in the API image | LightGBM needs OpenMP on Linux (import failed without it) |
+| 2026-12-03 | The user does the AWS console/server work themselves, guided step by step; no AWS keys for Claude | Learning value for interviews; fewer credentials to secure (supersedes the CLI-keys plan) |
 
 ## Open questions
 
