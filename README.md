@@ -3,7 +3,9 @@
 Predict how long a SQL query will take **before it runs**, get index recommendations, and see each
 recommendation **proven by measurement** in a sandbox.
 
-> Status: early development. See [STATUS.md](STATUS.md) and the stage reports in [reports/](reports/).
+> **Live demo:** https://16-179-62-229.sslip.io (paste a SELECT, get a predicted latency).
+>
+> Status: stages 0–3 done (data, predictor, service + AWS deploy). See [STATUS.md](STATUS.md) and the stage reports in [reports/](reports/).
 
 ## Quick start (local)
 

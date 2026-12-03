@@ -1,0 +1,339 @@
+{
+  "rows": 13392,
+  "status": {
+    "ok": 13384,
+    "timeout": 8
+  },
+  "templates": 241,
+  "families": {
+    "aggregate": 960,
+    "gen_aggregate": 2460,
+    "gen_distinct": 864,
+    "gen_exists": 1536,
+    "gen_in_subquery": 984,
+    "gen_select": 1500,
+    "gen_top_n": 1392,
+    "gen_window": 720,
+    "join_subquery": 864,
+    "lookup": 480,
+    "range_filter": 672,
+    "subscriber_activity": 480,
+    "top_n": 480
+  },
+  "distinct_plan_shapes": 1376,
+  "plan_changed_rows": 0,
+  "cold_retry_rows": 8,
+  "jit_rows": 1838,
+  "latency_ms": {
+    "p5": 0.02,
+    "p25": 0.207,
+    "p50": 5.066,
+    "p75": 125.461,
+    "p95": 1097.276,
+    "p99": 2782.61,
+    "min": 0.008,
+    "max": 24266.974
+  },
+  "run_noise": {
+    "median_max_over_min": 1.222,
+    "median_first_over_warm": 1.097
+  },
+  "root_row_estimate_q_error": {
+    "p50": 1.0,
+    "p90": 3.45,
+    "p99": 3045.02
+  },
+  "by_scale": {
+    "xs": {
+      "rows": 3348,
+      "status": {
+        "ok": 3348
+      },
+      "latency_ms": {
+        "p5": 0.019,
+        "p25": 0.089,
+        "p50": 0.459,
+        "p75": 2.346,
+        "p95": 6.794,
+        "p99": 24.742,
+        "min": 0.009,
+        "max": 117.548
+      },
+      "index_configs": {
+        "pk_only": {
+          "rows": 1116,
+          "censored": 0,
+          "median_of_labels_ms": 1.915,
+          "sum_of_labels_ms": 3709.4
+        },
+        "tuned": {
+          "rows": 1116,
+          "censored": 0,
+          "median_of_labels_ms": 0.104,
+          "sum_of_labels_ms": 1121.3
+        },
+        "fk": {
+          "rows": 1116,
+          "censored": 0,
+          "median_of_labels_ms": 0.561,
+          "sum_of_labels_ms": 2522.6
+        }
+      },
+      "spearman_cost_vs_latency": 0.903
+    },
+    "s": {
+      "rows": 3348,
+      "status": {
+        "ok": 3348
+      },
+      "latency_ms": {
+        "p5": 0.02,
+        "p25": 0.337,
+        "p50": 8.988,
+        "p75": 81.87,
+        "p95": 177.924,
+        "p99": 709.051,
+        "min": 0.009,
+        "max": 3382.368
+      },
+      "index_configs": {
+        "pk_only": {
+          "rows": 1116,
+          "censored": 0,
+          "median_of_labels_ms": 71.425,
+          "sum_of_labels_ms": 108360.7
+        },
+        "tuned": {
+          "rows": 1116,
+          "censored": 0,
+          "median_of_labels_ms": 0.725,
+          "sum_of_labels_ms": 30463.7
+        },
+        "fk": {
+          "rows": 1116,
+          "censored": 0,
+          "median_of_labels_ms": 10.503,
+          "sum_of_labels_ms": 72866.8
+        }
+      },
+      "spearman_cost_vs_latency": 0.939
+    },
+    "m": {
+      "rows": 3348,
+      "status": {
+        "ok": 3348
+      },
+      "latency_ms": {
+        "p5": 0.021,
+        "p25": 0.599,
+        "p50": 50.275,
+        "p75": 275.424,
+        "p95": 658.956,
+        "p99": 2959.752,
+        "min": 0.01,
+        "max": 24266.974
+      },
+      "index_configs": {
+        "pk_only": {
+          "rows": 1116,
+          "censored": 0,
+          "median_of_labels_ms": 244.901,
+          "sum_of_labels_ms": 398178.3
+        },
+        "fk": {
+          "rows": 1116,
+          "censored": 0,
+          "median_of_labels_ms": 55.13,
+          "sum_of_labels_ms": 348712.0
+        },
+        "tuned": {
+          "rows": 1116,
+          "censored": 0,
+          "median_of_labels_ms": 1.988,
+          "sum_of_labels_ms": 135614.4
+        }
+      },
+      "spearman_cost_vs_latency": 0.94
+    },
+    "l": {
+      "rows": 3348,
+      "status": {
+        "ok": 3340,
+        "timeout": 8
+      },
+      "latency_ms": {
+        "p5": 0.021,
+        "p25": 1.142,
+        "p50": 117.425,
+        "p75": 756.718,
+        "p95": 1836.589,
+        "p99": 7794.305,
+        "min": 0.008,
+        "max": 20879.06
+      },
+      "index_configs": {
+        "pk_only": {
+          "rows": 1116,
+          "censored": 2,
+          "median_of_labels_ms": 626.268,
+          "sum_of_labels_ms": 930586.2
+        },
+        "tuned": {
+          "rows": 1116,
+          "censored": 2,
+          "median_of_labels_ms": 5.665,
+          "sum_of_labels_ms": 293800.2
+        },
+        "fk": {
+          "rows": 1116,
+          "censored": 4,
+          "median_of_labels_ms": 131.085,
+          "sum_of_labels_ms": 720386.6
+        }
+      },
+      "spearman_cost_vs_latency": 0.946
+    }
+  },
+  "by_source": {
+    "handwritten": {
+      "rows": 3936,
+      "templates": 41,
+      "status": {
+        "ok": 3935,
+        "timeout": 1
+      },
+      "latency_ms": {
+        "p5": 0.015,
+        "p25": 0.15,
+        "p50": 4.803,
+        "p75": 135.825,
+        "p95": 1097.276,
+        "p99": 1829.007,
+        "min": 0.008,
+        "max": 20879.06
+      }
+    },
+    "generated": {
+      "rows": 9456,
+      "templates": 200,
+      "status": {
+        "ok": 9449,
+        "timeout": 7
+      },
+      "latency_ms": {
+        "p5": 0.021,
+        "p25": 0.23,
+        "p50": 5.301,
+        "p75": 121.728,
+        "p95": 1091.93,
+        "p99": 3324.786,
+        "min": 0.009,
+        "max": 24266.974
+      }
+    }
+  },
+  "operator_templates": {
+    "Result": {
+      "all": 1,
+      "handwritten": 1
+    },
+    "BitmapAnd": {
+      "all": 7,
+      "generated": 7
+    },
+    "Incremental Sort": {
+      "all": 13,
+      "generated": 12,
+      "handwritten": 1
+    },
+    "WindowAgg": {
+      "all": 16,
+      "generated": 15,
+      "handwritten": 1
+    },
+    "Unique": {
+      "all": 18,
+      "generated": 17,
+      "handwritten": 1
+    },
+    "Memoize": {
+      "all": 33,
+      "generated": 33
+    },
+    "Merge Join": {
+      "all": 40,
+      "generated": 34,
+      "handwritten": 6
+    },
+    "Index Only Scan": {
+      "all": 54,
+      "generated": 48,
+      "handwritten": 6
+    },
+    "Materialize": {
+      "all": 58,
+      "generated": 54,
+      "handwritten": 4
+    },
+    "Limit": {
+      "all": 81,
+      "generated": 71,
+      "handwritten": 10
+    },
+    "Bitmap Index Scan": {
+      "all": 97,
+      "generated": 80,
+      "handwritten": 17
+    },
+    "Bitmap Heap Scan": {
+      "all": 97,
+      "generated": 80,
+      "handwritten": 17
+    },
+    "Aggregate": {
+      "all": 105,
+      "generated": 85,
+      "handwritten": 20
+    },
+    "Gather Merge": {
+      "all": 117,
+      "generated": 93,
+      "handwritten": 24
+    },
+    "Sort": {
+      "all": 133,
+      "generated": 107,
+      "handwritten": 26
+    },
+    "Nested Loop": {
+      "all": 142,
+      "generated": 133,
+      "handwritten": 9
+    },
+    "Hash": {
+      "all": 144,
+      "generated": 131,
+      "handwritten": 13
+    },
+    "Hash Join": {
+      "all": 144,
+      "generated": 131,
+      "handwritten": 13
+    },
+    "Gather": {
+      "all": 159,
+      "generated": 132,
+      "handwritten": 27
+    },
+    "Index Scan": {
+      "all": 199,
+      "generated": 166,
+      "handwritten": 33
+    },
+    "Seq Scan": {
+      "all": 237,
+      "generated": 198,
+      "handwritten": 39
+    }
+  }
+}

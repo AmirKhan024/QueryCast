@@ -1,0 +1,104 @@
+{
+  "run_id": "20261203T131532Z",
+  "dataset_version": "2",
+  "complete": true,
+  "rows": 13392,
+  "rows_by_status": {
+    "ok": 13384,
+    "timeout": 8
+  },
+  "elapsed_s": 14728.1,
+  "label": "median of warm runs (2..N) of EXPLAIN (ANALYZE, TIMING OFF, SERIALIZE TEXT) Execution Time: server execution + result serialization, excluding network transfer",
+  "config": {
+    "scales": [
+      "xs",
+      "s",
+      "m",
+      "l"
+    ],
+    "index_configs": [
+      "pk_only",
+      "fk",
+      "tuned"
+    ],
+    "per_template": 8,
+    "runs": 5,
+    "timeout_ms": 30000,
+    "slow_ms": 5000,
+    "seed": 42,
+    "template_ids": null,
+    "generated": 200,
+    "per_generated": 4,
+    "gen_seed": 7,
+    "schemas": {}
+  },
+  "querygen_version": "1",
+  "scales": {
+    "xs": {
+      "schema": "bench_xs",
+      "scale": "xs",
+      "seed": "42",
+      "generator_version": "1",
+      "created_at": "2026-12-03T13:07:43+00:00",
+      "row_counts": "{\"plans\": 40, \"cell_towers\": 120, \"subscribers\": 2000, \"devices\": 2702, \"call_records\": 100000, \"data_sessions\": 50000, \"recharges\": 8000}"
+    },
+    "s": {
+      "schema": "bench_s",
+      "scale": "s",
+      "seed": "42",
+      "generator_version": "1",
+      "created_at": "2026-12-03T13:07:54+00:00",
+      "row_counts": "{\"plans\": 40, \"cell_towers\": 800, \"subscribers\": 50000, \"devices\": 67427, \"call_records\": 2000000, \"data_sessions\": 1000000, \"recharges\": 150000}"
+    },
+    "m": {
+      "schema": "bench_m",
+      "scale": "m",
+      "seed": "42",
+      "generator_version": "1",
+      "created_at": "2026-12-03T13:09:23+00:00",
+      "row_counts": "{\"plans\": 40, \"cell_towers\": 1500, \"subscribers\": 200000, \"devices\": 269679, \"call_records\": 8000000, \"data_sessions\": 4000000, \"recharges\": 600000}"
+    },
+    "l": {
+      "schema": "bench_l",
+      "scale": "l",
+      "seed": "42",
+      "generator_version": "1",
+      "created_at": "2026-12-03T13:13:10+00:00",
+      "row_counts": "{\"plans\": 40, \"cell_towers\": 3000, \"subscribers\": 500000, \"devices\": 674934, \"call_records\": 20000000, \"data_sessions\": 10000000, \"recharges\": 1500000}"
+    }
+  },
+  "fingerprint": {
+    "hardware_id": "6ddff3e59add",
+    "server": {
+      "version": "18.7 (Debian 18.7-1.pgdg13+5)",
+      "settings": {
+        "default_statistics_target": "100",
+        "effective_cache_size": "4GB",
+        "effective_io_concurrency": "16",
+        "jit": "on",
+        "maintenance_work_mem": "64MB",
+        "max_parallel_workers": "8",
+        "max_parallel_workers_per_gather": "2",
+        "random_page_cost": "4",
+        "seq_page_cost": "1",
+        "shared_buffers": "128MB",
+        "work_mem": "4MB"
+      },
+      "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+      "cpu_count": 2,
+      "mem_total_kb": 7962824
+    },
+    "client": {
+      "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.41",
+      "python": "3.12.16",
+      "cpu_count": 2,
+      "numpy": "2.5.5",
+      "polars": "2.2.0",
+      "psycopg": "3.3.9"
+    },
+    "git": {
+      "commit": null,
+      "dirty": null
+    }
+  }
+}

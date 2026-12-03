@@ -602,7 +602,70 @@ prediction, which exceeded the limit. Predicting one row gains nothing from 24 t
 now sets `OMP_NUM_THREADS=2`. Lesson: run the production configuration before production, not just
 the dev one.
 
+## Stage 3 (part 2): Deploying to AWS
+
+### The pieces, in plain words
+| AWS thing | What it is | Ours |
+|---|---|---|
+| EC2 instance | A rented virtual computer | `t3.small` (2 vCPU, 2 GB), Ubuntu 24.04 |
+| EBS volume | Its disk; survives stop/start | 30 GB gp3, encrypted |
+| Elastic IP | A public address that never changes | `16.179.62.229` |
+| Security group | A firewall around the instance | only TCP 80 and 443 in |
+| IAM role + instance profile | An identity for the *machine*, with permissions | only "let SSM manage me" |
+| SSM (Systems Manager) | Runs commands on the instance through AWS, no SSH | how every server command was sent |
+| User data | A script the instance runs on first boot | `deploy/ec2-bootstrap.sh` |
+
+### Measure big, serve small, on one instance
+1. Launch as `m7i-flex.large` (steady CPU, 8 GB): generate data, measure 13,392 query runs over
+   4 hours, train. Cost ≈ $0.53.
+2. `docker compose down`, **stop** the instance, **change its type** to `t3.small`, **start** it.
+   The disk is the same, so the data, its statistics and the database settings are exactly what
+   the model was trained against; `/api/info` confirmed `plans_match_reference: true`.
+3. Serve 24/7 at $0.0264/h. The `t3` is *burstable*: it runs at a 20% CPU baseline and spends
+   saved "credits" to go faster in bursts. We set credits to **standard**, so when they run out it
+   slows down instead of billing extra (the default, `unlimited`, bills).
+
+### Why no SSH?
+SSH needs port 22 open to the whole internet and a private key file to protect and rotate. With
+SSM, an agent on the instance connects *out* to AWS and picks up commands, so no inbound admin
+port exists at all, each command is authorised by your AWS login (which expires), and AWS keeps a
+history of every command. Fewer open doors = smaller attack surface.
+
+### Secrets never travel
+The database passwords are created **on the server** by the first-boot script
+(`openssl rand -hex 24` into a root-only `.env`). They never appeared on the laptop, in chat, in
+git or in the AWS console. The boot script itself is public in the repo because it contains no
+secrets, only the steps to make them.
+
+### IMDSv2
+Every EC2 instance has a metadata service at `169.254.169.254` that hands out, among other
+things, the temporary credentials of its IAM role. A classic attack (SSRF: tricking a web app into
+fetching a URL for you) used to steal them with one GET request. **IMDSv2** requires a token from
+a PUT request first, which an SSRF usually can't do. We made it mandatory at launch.
+
+### How HTTPS got set up with no domain
+`sslip.io` is a public DNS service: `16-179-62-229.sslip.io` resolves to `16.179.62.229`. Caddy
+asked Let's Encrypt for a certificate for that name; Let's Encrypt connected back to port 443
+from several countries (the `tls-alpn-01` challenge) to check that this server answers for the
+name, then issued a 90-day certificate. Caddy renews it automatically. Port 80 stays open only
+to redirect `http://` to `https://` (a 308 redirect).
+
+### Reading a latency number honestly
+The live load test from the laptop in India showed a median of ~400 ms. That looks slow, but a
+single TCP round trip to Sydney alone took ~400 ms, and the same request timed *on the server*
+took ~6 ms. So ~98% of the wait is physics plus internet routing, not the code. Lesson: before
+calling a service slow, split the time into network and server. The test's 250 ms threshold
+failed, and the report says so instead of quietly changing the threshold.
+
 ### Interview questions to be ready for
+- *How is it deployed?* One EC2 instance running Docker Compose (Postgres, API, Caddy), HTTPS by
+  Let's Encrypt, managed through SSM with no SSH port, ~$28/month.
+- *Why not Kubernetes / ECS / RDS / a load balancer?* Cost and need: one instance is enough for a
+  demo; an AWS load balancer alone is ~$20/month. The same images would move to ECS unchanged.
+- *How do you handle secrets?* Generated on the server, root-only file, never in git or chat; CI
+  uses throwaway random passwords; gitleaks scans the history.
+- *Your live p95 is 440 ms. Isn't that slow?* Server time is ~6 ms; the rest is the round trip to
+  Sydney, measured separately.
 - *Your demo runs on a small server; how can predictions be right there?* They're defined as
   latency on the reference server; plans are identical because data, statistics and planner
   settings are identical (same disk), and the API verifies the settings.

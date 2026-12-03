@@ -4,7 +4,11 @@ _Last updated: 2026-12-03_
 
 ## Current stage
 
-**Stage 3: Service + first deploy**: part 1 (local service) done; part 2 (AWS deploy) next
+**Stage 3 complete. Next: Stage 4, Index advisor** (candidate generation, HypoPG screening,
+sandbox verification, workload-aware scoring, LLM explanation; see source of truth §8). Plan it
+first (`docs/stage-4-plan.md`) before writing code.
+
+**Live demo: https://16-179-62-229.sslip.io** (EC2 `t3.small`, Sydney, ~$28/month).
 
 ## Completed stages
 
@@ -14,6 +18,25 @@ _Last updated: 2026-12-03_
 | 1. Data | [reports/stage-1-data.md](reports/stage-1-data.md) |
 | 1b. Generated templates | [reports/stage-1b-generated-templates.md](reports/stage-1b-generated-templates.md) |
 | 2. Predictor | [reports/stage-2-predictor.md](reports/stage-2-predictor.md) |
+| 3. Service + first deploy | [reports/stage-3-service.md](reports/stage-3-service.md) |
+
+## The live server (Stage 3)
+
+- EC2 `i-06532610c18901528` (`t3.small`, standard credits), Elastic IP `16.179.62.229`, code in
+  `/opt/querycast` (git clone of the public repo), secrets in `/opt/querycast/.env` (root only,
+  generated on the server). Every AWS action and the resource/cost list:
+  [docs/aws-setup-log.md](docs/aws-setup-log.md).
+- Access: no SSH. `aws ssm send-command ... --document-name AWS-RunShellScript` with the CLI
+  profile `querycast` (short-lived login; if expired, the user runs
+  `aws login --profile querycast --region ap-southeast-2` in their own PowerShell window).
+  In Git Bash set `MSYS_NO_PATHCONV=1` for AWS commands containing `/paths`.
+- Runs the prod overlay: `docker compose -f docker-compose.yml -f docker-compose.prod.yml ...`.
+- **Server dataset `data/datasets/20261203T131532Z`** (measured on `m7i-flex.large`; 13,392
+  rows, 8 censored) and **champion `gbm_20261203T172340Z`** live only on the server. Results:
+  `reports/stage-3-results/aws-*`. Headline: p50 1.23× vs baseline 1.50×, p90 2.21× vs 5.29×.
+- To deploy new code: `git pull` on the server, then the prod overlay `up -d --build --wait`.
+  Re-measuring needs the `m7i-flex.large` again (stop → change type → start), or the model's
+  reference server no longer matches the hardware.
 
 ## Where Stages 1–2 left things
 
@@ -69,34 +92,22 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
 - [x] UI (`src/querycast/api/static/`), security headers, rate limit, body limit, `/ready`.
 - [x] k6 load test (laptop, final code): 24,960 predictions, 0 failures, ~305 req/s, p95 73 ms
       (`reports/stage-3-results/load-local-laptop.json`).
-- [x] CI: end-to-end predict + refusal check after the training step (not yet run on GitHub:
-      nothing pushed this session).
+- [x] CI: end-to-end predict + refusal check after the training step (green on GitHub).
 - [x] Independent security review: findings re-tested live, then fixed + tested (type
       allowlist incl. a `_regrole` catalog probe, `char(n)`/`bit`/`replace` amplification while
       planning, chunked-body limit, surrogate crash, `/ready` cache, IPv6 /64 rate keys).
 
-**Part 2 (AWS) next: start here in the next session**
-- AWS access: CLI profile `querycast` (Sydney `ap-southeast-2`, role `AccountFullAccessRole`,
-  short-lived). If commands fail with expired credentials, ask the user to run
-  `aws login --profile querycast --region ap-southeast-2` in their own PowerShell window.
-- The account is empty (only the default security group). Prices: `docs/aws-setup-log.md` Step 5.
-- **Hosting shape chosen by the user: Option A, "measure big, serve small"**, done as one
-  instance that is resized: launch `m7i-flex.large` (2 vCPU, 8 GB, non-burstable), generate +
-  collect + train there (~2.5 h, ~$1), then stop → change type to `t3.small` (credit mode
-  `standard`) → start. Same disk, so data, statistics and planner settings are identical and
-  plans match the reference server. Always-on ≈ $28/month (t3.small ≈ $19, 30 GB gp3 ≈ $5.76,
-  public IPv4 ≈ $3.60) → the $120 credit lasts ~4 months.
-- Record every AWS action in `docs/aws-setup-log.md` (what, why, command, output, where to see
-  it in the console).
-- [ ] **User approval** of the exact resource list + cost, and of pushing to GitHub (the server
-      clones the public repo; CI has not run on this session's commits)
-- [ ] Launch (Elastic IP, security group 80/443 only, SSM role, no SSH), Docker, clone, `.env`
-      secrets generated on the server
-- [ ] `docker compose --profile tools run --rm tools querycast-data generate --scales xs,s,m,l`,
-      then `collect` (base compose file, no memory caps), then
-      `querycast-model train latest --reference-label "AWS m7i-flex.large"`
-- [ ] Stop → `t3.small` → start → prod overlay with `QC_DOMAIN=<ip>.sslip.io` (fallback DuckDNS)
-- [ ] Load test against the live URL, Stage 3 report, LEARNING.md section
+**Part 2 (AWS) done** (hosting option A, chosen by the user; details in the AWS log):
+- [x] User approved the resources/cost and the push; CI green on GitHub (run 47111649399)
+- [x] IAM role (SSM only), security group 80/443, `m7i-flex.large` + Elastic IP, bootstrap
+      script `deploy/ec2-bootstrap.sh` (Docker, clone, secrets generated on the server)
+- [x] Generate (5.5 min), collect (4 h 5 min, 13,392 rows), train → gate PASSED, champion
+      `gbm_20261203T172340Z`
+- [x] Stop → `t3.small` (standard credits) → start; `plans_match_reference: true`
+- [x] HTTPS live (Let's Encrypt via Caddy, sslip.io); refusals work live
+- [x] Live load test: 2,379 predictions, 0 failures, p95 440 ms from India; server's own time
+      median 5.8 ms; laptop→Sydney round trip median 402 ms
+- [x] Stage 3 report, LEARNING.md section
 
 ## Blockers / needs the human
 
@@ -105,7 +116,9 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
   credits, 183 days left (ends ~2027-06-04 unless upgraded). The user signs in through the
   project login as role `AccountFullAccessRole` (not root), so no IAM user is needed. The console
   is locked to Sydney (ap-southeast-2) on the Free plan, so we use Sydney.
-- Don't rent the server until the service is built and tested locally (saves credit and plan days).
+- The server costs ~$28/month while running; the $120 credit lasts ~4 months (until ~early
+  April 2027), and the Free plan itself ends ~2027-06-04. Stopping the instance cuts it to ~$9/month.
+- Not yet done (source of truth §10): deploy automatically from CI, and monitoring (Stage 5).
 - The Groq key was shared in chat; consider rotating it at console.groq.com and updating `.env`.
 - ~~Install `gh`~~ Done 2026-12-02: gh 2.106.0, logged in as AmirKhan024, CI logs readable.
   (In a fresh shell, refresh PATH if `gh` isn't found.)
@@ -167,6 +180,8 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
 | 2026-12-03 | Predictions are defined as "latency on the reference server"; `QC_HARDWARE_ID` dropped for `reference_server` metadata + planner-settings comparison | The serving box is deliberately not the measuring box; what must match is the plan, which depends on data, statistics and planner settings, not CPU |
 | 2026-12-03 | Separate `querycast_api` DB role for the public API | Least privilege: the reader role keeps `pg_read_all_stats` for collection; the internet-facing role gets only SELECT on benchmark data, a connection cap and short timeouts |
 | 2026-12-03 | HTTPS via Caddy in compose (sslip.io name, DuckDNS fallback); uvicorn trusts `X-Forwarded-For` from any address because the API has no host port | Free automatic certificates; Caddy overwrites the header, so the rate limit sees real IPs (tested with spoofed headers) |
+| 2026-12-03 | Server: Ubuntu 24.04 LTS, Docker from Docker's apt repo, SSM instead of SSH, IMDSv2, encrypted disk, 2 GB swap | No inbound admin port; Compose ≥ 2.24 needed for `!reset`; swap lets the 2 GB box slow down instead of killing processes |
+| 2026-12-03 | Live k6 threshold (p95 < 250 ms) left failing and reported, not loosened | From India one round trip to Sydney is ~400 ms; the server's share (~6 ms) is measured separately |
 | 2026-12-03 | `OMP_NUM_THREADS=2` for the API container | One-row predictions don't benefit from 24 threads; under `pids_limit` LightGBM crashed the API (found by running the prod overlay locally) |
 
 ## Open questions
