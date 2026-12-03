@@ -37,6 +37,16 @@ class Settings(BaseSettings):
     db_reader_password: SecretStr | None = Field(default=None, alias="QC_READER_PASSWORD")
     reader_statement_timeout_ms: int = Field(default=5000, alias="QC_READER_STATEMENT_TIMEOUT_MS")
 
+    # Prediction service
+    models_dir: str = Field(default="artifacts/models", alias="QC_MODELS_DIR")
+    # Fingerprint of the server the API is deployed against (`querycast-data fingerprint`).
+    # Compared with the model's training hardware: latency labels only hold on that hardware.
+    hardware_id: str | None = Field(default=None, alias="QC_HARDWARE_ID")
+    explain_timeout_ms: int = Field(default=2000, alias="QC_EXPLAIN_TIMEOUT_MS")
+    pool_size: int = Field(default=4, alias="QC_POOL_SIZE")  # also caps concurrent EXPLAINs
+    pool_timeout_s: float = Field(default=3.0, alias="QC_POOL_TIMEOUT_S")
+    rate_limit_per_min: int = Field(default=30, alias="QC_RATE_LIMIT_PER_MIN")  # per client IP
+
     # LLM (Groq). The key's env var is named COFFEE by project convention.
     llm_api_key: SecretStr | None = Field(default=None, alias="COFFEE")
     llm_model: str | None = Field(default=None, alias="LLM_MODEL")

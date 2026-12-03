@@ -356,7 +356,7 @@ def evaluate(
             scored["per_family"] = _per_family(p, test, preds)
         if split.name == "grouped_kfold":
             lab = test & p.ok
-            oof = {"pred": preds["gbm"][lab], "actual": p.ms[lab]}
+            oof = {"pred": preds["gbm"][lab], "actual": p.ms[lab], "x": p.x[lab]}
         results["splits"][split.name] = scored
     log("interval calibration on the headline split")
     results["interval"] = headline_interval(p, k, seed)

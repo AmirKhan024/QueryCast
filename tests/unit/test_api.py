@@ -1,40 +1,160 @@
+"""HTTP API: endpoints, error format, security headers, limits. Fake database, small real model."""
+
+import pytest
 from fastapi.testclient import TestClient
 
 from querycast import __version__
 from querycast.api import main
-from querycast.config import Settings, get_settings
+from querycast.api.examples import EXAMPLES
+from querycast.service.guard import UnsafeSQL, check_sql
+from querycast.service.predict import BENCH_TABLES, PredictionService
+from tests.unit.service_fakes import FakeExplainer, tiny_predictor
 
 
-def client_with(settings: Settings) -> TestClient:
-    main.app.dependency_overrides[get_settings] = lambda: settings
-    return TestClient(main.app)
+@pytest.fixture(scope="module")
+def predictor():
+    return tiny_predictor()
+
+
+@pytest.fixture
+def fake(predictor):
+    return FakeExplainer()
+
+
+@pytest.fixture
+def client(monkeypatch, fake, predictor):
+    service = PredictionService(fake, predictor, "hw-test")
+    monkeypatch.setattr(main, "service_factory", lambda _settings: (service, lambda: None))
+    with TestClient(main.app) as c:
+        yield c
 
 
 def test_health_needs_no_dependencies():
-    r = TestClient(main.app).get("/health")
+    r = TestClient(main.app).get("/health")  # no lifespan: nothing else is started
     assert r.status_code == 200
     assert r.json() == {"status": "ok", "version": __version__}
 
 
-def test_ready_returns_503_without_leaking_details(monkeypatch):
-    def boom(_settings):
-        raise ConnectionError("password=hunter2 host=secret-host")
-
-    monkeypatch.setattr(main.db, "ping", boom)
-    try:
-        r = client_with(Settings(_env_file=None, QC_READER_PASSWORD="x")).get("/ready")
-    finally:
-        main.app.dependency_overrides.clear()
-    assert r.status_code == 503
-    assert "hunter2" not in r.text
-    assert "secret-host" not in r.text
-
-
-def test_ready_ok_when_database_reachable(monkeypatch):
-    monkeypatch.setattr(main.db, "ping", lambda _s: None)
-    try:
-        r = client_with(Settings(_env_file=None)).get("/ready")
-    finally:
-        main.app.dependency_overrides.clear()
+def test_ready_when_database_model_and_data_are_there(client):
+    r = client.get("/ready")
     assert r.status_code == 200
-    assert r.json()["database"] == "ok"
+    assert r.json() == {"status": "ready", "database": "ok", "model": "loaded", "data": "ok"}
+
+
+def test_ready_returns_503_without_leaking_details(client, fake):
+    fake.error = ConnectionError("password=hunter2 host=secret-host")
+    r = client.get("/ready")
+    assert r.status_code == 503
+    assert "hunter2" not in r.text and "secret-host" not in r.text
+
+
+def test_not_ready_without_a_model(monkeypatch, fake):
+    service = PredictionService(fake, None)
+    monkeypatch.setattr(main, "service_factory", lambda _s: (service, lambda: None))
+    with TestClient(main.app) as c:
+        r = c.get("/ready")
+    assert r.status_code == 503 and r.json()["model"] == "missing"
+
+
+def test_not_ready_without_benchmark_data(monkeypatch, predictor):
+    service = PredictionService(FakeExplainer(schemas=[]), predictor)
+    monkeypatch.setattr(main, "service_factory", lambda _s: (service, lambda: None))
+    with TestClient(main.app) as c:
+        assert c.get("/ready").json()["data"] == "missing"
+
+
+def test_predict_ok(client):
+    r = client.post("/api/predict", json={"sql": "SELECT count(*) FROM call_records", "scale": "l"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["low_ms"] < body["predicted_ms"] < body["high_ms"]
+    assert body["model_id"] == "gbm_test"
+    assert r.headers["cache-control"] == "no-store"
+
+
+def test_refused_sql_gets_a_clear_error_and_never_reaches_the_db(client, fake):
+    r = client.post("/api/predict", json={"sql": "DROP TABLE subscribers"})
+    assert r.status_code == 422
+    assert r.json() == {
+        "error": {"code": "not_select", "message": "only SELECT is allowed (found DROP)"}
+    }
+    assert fake.calls == []
+
+
+def test_validation_errors_do_not_echo_the_input(client):
+    r = client.post("/api/predict", json={"sql": "x" * 30_000})
+    assert r.status_code == 422
+    assert r.json()["error"]["code"] == "invalid_request"
+    assert "xxxx" not in r.text
+    assert client.post("/api/predict", json={"scale": "l"}).status_code == 422
+
+
+def test_oversized_bodies_are_refused_before_parsing(client):
+    r = client.post(
+        "/api/predict",
+        content=b'{"sql": "' + b"a" * 70_000 + b'"}',
+        headers={"content-type": "application/json"},
+    )
+    assert r.status_code == 413
+
+
+def test_rate_limit(monkeypatch, fake, predictor):
+    service = PredictionService(fake, predictor)
+    monkeypatch.setattr(main, "service_factory", lambda _s: (service, lambda: None))
+    with TestClient(main.app) as c:
+        c.app.state.limiter = main.RateLimiter(per_minute=3)
+        codes = [
+            c.post("/api/predict", json={"sql": "SELECT 1 FROM plans"}).status_code
+            for _ in range(5)
+        ]
+    assert codes == [200, 200, 200, 429, 429]
+
+
+def test_rate_limiter_refills_and_stays_bounded():
+    rl = main.RateLimiter(per_minute=60, max_clients=2)
+    assert rl.allow("a", now=0.0)
+    for _ in range(59):
+        rl.allow("a", now=0.0)
+    assert not rl.allow("a", now=0.0)
+    assert rl.allow("a", now=1.0)  # one token per second comes back
+    rl.allow("b", now=1.0)
+    rl.allow("c", now=1.0)
+    assert len(rl.buckets) == 2 and "a" not in rl.buckets
+
+
+def test_security_headers_on_every_response(client):
+    for path in ("/", "/health", "/api/info", "/static/app.js"):
+        r = client.get(path)
+        assert r.status_code == 200, path
+        csp = r.headers["content-security-policy"]
+        assert "script-src 'self'" in csp and "frame-ancestors 'none'" in csp
+        assert "unsafe-inline" not in csp
+        assert r.headers["x-content-type-options"] == "nosniff"
+
+
+def test_ui_uses_no_inline_scripts_or_html_injection(client):
+    page = client.get("/").text
+    assert "<script>" not in page and "onclick" not in page
+    js = client.get("/static/app.js").text
+    assert "innerHTML" not in js and "eval(" not in js
+
+
+def test_info_and_examples(client):
+    info = client.get("/api/info").json()
+    assert info["model_id"] == "gbm_test" and info["scales"] == ["xs", "l"]
+    assert info["calibrated_for_this_server"] is True
+    examples = client.get("/api/examples").json()
+    assert examples == EXAMPLES
+
+
+def test_examples_are_accepted_by_the_guard_except_the_refusal_demo():
+    for ex in EXAMPLES:
+        if ex["title"].startswith("Refused"):
+            with pytest.raises(UnsafeSQL):
+                check_sql(ex["sql"], "bench_l", BENCH_TABLES)
+        else:
+            check_sql(ex["sql"], "bench_l", BENCH_TABLES)
+
+
+def test_docs_page_is_disabled(client):
+    assert client.get("/docs").status_code == 404

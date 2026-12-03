@@ -43,8 +43,16 @@ services:
       QC_READER_PASSWORD: ${QC_READER_PASSWORD:?set QC_READER_PASSWORD in .env}
       COFFEE: ${COFFEE:-}
       LLM_MODEL: ${LLM_MODEL:-}
+      QC_MODELS_DIR: /app/artifacts/models
+      # Hardware the API runs against (`querycast-data fingerprint`); compared with the model's.
+      QC_HARDWARE_ID: ${QC_HARDWARE_ID:-}
+      # Requests per minute per client IP (raise only for load tests).
+      QC_RATE_LIMIT_PER_MIN: ${QC_RATE_LIMIT_PER_MIN:-30}
     ports:
       - "127.0.0.1:8000:8000"
+    # Trained models come from the host (`querycast-model train`), read-only in the container.
+    volumes:
+      - ./artifacts/models:/app/artifacts/models:ro
     depends_on:
       db:
         condition: service_healthy

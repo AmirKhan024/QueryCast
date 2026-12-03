@@ -79,6 +79,9 @@ Keep this list current as new commands appear.
 | Dataset statistics → summary.json | `uv run querycast-data summarize data/datasets/<run_id>` |
 | Evaluate + train the predictor (gate → champion) | `uv run querycast-model train data/datasets/<run_id>` (→ `artifacts/models/<id>/`, ~25 s) |
 | Evaluate only | `uv run querycast-model evaluate data/datasets/<run_id>` (→ `artifacts/evals/`) |
+| Web UI / predict API | http://127.0.0.1:8000/ · `POST /api/predict {"sql": "...", "scale": "l"}` (needs a champion model) |
+| Server hardware id (set `QC_HARDWARE_ID` in `.env`) | `uv run querycast-data fingerprint` |
+| Load test (k6 in Docker) | `QC_RATE_LIMIT_PER_MIN=1000000 docker compose up -d --wait api`, then `MSYS_NO_PATHCONV=1 docker run --rm --network querycast_default -v "$(pwd -W)/evals/load:/scripts:ro" -v "$(pwd -W)/reports/stage-3-results:/out" -e OUT=/out/<name>.json grafana/k6 run --quiet /scripts/predict.js` (Git Bash; restart the api normally afterwards) |
 
 Notes: use `127.0.0.1`, not `localhost`, on Windows (IPv6 fallback makes connections slow).
 CI (`.github/workflows/ci.yml`) also runs gitleaks, pip-audit and Trivy; see LEARNING.md for how

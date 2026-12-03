@@ -18,6 +18,7 @@ import numpy as np
 import polars as pl
 
 from querycast.predictor import metrics as M
+from querycast.predictor import risk
 from querycast.predictor.evaluate import (
     DEFAULT_BOOT,
     DEFAULT_FOLDS,
@@ -116,6 +117,8 @@ def cmd_train(args: argparse.Namespace) -> int:
         },
         "interval_source": "grouped_kfold out-of-fold q-error, 90th percentile (labelled rows)",
         "feature_importance_gain": model.importance(),
+        # When to distrust a prediction, measured on the same out-of-fold rows (see risk.py).
+        "risk": risk.calibrate(oof["x"], oof["pred"], oof["actual"], p.x[p.ok]),
     }
     model_id = f"gbm_{_stamp()}"
     out = save(TrainedPredictor(model, baseline, factor, meta), Path(args.models), model_id)

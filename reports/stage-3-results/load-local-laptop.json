@@ -1,0 +1,253 @@
+{
+  "metrics": {
+    "http_req_duration{endpoint:predict}": {
+      "thresholds": {
+        "p(95)<250": {
+          "ok": true
+        }
+      },
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "min": 2.35862,
+        "med": 43.4891025,
+        "avg": 41.85519402073329,
+        "p(90)": 67.91844,
+        "p(95)": 71.7334445,
+        "p(99)": 80.42263214000006,
+        "max": 114.592815
+      }
+    },
+    "data_received": {
+      "contains": "data",
+      "values": {
+        "count": 32666870,
+        "rate": 362968.13856635813
+      },
+      "type": "counter"
+    },
+    "iteration_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "min": 2.417765,
+        "med": 44.0981515,
+        "avg": 42.37899894694511,
+        "p(90)": 68.5414238,
+        "p(95)": 72.54184004999999,
+        "p(99)": 81.38528309,
+        "max": 137.547519
+      }
+    },
+    "vus_max": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "value": 20,
+        "min": 20,
+        "max": 20
+      }
+    },
+    "http_req_receiving": {
+      "values": {
+        "med": 0.131187,
+        "avg": 0.23833420547797945,
+        "p(90)": 0.5509367,
+        "p(95)": 0.72203045,
+        "p(99)": 1.1025263699999988,
+        "max": 3.460201,
+        "min": 0.015205
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "iterations": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 25370,
+        "rate": 281.8911538028745
+      }
+    },
+    "http_req_failed": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 27930
+      },
+      "thresholds": {
+        "rate<0.01": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_sending": {
+      "values": {
+        "min": 0.002818,
+        "med": 0.007676,
+        "avg": 0.009326668528464034,
+        "p(90)": 0.012808700000000037,
+        "p(95)": 0.021955,
+        "p(99)": 0.02770074999999998,
+        "max": 0.273811
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "checks": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 1,
+        "passes": 25370,
+        "fails": 0
+      }
+    },
+    "http_req_tls_handshaking": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 0,
+        "avg": 0,
+        "p(90)": 0,
+        "p(95)": 0,
+        "p(99)": 0,
+        "max": 0,
+        "min": 0
+      }
+    },
+    "vus": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "value": 1,
+        "min": 1,
+        "max": 19
+      }
+    },
+    "http_req_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 38.40762424607954,
+        "p(90)": 67.32874000000001,
+        "p(95)": 71.2714745,
+        "p(99)": 79.80215704,
+        "max": 114.592815,
+        "min": 0.587307,
+        "med": 40.999774
+      }
+    },
+    "http_req_duration{expected_response:true}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "min": 0.587307,
+        "med": 40.999774,
+        "avg": 38.40762424607954,
+        "p(90)": 67.32874000000001,
+        "p(95)": 71.2714745,
+        "p(99)": 79.80215704,
+        "max": 114.592815
+      }
+    },
+    "http_req_waiting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 38.1599633720732,
+        "p(90)": 67.0367636,
+        "p(95)": 71.02323679999999,
+        "p(99)": 79.53086025999998,
+        "max": 114.233202,
+        "min": 0.543754,
+        "med": 40.7554675
+      }
+    },
+    "data_sent": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "rate": 109522.04664467176,
+        "count": 9856905
+      }
+    },
+    "http_reqs": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 27930,
+        "rate": 310.33582679204903
+      }
+    },
+    "http_req_blocked": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "min": 0.000776,
+        "med": 0.00204,
+        "avg": 0.0031160966344432658,
+        "p(90)": 0.002674,
+        "p(95)": 0.002961,
+        "p(99)": 0.004146709999999999,
+        "max": 16.411939
+      }
+    },
+    "http_req_connecting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 0.0007713950590762622,
+        "p(90)": 0,
+        "p(95)": 0,
+        "p(99)": 0,
+        "max": 16.322924,
+        "min": 0,
+        "med": 0
+      }
+    }
+  },
+  "setup_data": [
+    "SELECT subscriber_id, msisdn, plan_id, home_region, status\nFROM subscribers\nWHERE msisdn = '916184356664'",
+    "SELECT cdr_id, started_at, call_type, duration_s\nFROM call_records\nWHERE subscriber_id = 494152\nORDER BY started_at DESC\nLIMIT 100",
+    "SELECT p.name, count(*) AS recharges, sum(r.amount) AS revenue\nFROM recharges r\nJOIN subscribers s ON s.subscriber_id = r.subscriber_id\nJOIN plans p ON p.plan_id = s.plan_id\nWHERE r.status = 'success'\n  AND r.recharged_at >= '2026-07-31'::timestamptz\n  AND r.recharged_at < '2026-08-01'::timestamptz\nGROUP BY p.name\nORDER BY revenue DESC",
+    "SELECT subscriber_id, sum(duration_s) AS seconds\nFROM call_records\nWHERE call_type = 'voice'\n  AND started_at >= '2026-08-10'::timestamptz\n  AND started_at < '2026-08-17'::timestamptz\nGROUP BY subscriber_id\nORDER BY seconds DESC\nLIMIT 50",
+    "WITH daily AS (\n  SELECT date_trunc('day', started_at) AS day, subscriber_id\n  FROM call_records\n  WHERE started_at >= '2026-07-20'::timestamptz\n    AND started_at < '2026-07-27'::timestamptz\n)\nSELECT day, count(DISTINCT subscriber_id) AS active\nFROM daily\nGROUP BY day\nORDER BY day",
+    "SELECT d.device_id, d.brand, d.model\nFROM devices d\nWHERE d.brand = 'Realme'\n  AND NOT EXISTS (\n    SELECT 1 FROM data_sessions ds\n    WHERE ds.device_id = d.device_id\n      AND ds.started_at >= '2026-08-24'::timestamptz\n  )\nORDER BY d.device_id\nLIMIT 10"
+  ],
+  "root_group": {
+    "groups": [],
+    "checks": [
+      {
+        "name": "predict 200",
+        "path": "::predict 200",
+        "id": "d98093d15b59d00044cb67485e3030d3",
+        "passes": 25370,
+        "fails": 0
+      }
+    ],
+    "name": "",
+    "path": "",
+    "id": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "options": {
+    "noColor": false,
+    "summaryTrendStats": [
+      "min",
+      "med",
+      "avg",
+      "p(90)",
+      "p(95)",
+      "p(99)",
+      "max"
+    ],
+    "summaryTimeUnit": ""
+  },
+  "state": {
+    "isStdOutTTY": false,
+    "isStdErrTTY": false,
+    "testRunDurationMs": 89999.276876
+  }
+}

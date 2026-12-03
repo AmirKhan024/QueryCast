@@ -233,3 +233,12 @@ def _baseline(d: Any) -> CostBaseline:
     if not all(math.isfinite(v) for v in values):
         raise ValueError("invalid baseline coefficients")
     return CostBaseline(*values)
+
+
+CHAMPION_FILE = "champion.json"
+
+
+def load_champion(root: Path) -> TrainedPredictor:
+    """The model `champion.json` points to (written by `querycast-model train` on a passed gate)."""
+    champion = json.loads((root / CHAMPION_FILE).read_text(encoding="utf-8"))
+    return load(root, str(champion["model_id"]))

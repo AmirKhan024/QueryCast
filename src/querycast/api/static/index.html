@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QueryCast: predict SQL latency before it runs</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>QueryCast</h1>
+    <p class="tagline">Predict how long a PostgreSQL query will take, <strong>before it runs</strong>.</p>
+  </header>
+
+  <main>
+    <section class="panel" aria-labelledby="query-h">
+      <h2 id="query-h">Your query</h2>
+      <div class="row">
+        <label for="example">Example</label>
+        <select id="example"><option value="">Choose an example…</option></select>
+      </div>
+      <textarea id="sql" spellcheck="false" rows="12" maxlength="20000"
+        aria-label="SQL query" placeholder="SELECT ... FROM call_records WHERE ..."></textarea>
+      <div class="row">
+        <label for="scale">Data size</label>
+        <select id="scale"></select>
+        <button id="go" type="button">Predict latency</button>
+      </div>
+      <p class="hint">
+        Tables: <code>subscribers</code>, <code>plans</code>, <code>devices</code>,
+        <code>cell_towers</code>, <code>call_records</code>, <code>data_sessions</code>,
+        <code>recharges</code> (synthetic telecom data). Your query is never executed:
+        QueryCast only asks PostgreSQL for its plan (<code>EXPLAIN</code>) and predicts from that.
+      </p>
+    </section>
+
+    <section class="panel" id="result" aria-live="polite" hidden>
+      <h2>Prediction</h2>
+      <div id="error" class="error" hidden></div>
+      <div id="answer" hidden>
+        <div class="headline">
+          <span id="predicted" class="big"></span>
+          <span id="verdict" class="badge"></span>
+        </div>
+        <p id="range" class="range"></p>
+        <div class="bar" aria-hidden="true"><div id="bar-fill"></div></div>
+        <p id="baseline" class="muted"></p>
+        <ul id="risks" class="risks"></ul>
+        <details>
+          <summary>Query plan the prediction is based on</summary>
+          <div id="plan" class="plan"></div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer id="about" class="muted"></footer>
+</body>
+</html>

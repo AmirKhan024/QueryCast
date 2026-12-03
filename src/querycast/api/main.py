@@ -1,22 +1,160 @@
-"""HTTP API.
+"""HTTP API and web UI.
 
-/health = liveness: the process is up (no dependencies checked, so it stays cheap).
-/ready  = readiness: dependencies (the database) are reachable, so traffic can be sent here.
+/health        liveness: the process is up (no dependencies checked, so it stays cheap)
+/ready         readiness: database reachable AND a model loaded, so traffic can be sent here
+/api/info      model and data facts the UI shows
+/api/examples  example queries
+/api/predict   POST {sql, scale} -> predicted latency, range, verdict, risks, plan
+/              the web UI (static files, no framework)
 """
 
 import logging
-from typing import Annotated
+import threading
+import time
+from collections import OrderedDict
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
 
-from fastapi import Depends, FastAPI, Response, status
+from fastapi import FastAPI, Request, Response, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
-from querycast import __version__, db
+from querycast import __version__
+from querycast.api.examples import EXAMPLES
 from querycast.config import Settings, get_settings
+from querycast.data import spec as S
+from querycast.predictor.model import load_champion
+from querycast.service.guard import MAX_SQL_CHARS
+from querycast.service.predict import PostgresExplainer, PredictionService, ServiceError
 
 logger = logging.getLogger("querycast.api")
+STATIC = Path(__file__).parent / "static"
+MAX_BODY_BYTES = 64 * 1024
 
-app = FastAPI(title="QueryCast", version=__version__)
+# Strict browser policy: only our own scripts/styles, no inline code, no framing.
+SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
+        "img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "X-Frame-Options": "DENY",
+    "Cross-Origin-Opener-Policy": "same-origin",
+}
 
-SettingsDep = Annotated[Settings, Depends(get_settings)]
+
+class RateLimiter:
+    """Token bucket per client IP, in memory (one API process). Bounded: oldest clients drop.
+
+    Enough for a single-instance demo; a shared store (Redis) is needed with several instances.
+    """
+
+    def __init__(self, per_minute: int, max_clients: int = 10_000):
+        self.capacity = float(max(per_minute, 1))
+        self.refill_per_s = self.capacity / 60.0
+        self.max_clients = max_clients
+        self.buckets: OrderedDict[str, tuple[float, float]] = OrderedDict()
+        self.lock = threading.Lock()
+
+    def allow(self, key: str, now: float | None = None) -> bool:
+        now = time.monotonic() if now is None else now
+        with self.lock:
+            tokens, last = self.buckets.pop(key, (self.capacity, now))
+            tokens = min(self.capacity, tokens + (now - last) * self.refill_per_s)
+            allowed = tokens >= 1.0
+            self.buckets[key] = (tokens - 1.0 if allowed else tokens, now)
+            while len(self.buckets) > self.max_clients:
+                self.buckets.popitem(last=False)
+            return allowed
+
+
+def build_service(settings: Settings) -> tuple[PredictionService, Callable[[], None]]:
+    """The real service: a pooled read-only connection and the champion model."""
+    explainer = PostgresExplainer(settings)
+    explainer.open()
+    try:
+        predictor = load_champion(Path(settings.models_dir))
+    except Exception as exc:  # serve /health and report not-ready instead of crashing
+        logger.error("no model loaded: %s", type(exc).__name__)
+        predictor = None
+    return PredictionService(explainer, predictor, settings.hardware_id), explainer.close
+
+
+# Swapped out by tests.
+service_factory: Callable[[Settings], tuple[PredictionService, Callable[[], None]]]
+service_factory = build_service
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    service, close = service_factory(settings)
+    app.state.service = service
+    app.state.limiter = RateLimiter(settings.rate_limit_per_min)
+    app.state.schemas = []
+    try:
+        yield
+    finally:
+        close()
+
+
+app = FastAPI(
+    title="QueryCast",
+    version=__version__,
+    lifespan=lifespan,
+    docs_url=None,  # the Swagger page loads scripts from a CDN, which our CSP forbids
+    redoc_url=None,
+)
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+@app.middleware("http")
+async def guard_requests(request: Request, call_next):
+    length = request.headers.get("content-length")
+    if length is not None and (not length.isdigit() or int(length) > MAX_BODY_BYTES):
+        response = _error(413, "too_large", f"request body over {MAX_BODY_BYTES} bytes")
+    else:
+        response = await call_next(request)
+    response.headers.update(SECURITY_HEADERS)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def _error(status_code: int, code: str, message: str) -> JSONResponse:
+    return JSONResponse({"error": {"code": code, "message": message}}, status_code=status_code)
+
+
+@app.exception_handler(ServiceError)
+async def service_error(_request: Request, exc: ServiceError) -> JSONResponse:
+    return _error(exc.status, exc.code, exc.message)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
+    # The default handler echoes the input back; a short reason is enough.
+    first = exc.errors()[0] if exc.errors() else {}
+    where = ".".join(str(p) for p in first.get("loc", ()) if p != "body")
+    return _error(422, "invalid_request", f"{where}: {first.get('msg', 'invalid')}".strip(": "))
+
+
+def _service(request: Request) -> PredictionService:
+    return request.app.state.service
+
+
+def _schemas(request: Request, refresh: bool = False) -> list[str]:
+    if refresh or not request.app.state.schemas:
+        request.app.state.schemas = _service(request).explainer.available_schemas()
+    return request.app.state.schemas
+
+
+def _scales(schemas: list[str]) -> list[str]:
+    return [n for n in S.SCALES if S.SCALES[n].schema in schemas]
 
 
 @app.get("/health")
@@ -25,12 +163,61 @@ def health() -> dict[str, str]:
 
 
 @app.get("/ready")
-def ready(settings: SettingsDep, response: Response) -> dict[str, str]:
+def ready(request: Request, response: Response) -> dict[str, str]:
     try:
-        db.ping(settings)
+        schemas = _schemas(request, refresh=True)
     except Exception as exc:  # report not-ready instead of crashing
         # Log only the error type: messages can contain connection details.
         logger.warning("readiness check failed: %s", type(exc).__name__)
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         return {"status": "unavailable", "database": "unreachable"}
-    return {"status": "ready", "database": "ok"}
+    model_ok = _service(request).predictor is not None
+    if not (model_ok and schemas):
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    return {
+        "status": "ready" if model_ok and schemas else "unavailable",
+        "database": "ok",
+        "model": "loaded" if model_ok else "missing",
+        "data": "ok" if schemas else "missing",
+    }
+
+
+@app.get("/api/info")
+def info(request: Request) -> dict[str, Any]:
+    try:
+        scales = _scales(_schemas(request))
+    except Exception:
+        scales = []
+    return {**_service(request).info(), "scales": scales, "version": __version__}
+
+
+@app.get("/api/examples")
+def examples() -> list[dict[str, str]]:
+    return EXAMPLES
+
+
+class PredictRequest(BaseModel):
+    sql: str = Field(min_length=1, max_length=MAX_SQL_CHARS)
+    scale: str = Field(default="l", max_length=8)
+
+
+@app.post("/api/predict")
+def predict(body: PredictRequest, request: Request) -> dict[str, Any]:
+    client = request.client.host if request.client else "unknown"
+    if not request.app.state.limiter.allow(client):
+        raise ServiceError(429, "rate_limited", "too many requests; wait a minute")
+    try:
+        schemas = _schemas(request)
+    except Exception:
+        raise ServiceError(503, "database_unavailable", "database unavailable") from None
+    return _service(request).predict(body.sql, body.scale, schemas)
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> FileResponse:
+    return FileResponse(STATIC / "favicon.svg", media_type="image/svg+xml")
+
+
+@app.get("/", include_in_schema=False)
+def index() -> FileResponse:
+    return FileResponse(STATIC / "index.html")
