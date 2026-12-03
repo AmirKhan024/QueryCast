@@ -308,3 +308,116 @@ shuffled run gives both sets identical conditions.
 was 41 templates, not 3,936 rows. We measured that 4 operators appeared in only one template.
 We added 200 generated query shapes to cover operators many times, kept the 41 realistic ones as
 the final test, and report bootstrap intervals over templates.
+
+## Stage 2: The predictor
+
+### The task in one sentence
+Given only the plan from plain `EXPLAIN` (the query is never run), predict how many milliseconds
+the query will take, give a range, and say fast / medium / slow.
+
+### Why not just use the optimizer's cost?
+`EXPLAIN` already gives a "Total Cost". But cost is in **abstract units**, built from settings
+like `seq_page_cost = 1` and `random_page_cost = 4`, not milliseconds. It also inherits the
+optimizer's mistakes: bad row estimates, `LIMIT` optimism, JIT compile time it doesn't count.
+So we compare against the **fair baseline**: cost *converted* to milliseconds by a straight line
+in log space, `log(ms) = a + b·log(1 + cost)`, fit on the training data. Beating raw cost units
+would prove nothing; beating the calibrated cost shows the model adds information.
+
+### Features: turning a plan tree into numbers (`predictor/features.py`)
+A plan is a tree, but gradient boosting needs a fixed-length row of numbers. We flatten it into
+108 features:
+- **Root numbers:** the optimizer's total and startup cost, estimated rows and row width. Costs
+  and counts span many orders of magnitude, so we use `log1p`.
+- **Shape:** node count, depth, joins, semi- and anti-joins, subplans, filters, parallel workers.
+- **Per operator** (Seq Scan, Index Scan, Hash Join, Sort, ...): count, estimated rows and
+  **own cost**. Postgres costs are cumulative, so a node's own cost is its total minus its
+  children's totals.
+- **Memory pressure:** estimated sort bytes and hash bytes (rows × width). If they exceed
+  `work_mem`, the operation spills to disk and gets much slower.
+- **JIT:** plain `EXPLAIN` in PG 18 reports *planned* JIT compilation (number of functions, and
+  whether it will inline and optimise). Compiling costs tens to hundreds of ms, which the cost
+  model ignores.
+- **LIMIT discount:** how much a `Limit` node shrinks its input's cost. Postgres assumes a LIMIT
+  can stop early, so a `LIMIT 10` over a 2,000,000-cost join can be costed at 14. When that
+  assumption fails, the query runs for seconds. A huge discount is a warning sign.
+
+**The leakage rule in code.** The extractor can read only whitelisted keys (`_PLAN_KEYS`). If
+someone wrote `node["Actual Rows"]`, it would raise an error. The tests feed the same plan with
+and without execution data (`Actual Rows`, buffers, timings) and require identical features. On
+live Postgres, they compare plain vs `EXPLAIN ANALYZE` plans of every hand-written template.
+
+### The model: gradient-boosted trees on log(latency) (`predictor/model.py`)
+- **Gradient boosting** builds hundreds of small decision trees, each correcting the remaining
+  error of the ones before. LightGBM is a fast, widely used implementation. It handles mixed
+  feature scales without normalisation, captures interactions (a sort is cheap *unless* it
+  spills), and is explainable through feature importance.
+- **Why predict log(ms)?** Latencies range from 0.01 ms to 25,000 ms. On raw milliseconds the
+  squared error would be dominated by a few slow queries. On the log scale, "2× too high" costs
+  the same for a 1 ms and a 1 s query, which is exactly what q-error measures.
+- **Residual over the baseline.** The model starts from the cost line's prediction (LightGBM's
+  `init_score`) and learns a *correction*. Trees can't extrapolate: a tree's output is always an
+  average of training examples in some leaf. In the first version, a 22 s query with a plan shape
+  that never appeared in training (correlated subqueries) was predicted at 140 ms. With the
+  residual design, unfamiliar plans fall back to the cost-based estimate. That worst case went
+  from 158× to 5.6×.
+- **Fixed hyperparameters.** Learning rate 0.05, 500 trees and 31 leaves, chosen before looking at
+  results. Tuning them on the test set would make the evaluation optimistic.
+
+### Measuring error: q-error (`predictor/metrics.py`)
+`q-error = max(predicted/actual, actual/predicted)`. A value of 1 is perfect, and 2 means off by
+2× in either direction. It is the standard metric in query-optimisation research because it:
+- treats over- and under-estimates the same (MAPE doesn't: predicting 0 gives MAPE 100%, while
+  predicting 10× too high gives 900%);
+- doesn't let large queries dominate.
+
+We report the median (typical case), p90 and p99 (the tail, where users get hurt), and also MAPE,
+rank correlation, and slow-query precision/recall:
+- **precision:** of the queries we called slow, how many were;
+- **recall:** of the slow ones, how many we caught.
+
+### Honest evaluation: splits and confidence intervals (`predictor/evaluate.py`)
+- **Headline:** train on the 200 generated templates, test on the 41 hand-written ones.
+  These are realistic queries, and none of their templates was seen in training.
+- **Grouped 5-fold:** every template is tested once by a model that never saw it.
+- **Held-out scale:** train on xs/s/m, test on l (does it extrapolate to 2.5× more data?).
+  Combined with held-out templates, this is the strictest split.
+- **Leave one family out:** remove a whole family, such as all "top_n" queries.
+- **Bootstrap over templates:** to get a 95% interval, resample *templates* with replacement
+  1,000 times and recompute the metric. We don't resample rows, because rows of one template
+  are correlated and would make the interval falsely narrow.
+- **Paired bootstrap:** the same resample is used for the model and the baseline, and we take
+  the ratio. "0.867 [0.795, 0.928]" means the model's median error is 13% lower, and even the
+  pessimistic end of the interval shows an improvement.
+- **Censored rows** (timed out after 30 s): we don't know their exact latency, so they are left
+  out of training and q-error. We do know they are slow, so they count in slow-query recall.
+
+### Checks we ran because the results looked good
+- **Memorisation?** Hand-written queries with plan structures never seen in training scored the
+  same (1.216×) as ones with familiar structures (1.215×).
+- **Shuffled labels:** train on randomly shuffled latencies. If the pipeline leaked the answer
+  somehow, it would still look good. It collapsed to 15.8×, as it should.
+- **An independent reviewer agent** read the code looking for leakage and statistical errors.
+  It found none in the splits, and its other findings were fixed (see the report).
+
+### What the model can't do (and why that's fine to say)
+Same plan, same cost (14.18), two parameter values: one ran for 2 seconds and one for 25.
+- **Why:** the query is `NOT EXISTS (...) LIMIT 10` as a merge anti-join. Its speed depends on
+  where in the index the first matching row appears, and that is a property of the data that
+  the plan doesn't contain.
+- **Consequence:** no plan-only model can tell these apart. The right product behaviour is to
+  flag such plans as high-risk (huge `LIMIT` discount) with a wide range, not to pretend.
+
+### Interview questions to be ready for
+- *Why not train on the raw cost?* That baseline is included. Converted cost has median 1.42×
+  and p90 4.22×; the model has 1.23× and 2.05×. The ablation (a GBM on cost only) shows the gain
+  comes from plan structure.
+- *How do you know it generalises?* The headline test uses hand-written templates never seen in
+  training. Grouped CV, a held-out data size and a held-out family give the same picture, with
+  bootstrap CIs over templates.
+- *What changed after you saw results, and isn't that cheating?* Two things changed, after error
+  analysis: the residual design and two `LIMIT` features. Both are reported next to the
+  untouched first run (`eval-v1-first-run.json`). Hyperparameters weren't touched.
+- *Why is the model hardware-specific?* Milliseconds depend on CPU, disk and memory. The
+  dataset records a `hardware_id`, and the model will be retrained on the EC2 instance.
+- *Why no pickle?* Loading a pickle can execute arbitrary code. We save LightGBM's text format
+  plus JSON, and check a SHA-256 hash on load.
