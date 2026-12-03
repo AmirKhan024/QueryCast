@@ -1,34 +1,39 @@
 # QueryCast — Status
 
-_Last updated: 2026-12-02_
+_Last updated: 2026-12-03_
 
 ## Current stage
 
-**Stage 1: Data** (next, not started)
+**Stage 2: Predictor** (next, not started)
 
 ## Completed stages
 
 | Stage | Report |
 |---|---|
 | 0. Foundation | [reports/stage-0-foundation.md](reports/stage-0-foundation.md) |
+| 1. Data | [reports/stage-1-data.md](reports/stage-1-data.md) |
 
-## Next up (Stage 1): start here in the next session
+## Where Stage 1 left things
 
-**First step:** show the user the planned schema (tables + relationships) for a quick review
-before generating any data.
+- Data: `bench_xs/s/m/l` schemas in the local Postgres volume (~6 GB). Rebuild with
+  `uv run querycast-data generate --scales xs,s,m,l` (~4 min).
+- Dataset: `data/datasets/20261203T052542Z/` (3,936 rows, git-ignored; summary + manifest copied
+  to `reports/stage-1-results/`). Rebuild with `uv run querycast-data collect --scales xs,s,m,l`
+  (~40 min). Don't run other DB work during a collect: it disturbs the timings.
 
-- [ ] Telecom-style schema: subscribers, plans, devices, sessions, call-detail records (CDRs),
-      recharges; realistic keys and foreign keys
-- [ ] Data generator: several scales (small for CI in seconds → tens of millions of CDR rows),
-      realistic skew (heavy users, peak hours), deterministic from a seed
-- [ ] Query workload generator: ~30–50 parameterised templates (joins, filters, GROUP BY,
-      ORDER BY/LIMIT, subqueries), many parameter values each, run with and without some indexes
-- [ ] Measurement runner: EXPLAIN plan + optimizer cost, several timed runs → median, cold/warm
-      cache tracked, timeout, hardware fingerprint recorded; output a versioned Parquet dataset
-- [ ] Tests (schema integrity, same seed → same data, runner timeout), Stage 1 report,
-      LEARNING.md section
+## Next up (Stage 2): start here in the next session
 
-Stages 1–2 run on the laptop only. No AWS needed until Stage 3.
+- [ ] Plan feature extraction from `plan_json` (node types/counts, costs, est. rows/width, depth,
+      tables/indexes touched, parallel workers, JIT flag from the plan's cost)
+- **Leakage rule:** model features come only from `plan_json` / `sql_text` (what plain EXPLAIN
+  gives in production). Never use `actual_rows`, buffer counts, `jit_functions`, `runs_ms`,
+  `analyze_plan_json`: they exist only after execution.
+- [ ] Baseline: optimizer cost converted to ms (fit on train only), the fair comparison
+- [ ] Model: gradient boosting on log(latency); uncertainty later (quantile/conformal)
+- [ ] Evaluation harness in `evals/predictor/`: q-error p50/p90/p99, MAPE, Spearman,
+      slow-query precision/recall; splits = held-out templates (grouped CV) and held-out scale `l`
+- [ ] Decide how to use censored rows (none in the current dataset, but the code must handle them)
+- [ ] Tests, Stage 2 report, LEARNING.md section
 
 ## Blockers / needs the human
 
@@ -51,6 +56,14 @@ Stages 1–2 run on the laptop only. No AWS needed until Stage 3.
 | 2026-12-02 | Stage reports in `reports/`; evaluation + security strategy in source of truth §12 | User request: trackable progress, production-grade evaluation |
 | 2026-12-03 | Re-run data collection and retrain **on the EC2 instance** in Stage 3 | Latency depends on hardware; a laptop-trained model is wrong on EC2 (per-deployment model) |
 | 2026-12-03 | AWS access: dedicated IAM user/role (not root); user runs `aws configure` themselves; CI deploys via GitHub OIDC (no stored AWS keys); region ap-south-1; show cost before creating anything | Keys never pass through chat; production-grade credential handling; protect the $100 credit |
+
+| 2026-12-03 | Stage 1 data scales xs/s/m/l, largest 20M CDRs | Fits 16 GB laptop / 8 GB Docker; bigger runs belong on EC2 |
+| 2026-12-03 | numpy + polars for generation; COPY loading; keys/FKs after load | Deterministic, fast; Postgres validates every reference |
+| 2026-12-03 | Label = warm median (runs 2..N) of EXPLAIN ANALYZE with TIMING OFF + SERIALIZE TEXT | Robust to cold-run spikes; includes result formatting (2.3 ms vs 35 ms for a 100k-row SELECT) |
+| 2026-12-03 | Timed runs as the read-only role; timeouts kept as censored rows | A buggy template can't write; no survivorship bias |
+| 2026-12-03 | JIT left on (server default), recorded per row | Match default Postgres; model can see the JIT cliff |
+| 2026-12-03 | No forced cold cache; record first run + buffer reads | OS cache eviction not possible from Docker on Windows |
+| 2026-12-03 | Independent reviewer agent before the big dataset run | Found 5 real measurement issues; all fixed first |
 
 ## Open questions
 
