@@ -56,7 +56,7 @@ _Last updated: 2026-12-03_
 - AWS account facts (checked 2026-12-03): new AWS "projects" console on the **Free plan**: $120
   credits, 183 days left (ends ~2027-06-04 unless upgraded). The user signs in through the
   project login as role `AccountFullAccessRole` (not root), so no IAM user is needed. The console
-  defaulted to Sydney (ap-southeast-2): switch to Mumbai (ap-south-1) before creating anything.
+  is locked to Sydney (ap-southeast-2) on the Free plan, so we use Sydney.
 - Don't rent the server until the service is built and tested locally (saves credit and plan days).
 - The Groq key was shared in chat; consider rotating it at console.groq.com and updating `.env`.
 - ~~Install `gh`~~ Done 2026-12-02: gh 2.106.0, logged in as AmirKhan024, CI logs readable.
@@ -99,6 +99,8 @@ _Last updated: 2026-12-03_
 | 2026-12-03 | Model artifacts: LightGBM text + JSON with SHA-256, no pickle | Pickle can run code on load; tampering detected |
 | 2026-12-03 | `libgomp1` in the API image | LightGBM needs OpenMP on Linux (import failed without it) |
 | 2026-12-03 | The user does the AWS console/server work themselves, guided step by step; no AWS keys for Claude | Learning value for interviews; fewer credentials to secure (supersedes the CLI-keys plan) |
+| 2026-12-03 | Claude operates AWS via the CLI with short-lived credentials from the user's own login (never pasted in chat); every action recorded step by step in `docs/aws-setup-log.md` | User's request (supersedes the row above): Free plan limits make guided clicking awkward; the log keeps the learning value |
+| 2026-12-03 | AWS region Sydney (ap-southeast-2), not Mumbai | Free plan can't change region; ~150 ms extra latency from India is fine for a demo |
 
 ## Open questions
 
