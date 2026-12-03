@@ -404,3 +404,19 @@ About **$28/month**. The measuring phase ran ~4.4 h on `m7i-flex.large` ≈ $0.5
 i-06532610c18901528` stops the $19/month part; disk and IP still cost ~$9/month while stopped.
 **To remove everything:** terminate the instance (deletes the disk), release the Elastic IP,
 then delete the security group and the role.
+
+---
+
+## Step 15 – Stop overnight (Claude, 2026-12-03, at the user's request)
+
+```
+aws ec2 stop-instances --instance-ids i-06532610c18901528   → running → stopping → stopped
+```
+While stopped only the disk and the Elastic IP cost money (~$0.013/h instead of ~$0.04/h). The site
+is offline. **Start again:**
+```
+aws ec2 start-instances --instance-ids i-06532610c18901528
+aws ec2 wait instance-running --instance-ids i-06532610c18901528
+curl https://16-179-62-229.sslip.io/ready      # containers restart on their own (restart: unless-stopped)
+```
+Or in the console: **EC2 → Instances → `querycast` → Instance state → Start**.
