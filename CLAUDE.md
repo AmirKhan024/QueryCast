@@ -76,6 +76,7 @@ Keep this list current as new commands appear.
 | Measure workload → dataset | `uv run querycast-data collect --scales xs,s,m,l` (→ `data/datasets/<run_id>/`) |
 | Both in one command | `uv run querycast-data build --scales xs` |
 | List query templates | `uv run querycast-data templates` |
+| Dataset statistics → summary.json | `uv run querycast-data summarize data/datasets/<run_id>` |
 
 Notes: use `127.0.0.1`, not `localhost`, on Windows (IPv6 fallback makes connections slow).
 CI (`.github/workflows/ci.yml`) also runs gitleaks, pip-audit and Trivy; see LEARNING.md for how

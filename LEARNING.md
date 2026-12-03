@@ -177,21 +177,38 @@ Managed indexes are named `qcx_*`, so switching configs never drops anything els
 ### How a query is measured (the runner)
 1. `EXPLAIN (FORMAT JSON)`: plan tree + optimizer cost. **This is the model's input**, because
    in production QueryCast never executes the user's query.
-2. `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON)`, repeated (default 5×): Postgres really
-   runs the query and reports `Execution Time`, rows, and buffer counts.
+2. `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, SERIALIZE TEXT, FORMAT JSON)`, repeated (default 5×):
+   Postgres really runs the query and reports `Execution Time`, rows and buffer counts.
    - `TIMING OFF`: per-node clocks add overhead (many `clock_gettime` calls). We only need the
      total, which is still measured.
-   - `BUFFERS`: pages found in Postgres's memory (`shared hit`) vs read from the OS/disk
-     (`shared read`). This is how the **cache state is measured, not guessed**.
-3. **Label = median of runs 2..N** ("warm"). Run 1 is often slower (cold cache) and is kept
-   separately (`first_ms`, `shared_read_first`). The median ignores one-off spikes, which the mean
-   doesn't.
+   - `SERIALIZE TEXT` (Postgres 17+): plain `EXPLAIN ANALYZE` throws result rows away without
+     converting them to text, so queries returning many rows looked far too fast. Measured on
+     `SELECT *` over 100k rows: **2.3 ms without SERIALIZE vs 35 ms with it**. So the label is
+     "server execution + result formatting"; only network transfer is excluded.
+   - `BUFFERS`: pages found in Postgres's shared buffers (`shared hit`) vs requested from the OS
+     (`shared read`). Careful: a "read" may still come from the OS page cache in RAM, so run 1 is
+     **not a true cold-cache run**. It reflects whatever ran before.
+3. **Label = median of runs 2..N** ("warm"). Run 1 is kept separately (`first_ms`,
+   `shared_read_first`). The median ignores one-off spikes, which the mean doesn't.
 4. If run 1 is slower than 5 s, only 3 runs are done (keeps big scales affordable).
-5. **Timeouts** (default 30 s) are recorded as `status = timeout` with no label. That's *censored*
-   data: we only know the query takes at least 30 s. It is not dropped silently.
-6. `plan_changed` flags when the executed plan differs from the plain `EXPLAIN` plan.
-7. Query order is **shuffled** (with a seed) per index config, so cache warm-up isn't tied to
-   template order.
+5. **Timeouts** (default 30 s) are **censored** rows: `censored = true`,
+   `label_lower_bound_ms = 30000`, `timeout_at_run` says which run hit it. We know the query
+   takes *at least* 30 s but not how long. Dropping them would teach the model that nothing is
+   ever slow (survivorship bias). A first-run timeout gets **one retry**, so a cold cache alone
+   doesn't decide whether a query gets a label.
+6. **JIT:** for expensive queries Postgres compiles parts of the plan to machine code (LLVM). That
+   costs tens of ms per execution and appears suddenly above a cost threshold. With
+   `TIMING OFF`, Postgres doesn't report JIT time, but it does report how many functions it
+   compiled, stored as `jit_functions`, so the model can see the cliff.
+7. `plan_changed` / `n_distinct_plans`: whether any executed run used a different plan from
+   plain `EXPLAIN` (or from another run).
+8. **Order effects:** building indexes warms the cache and leaves dirty pages behind. So the
+   index-config order is shuffled per scale (`config_position` records it), a `CHECKPOINT`
+   flushes the dirty pages before measuring, and queries are shuffled within each config.
+
+**Found by an independent code review** (a fresh reviewer agent, not the author): the
+serialization gap, JIT timing always being empty, timeouts silently losing labels, and config
+order mixing with cache state. Each claim was verified on the real database before changing code.
 
 **Why the read-only role runs the timed queries:** even if a template had a bug and contained a
 `DELETE`, it would fail (a security test proves it). Executing queries at all is only acceptable
