@@ -77,6 +77,8 @@ Keep this list current as new commands appear.
 | Both in one command | `uv run querycast-data build --scales xs` |
 | List query templates | `uv run querycast-data templates` (add `--generated 200` for generated ones) |
 | Dataset statistics → summary.json | `uv run querycast-data summarize data/datasets/<run_id>` |
+| Evaluate + train the predictor (gate → champion) | `uv run querycast-model train data/datasets/<run_id>` (→ `artifacts/models/<id>/`, ~25 s) |
+| Evaluate only | `uv run querycast-model evaluate data/datasets/<run_id>` (→ `artifacts/evals/`) |
 
 Notes: use `127.0.0.1`, not `localhost`, on Windows (IPv6 fallback makes connections slow).
 CI (`.github/workflows/ci.yml`) also runs gitleaks, pip-audit and Trivy; see LEARNING.md for how

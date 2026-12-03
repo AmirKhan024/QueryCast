@@ -1144,8 +1144,8 @@
     "reason": "q_error_p50_ratio 0.867 CI [0.795, 0.928]: ok; q_error_p90_ratio 0.486 CI [0.316, 0.632]: ok"
   },
   "code": {
-    "commit": "18c27ab78fbdd7452f8876ed8e58694488e72c46",
-    "dirty": true
+    "commit": "e6611e9b4aeb7769fa8aa6814e6ada9efcee3672",
+    "dirty": false
   },
-  "created_at": "2026-12-03T08:48:21+00:00"
+  "created_at": "2026-12-03T08:49:22+00:00"
 }

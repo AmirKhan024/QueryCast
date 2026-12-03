@@ -28,6 +28,15 @@ Larger scales (`s`, `m`, `l` up to 20M call records) and what the dataset contai
 [reports/stage-1-data.md](reports/stage-1-data.md) and
 [reports/stage-1b-generated-templates.md](reports/stage-1b-generated-templates.md).
 
+## Train and evaluate the latency predictor
+
+```bash
+uv run querycast-model train data/datasets/<run_id>   # evaluation splits + model + promotion gate
+```
+
+Results (median q-error 1.23× vs 1.42× for the converted optimizer cost on unseen hand-written
+queries): [reports/stage-2-predictor.md](reports/stage-2-predictor.md).
+
 ## Docs
 
 - [source_of_truth_v1.md](source_of_truth_v1.md): what we're building and why

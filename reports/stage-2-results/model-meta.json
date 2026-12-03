@@ -1,5 +1,5 @@
 {
-  "trained_at": "2026-12-03T08:48:24+00:00",
+  "trained_at": "2026-12-03T08:49:24+00:00",
   "dataset": {
     "run_id": "20261203T063507Z",
     "dataset_version": "2",
@@ -19,8 +19,8 @@
     "path": "data\\datasets\\20261203T063507Z"
   },
   "code": {
-    "commit": "18c27ab78fbdd7452f8876ed8e58694488e72c46",
-    "dirty": true
+    "commit": "e6611e9b4aeb7769fa8aa6814e6ada9efcee3672",
+    "dirty": false
   },
   "train_rows": 13388,
   "gate": {
@@ -271,7 +271,7 @@
     "rows_other": 0.0
   },
   "format": "querycast-gbm-2",
-  "model_id": "gbm_20261203T084824Z",
+  "model_id": "gbm_20261203T084924Z",
   "feature_version": "2",
   "feature_names": [
     "root_log_total_cost",
