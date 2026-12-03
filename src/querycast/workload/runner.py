@@ -37,12 +37,19 @@ from querycast.data import spec as S
 from querycast.data.load import read_meta
 from querycast.data.schema import INDEX_CONFIGS, apply_index_config
 from querycast.workload.fingerprint import collect_fingerprint
-from querycast.workload.templates import Query, WorkloadContext, build_queries
+from querycast.workload.generated import DEFAULT_GEN_SEED, QUERYGEN_VERSION, generate_templates
+from querycast.workload.templates import (
+    TEMPLATES,
+    Query,
+    Template,
+    WorkloadContext,
+    build_queries,
+)
 
 logger = logging.getLogger("querycast.workload")
 
 # Bump when the dataset's columns or their meaning change.
-DATASET_VERSION = "1"
+DATASET_VERSION = "2"  # v2: generated templates (source, tags columns)
 
 EXPLAIN_PLAN = "EXPLAIN (FORMAT JSON) "
 EXPLAIN_RUN = "EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, SERIALIZE TEXT, FORMAT JSON) "
@@ -59,6 +66,11 @@ class CollectConfig:
     slow_ms: float = 5_000
     seed: int = S.DEFAULT_SEED  # picks query parameters and measurement order
     template_ids: list[str] | None = None
+    # Randomly generated templates (see generated.py), measured in the same shuffled run as the
+    # hand-written ones so both get identical conditions.
+    generated: int = 0
+    per_generated: int = 4
+    gen_seed: int = DEFAULT_GEN_SEED
     # scale name -> schema to read from (tests use throwaway schemas). Defaults to bench_<scale>.
     schemas: dict[str, str] = field(default_factory=dict)
 
@@ -226,6 +238,25 @@ def _check_data(meta: dict[str, str] | None, schema: str, scale_name: str) -> di
     return meta
 
 
+def workload(ctx: WorkloadContext, cfg: CollectConfig, generated: list[Template]) -> list[Query]:
+    """Hand-written + generated queries for one scale (`template_ids` may narrow both)."""
+    queries: list[Query] = []
+    for pool, per in ((TEMPLATES, cfg.per_template), (generated, cfg.per_generated)):
+        ids = None
+        if cfg.template_ids:
+            ids = [t.id for t in pool if t.id in cfg.template_ids]
+            if not ids:
+                continue
+        if pool:
+            queries += build_queries(ctx, per, ids, seed=cfg.seed, templates=pool)
+    if cfg.template_ids:
+        known = {q.template_id for q in queries}
+        missing = set(cfg.template_ids) - known
+        if missing:
+            raise ValueError(f"unknown templates: {', '.join(sorted(missing))}")
+    return queries
+
+
 def collect(settings: Settings, cfg: CollectConfig, out_dir: Path) -> Path:
     """Measure the workload and write `<out_dir>/<run_id>/workload.parquet` + `manifest.json`."""
     for c in cfg.index_configs:
@@ -238,6 +269,7 @@ def collect(settings: Settings, cfg: CollectConfig, out_dir: Path) -> Path:
     rows: list[dict[str, Any]] = []
     scales_meta: dict[str, Any] = {}
     complete = False
+    generated = generate_templates(cfg.generated, cfg.gen_seed) if cfg.generated else []
 
     with psycopg.connect(**settings.admin_conninfo(), autocommit=True) as admin:
         fingerprint = collect_fingerprint(admin)
@@ -248,7 +280,7 @@ def collect(settings: Settings, cfg: CollectConfig, out_dir: Path) -> Path:
                 scale = S.get_scale(meta["scale"])
                 scales_meta[scale_name] = {"schema": schema, **meta}
                 ctx = WorkloadContext(scale, int(meta["seed"]))
-                queries = build_queries(ctx, cfg.per_template, cfg.template_ids, seed=cfg.seed)
+                queries = workload(ctx, cfg, generated)
 
                 configs = _shuffled(list(cfg.index_configs), cfg.seed, scale_name)
                 for position, config in enumerate(configs):
@@ -291,7 +323,9 @@ def _row(run_id, fingerprint, scale, config, position, cfg, q: Query, m: dict) -
         "index_config": config,
         "config_position": position,
         "template_id": q.template_id,
+        "source": q.source,
         "family": q.family,
+        "tags": ",".join(sorted(q.tags)),
         "param_idx": q.param_idx,
         "query_id": query_id(q.sql),
         "sql_text": q.sql,
@@ -310,7 +344,9 @@ COLUMNS: dict[str, Any] = {
     "index_config": pl.String,
     "config_position": pl.Int32,
     "template_id": pl.String,
+    "source": pl.String,
     "family": pl.String,
+    "tags": pl.String,
     "param_idx": pl.Int32,
     "query_id": pl.String,
     "sql_text": pl.String,
@@ -370,6 +406,7 @@ def _write(run_dir, rows, cfg, fingerprint, scales_meta, complete, started) -> N
         "label": "median of warm runs (2..N) of EXPLAIN (ANALYZE, TIMING OFF, SERIALIZE TEXT) "
         "Execution Time: server execution + result serialization, excluding network transfer",
         "config": asdict(cfg),
+        "querygen_version": QUERYGEN_VERSION,
         "scales": scales_meta,
         "fingerprint": fingerprint,
     }

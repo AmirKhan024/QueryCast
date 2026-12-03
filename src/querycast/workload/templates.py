@@ -96,6 +96,8 @@ class Template:
     family: str
     sql: str
     sample: Sampler = field(repr=False)
+    source: str = "handwritten"  # or "generated" (see generated.py)
+    tags: frozenset[str] = frozenset()  # structural features, for analysis and tests
 
     @property
     def placeholders(self) -> set[str]:
@@ -499,6 +501,8 @@ class Query:
     param_idx: int
     params: dict[str, Any]
     sql: str
+    source: str = "handwritten"
+    tags: frozenset[str] = frozenset()
 
     def params_json(self) -> dict[str, Any]:
         return {k: _jsonable(v) for k, v in self.params.items()}
@@ -509,15 +513,18 @@ def build_queries(
     per_template: int,
     template_ids: list[str] | None = None,
     seed: int | None = None,
+    templates: list[Template] | None = None,
 ) -> list[Query]:
     """`per_template` distinct queries for each template, the same for a given (scale, seed).
 
-    `seed` picks the parameter values; it defaults to the data seed in `ctx`.
+    `templates` is the pool to draw from (default: the hand-written TEMPLATES); `template_ids`
+    optionally narrows it. `seed` picks the parameter values; it defaults to the data seed in `ctx`.
     """
-    unknown = set(template_ids or []) - TEMPLATES_BY_ID.keys()
+    pool = {t.id: t for t in (TEMPLATES if templates is None else templates)}
+    unknown = set(template_ids or []) - pool.keys()
     if unknown:
         raise ValueError(f"unknown templates: {', '.join(sorted(unknown))}")
-    chosen = [TEMPLATES_BY_ID[t] for t in template_ids] if template_ids else TEMPLATES
+    chosen = [pool[t] for t in template_ids] if template_ids else list(pool.values())
     seed = ctx.seed if seed is None else seed
     queries: list[Query] = []
     for t in chosen:
@@ -531,5 +538,5 @@ def build_queries(
             text = render(t, params)
             if text not in seen:
                 seen.add(text)
-                queries.append(Query(t.id, t.family, len(seen) - 1, params, text))
+                queries.append(Query(t.id, t.family, len(seen) - 1, params, text, t.source, t.tags))
     return queries
