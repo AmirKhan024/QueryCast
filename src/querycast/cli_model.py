@@ -27,7 +27,7 @@ from querycast.predictor.evaluate import (
     to_markdown,
 )
 from querycast.predictor.model import CostBaseline, GbmModel, TrainedPredictor, save
-from querycast.workload.fingerprint import git_info
+from querycast.workload.fingerprint import describe_server, git_info
 
 DATASETS = Path("data/datasets")
 EVALS = Path("artifacts/evals")
@@ -83,6 +83,14 @@ def _evaluate(args: argparse.Namespace) -> tuple[Path, dict[str, Any], dict[str,
     return run, results, oof
 
 
+def _reference_server(run: Path, label: str | None) -> dict[str, Any] | None:
+    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+    server = (manifest.get("fingerprint") or {}).get("server")
+    if not server:
+        return None
+    return {**server, "label": label, "description": describe_server(server, label)}
+
+
 def cmd_evaluate(args: argparse.Namespace) -> int:
     _, results, _ = _evaluate(args)
     out = Path(args.out) / _stamp()
@@ -119,6 +127,8 @@ def cmd_train(args: argparse.Namespace) -> int:
         "feature_importance_gain": model.importance(),
         # When to distrust a prediction, measured on the same out-of-fold rows (see risk.py).
         "risk": risk.calibrate(oof["x"], oof["pred"], oof["actual"], p.x[p.ok]),
+        # The server the labels were measured on: predictions mean "latency there".
+        "reference_server": _reference_server(run, args.reference_label),
     }
     model_id = f"gbm_{_stamp()}"
     out = save(TrainedPredictor(model, baseline, factor, meta), Path(args.models), model_id)
@@ -154,6 +164,11 @@ def main(argv: list[str] | None = None) -> int:
     tr = sub.add_parser("train", help="evaluate, train on all data, gate, save the model")
     common(tr)
     tr.add_argument("--models", default=str(MODELS))
+    tr.add_argument(
+        "--reference-label",
+        default=None,
+        help='name of the measurement server, e.g. "AWS m7i-flex.large"',
+    )
     tr.set_defaults(func=cmd_train)
 
     args = parser.parse_args(argv)

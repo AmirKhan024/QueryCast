@@ -39,15 +39,21 @@ jobs:
           python-version: "3.12"
       - name: Generate throwaway database passwords
         run: |
-          pw1=$(openssl rand -hex 24); pw2=$(openssl rand -hex 24)
-          echo "::add-mask::$pw1"; echo "::add-mask::$pw2"
+          pw1=$(openssl rand -hex 24); pw2=$(openssl rand -hex 24); pw3=$(openssl rand -hex 24)
+          echo "::add-mask::$pw1"; echo "::add-mask::$pw2"; echo "::add-mask::$pw3"
           echo "POSTGRES_PASSWORD=$pw1" >> "$GITHUB_ENV"
           echo "QC_READER_PASSWORD=$pw2" >> "$GITHUB_ENV"
+          echo "QC_API_PASSWORD=$pw3" >> "$GITHUB_ENV"
       - name: Start containers
         run: |
           # Created by the runner user first, so training can write the models the API mounts.
           mkdir -p artifacts/models
           docker compose up -d --build --wait
+      - name: Production overlay and Caddyfile are valid
+        run: |
+          QC_DOMAIN=example.com docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+          docker run --rm -e QC_DOMAIN=example.com -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2.11-alpine caddy validate --config /etc/caddy/Caddyfile
       - name: Smoke test API (no model yet, so only liveness)
         run: curl -fsS http://127.0.0.1:8000/health
       - run: uv sync --frozen

@@ -127,7 +127,7 @@ def build_service(settings: Settings) -> tuple[PredictionService, Callable[[], N
     except Exception as exc:  # serve /health and report not-ready instead of crashing
         logger.error("no model loaded: %s", type(exc).__name__)
         predictor = None
-    return PredictionService(explainer, predictor, settings.hardware_id), explainer.close
+    return PredictionService(explainer, predictor), explainer.close
 
 
 # Swapped out by tests.
@@ -204,8 +204,11 @@ def _schemas(request: Request, refresh: bool = False) -> list[str]:
     state = request.app.state
     stale = time.monotonic() - state.schemas_at > READY_CACHE_S
     if not state.schemas or (refresh and stale):
-        state.schemas = _service(request).explainer.available_schemas()
+        service = _service(request)
+        state.schemas = service.explainer.available_schemas()
         state.schemas_at = time.monotonic()
+        if service.plan_mismatches is None:
+            service.check_server()
     return state.schemas
 
 

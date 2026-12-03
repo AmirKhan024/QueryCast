@@ -1,0 +1,51 @@
+# Production overlay for the public demo server (serving only, after data/model are built):
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --wait
+# Adds HTTPS (Caddy), makes Caddy the only way in, and caps memory so one service can't starve
+# the others on a 2 GB instance. Measuring (collect) uses the base file alone, without these caps.
+services:
+  db:
+    mem_limit: 1g
+    pids_limit: 200
+    restart: unless-stopped
+
+  api:
+    environment:
+      QC_ENV: prod
+    # One worker: the rate limiter lives in process memory. Trust X-Forwarded-For because the
+    # only route to this container is Caddy (no host port below), and Caddy rewrites the header.
+    command:
+      - uvicorn
+      - querycast.api.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --proxy-headers
+      - --forwarded-allow-ips
+      - "*"
+      - --no-server-header
+    ports: !reset []
+    mem_limit: 512m
+    pids_limit: 256
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.11-alpine
+    environment:
+      QC_DOMAIN: ${QC_DOMAIN:?set QC_DOMAIN in .env (e.g. 1-2-3-4.sslip.io)}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: 128m
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  caddy_data:
+  caddy_config:

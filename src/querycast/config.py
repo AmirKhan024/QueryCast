@@ -35,13 +35,13 @@ class Settings(BaseSettings):
     # Read-only role: everything the product does against a target database goes through this.
     db_reader_user: str = Field(default="querycast_reader", alias="QC_READER_USER")
     db_reader_password: SecretStr | None = Field(default=None, alias="QC_READER_PASSWORD")
+    # Public API role: least privilege (see docker/postgres/initdb/30-api-role.sh).
+    db_api_user: str = Field(default="querycast_api", alias="QC_API_USER")
+    db_api_password: SecretStr | None = Field(default=None, alias="QC_API_PASSWORD")
     reader_statement_timeout_ms: int = Field(default=5000, alias="QC_READER_STATEMENT_TIMEOUT_MS")
 
     # Prediction service
     models_dir: str = Field(default="artifacts/models", alias="QC_MODELS_DIR")
-    # Fingerprint of the server the API is deployed against (`querycast-data fingerprint`).
-    # Compared with the model's training hardware: latency labels only hold on that hardware.
-    hardware_id: str | None = Field(default=None, alias="QC_HARDWARE_ID")
     explain_timeout_ms: int = Field(default=2000, alias="QC_EXPLAIN_TIMEOUT_MS")
     pool_size: int = Field(default=4, alias="QC_POOL_SIZE")  # also caps concurrent EXPLAINs
     pool_timeout_s: float = Field(default=3.0, alias="QC_POOL_TIMEOUT_S")
@@ -69,9 +69,9 @@ class Settings(BaseSettings):
             "password": self.db_admin_password.get_secret_value(),
         }
 
-    def reader_conninfo(self) -> dict[str, Any]:
-        if self.db_reader_password is None:
-            raise ConfigError("QC_READER_PASSWORD is not set")
+    def _read_only_conninfo(self, user: str, password: SecretStr | None, env: str):
+        if password is None:
+            raise ConfigError(f"{env} is not set")
         # Enforced per session on top of the role defaults set in the database (defense in depth).
         options = (
             f"-c statement_timeout={self.reader_statement_timeout_ms} "
@@ -79,10 +79,20 @@ class Settings(BaseSettings):
         )
         return {
             **self._base_conninfo(),
-            "user": self.db_reader_user,
-            "password": self.db_reader_password.get_secret_value(),
+            "user": user,
+            "password": password.get_secret_value(),
             "options": options,
         }
+
+    def reader_conninfo(self) -> dict[str, Any]:
+        """Read-only role used by data collection (and tests)."""
+        return self._read_only_conninfo(
+            self.db_reader_user, self.db_reader_password, "QC_READER_PASSWORD"
+        )
+
+    def api_conninfo(self) -> dict[str, Any]:
+        """The public API's own least-privilege role (no statistics access, connection cap)."""
+        return self._read_only_conninfo(self.db_api_user, self.db_api_password, "QC_API_PASSWORD")
 
 
 @lru_cache

@@ -505,7 +505,8 @@ database before fixing** (an unverified finding is only a hypothesis). Confirmed
 
 Each became a test in `evals/security/`. Deferred to the AWS step, because they depend on the
 server setup: trusting `X-Forwarded-For` only from the proxy, a separate least-privilege
-database role for the public API, and memory limits on the database container.
+database role for the public API, and memory limits on the database container (all three are
+now done; see the sections further down).
 
 ### Connection pool
 Opening a PostgreSQL connection is expensive: a network handshake, password authentication
@@ -552,7 +553,61 @@ final code: 24,960 predictions, 0 failures, about 305 requests/s, p50 45 ms, p95
 fast; it matters more than the average because users notice the slow tail. The same test runs
 against the live server in part 2.
 
+### Measure on one machine, serve from another: the "reference server"
+Latency depends on hardware, so a model only knows the speed of the machine it was measured on.
+The cheapest honest hosting (option A) measures on a steady, non-burstable `m7i-flex.large` for a
+few hours, then serves 24/7 from a much cheaper `t3.small`. So we **define** what a prediction
+means: *"how long this query takes on the reference server"*. The model's metadata stores that
+server (CPU, RAM, PostgreSQL version, planner settings), and `/api/info` and the UI show it.
+
+The thing that must match between the two machines is not the CPU but the **plan**, because the
+model's inputs are plan features. A plan depends on three things: the data, the table statistics
+(collected by `ANALYZE`), and the planner settings (`random_page_cost`, `work_mem`, ...). We get
+all three identical by **resizing the same instance**: stop it, change the type, start it. The
+disk (data and statistics) stays the same, and the settings are PostgreSQL defaults, which don't
+depend on RAM. The API still checks: at startup it compares the serving database's planner
+settings and major version with the model's reference and reports `plans_match_reference`; if
+they differ, the UI warns that the numbers are indicative.
+
+### Least privilege: a separate database role for the internet
+The data-collection role (`querycast_reader`) needs `pg_read_all_stats` to read timing
+statistics. The public API needs none of that, so it gets its own role, `querycast_api`: SELECT
+on the benchmark tables only, read-only by default, a 5 s `statement_timeout`, a 1 s
+`lock_timeout`, `idle_in_transaction_session_timeout`, and `CONNECTION LIMIT 10` (so even a bug
+in our pool can't exhaust the database's connection slots). The API container is given only this
+role's password. **Least privilege** = each component gets exactly the access its job needs, so
+a compromise of the most exposed part (the web API) gives an attacker the least.
+
+### HTTPS and the reverse proxy (Caddy)
+A **reverse proxy** sits in front of the app and is the only thing reachable from the internet.
+Caddy gets a free Let's Encrypt certificate automatically (it proves control of the domain by
+answering a challenge on port 80) and renews it. `sslip.io` is a free DNS service where a name
+like `3-104-12-34.sslip.io` simply resolves to the IP `3.104.12.34`, so we need no domain.
+
+Behind a proxy, every request seems to come from the proxy's IP, which would put all users in
+one rate-limit bucket. The real client IP travels in the `X-Forwarded-For` header, but **any
+client can send that header**, so blindly trusting it lets an attacker pick a new fake IP per
+request and dodge the limit. Our setup is safe because (1) the API container has no host port,
+so the only way to reach it is through Caddy, and (2) Caddy *replaces* `X-Forwarded-For` with
+the real client address. Tested locally: 35 requests, each with a different fake header, gave
+30 × `200` then 5 × `429`. Other proxy duties: a 64 KB body cap before the request reaches the
+app, and HSTS (the browser remembers to use HTTPS only).
+
+### A bug found by running the production setup: threads vs. `pids_limit`
+The production overlay caps each container's memory and number of processes/threads
+(`pids_limit`), so one runaway service can't starve the others on a 2 GB machine. Running it
+locally, the first prediction crashed the API with `libgomp: Thread creation failed`. LightGBM
+uses OpenMP, which by default starts **one thread per CPU** (24 on the laptop) for every
+prediction, which exceeded the limit. Predicting one row gains nothing from 24 threads, so the API
+now sets `OMP_NUM_THREADS=2`. Lesson: run the production configuration before production, not just
+the dev one.
+
 ### Interview questions to be ready for
+- *Your demo runs on a small server; how can predictions be right there?* They're defined as
+  latency on the reference server; plans are identical because data, statistics and planner
+  settings are identical (same disk), and the API verifies the settings.
+- *How do you get the real client IP behind a proxy, safely?* Only the proxy can reach the app,
+  and the proxy overwrites `X-Forwarded-For`; tested with spoofed headers.
 - *Isn't it dangerous to accept SQL from the internet?* Walk through the 7 layers, and that each
   is tested with the others bypassed.
 - *Why not just trust the read-only role?* Read-only doesn't stop `pg_sleep(600)`, reading other

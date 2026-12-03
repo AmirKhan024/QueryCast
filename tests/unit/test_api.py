@@ -23,7 +23,7 @@ def fake(predictor):
 
 @pytest.fixture
 def client(monkeypatch, fake, predictor):
-    service = PredictionService(fake, predictor, "hw-test")
+    service = PredictionService(fake, predictor)
     monkeypatch.setattr(main, "service_factory", lambda _settings: (service, lambda: None))
     with TestClient(main.app) as c:
         yield c
@@ -142,7 +142,8 @@ def test_ui_uses_no_inline_scripts_or_html_injection(client):
 def test_info_and_examples(client):
     info = client.get("/api/info").json()
     assert info["model_id"] == "gbm_test" and info["scales"] == ["xs", "l"]
-    assert info["calibrated_for_this_server"] is True
+    assert info["plans_match_reference"] is True
+    assert info["reference_server"].startswith("test box")
     examples = client.get("/api/examples").json()
     assert examples == EXAMPLES
 

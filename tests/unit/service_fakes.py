@@ -39,7 +39,27 @@ def limit_doc(child_cost: float = 100_000.0, limit_cost: float = 10.0) -> dict[s
     }
 
 
-def tiny_predictor(hardware_id: str = "hw-test") -> TrainedPredictor:
+REFERENCE_SETTINGS = {
+    "default_statistics_target": "100",
+    "effective_cache_size": "4GB",
+    "effective_io_concurrency": "16",
+    "jit": "on",
+    "max_parallel_workers_per_gather": "2",
+    "random_page_cost": "4",
+    "seq_page_cost": "1",
+    "work_mem": "4MB",
+}
+REFERENCE = {
+    "version": "18.7 (Debian 18.7-1.pgdg13+5)",
+    "settings": {**REFERENCE_SETTINGS, "shared_buffers": "1GB"},
+    "cpu_count": 2,
+    "mem_total_kb": 8 * 1024**2,
+    "label": "test box",
+    "description": "test box (2 vCPUs, 8 GB RAM; PostgreSQL 18)",
+}
+
+
+def tiny_predictor() -> TrainedPredictor:
     """A real model trained on synthetic plans where latency grows with cost."""
     rng = np.random.default_rng(0)
     costs = np.exp(rng.uniform(0, 12, 400))
@@ -54,7 +74,8 @@ def tiny_predictor(hardware_id: str = "hw-test") -> TrainedPredictor:
         "model_id": "gbm_test",
         "trained_at": "2026-12-03T00:00:00+00:00",
         "train_rows": len(ms),
-        "dataset": {"hardware_id": hardware_id},
+        "dataset": {"hardware_id": "hw-test"},
+        "reference_server": REFERENCE,
         "eval_summary": {"generated_to_handwritten": {"gbm": {"p50": 1.2, "p90": 2.0}}},
         "risk": risk.calibrate(x, pred * 3, ms, x),  # pretend out-of-fold errors were larger
     }
@@ -70,12 +91,17 @@ class FakeExplainer:
         self.calls: list[tuple[str, str]] = []
         self.error: Exception | None = None
         self.schema_calls = 0
+        self.settings = dict(REFERENCE_SETTINGS)
 
     def explain(self, text: str, schema: str) -> dict[str, Any]:
         self.calls.append((text, schema))
         if self.error:
             raise self.error
         return self.doc
+
+    def server_settings(self) -> tuple[str, dict[str, str]]:
+        # Same plan settings as the reference, on different hardware (shared_buffers differs).
+        return "18.3", {**self.settings}
 
     def available_schemas(self) -> list[str]:
         self.schema_calls += 1

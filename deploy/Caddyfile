@@ -1,0 +1,23 @@
+# HTTPS front door for the public demo (used by docker-compose.prod.yml).
+# Caddy gets and renews a Let's Encrypt certificate for QC_DOMAIN automatically.
+{
+	# HTTP/1.1 and HTTP/2 only: HTTP/3 would need UDP 443 open as well.
+	servers {
+		protocols h1 h2
+	}
+}
+
+{$QC_DOMAIN} {
+	encode zstd gzip
+	# Same 64 KB cap as the API, enforced before the request reaches it.
+	request_body {
+		max_size 64KB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	# Caddy does not trust X-Forwarded-For from clients: it sets the header to the real client
+	# address, so the API's per-IP rate limit cannot be dodged by faking the header.
+	reverse_proxy api:8000
+}

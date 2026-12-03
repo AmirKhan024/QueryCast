@@ -80,6 +80,9 @@ function render(r) {
   const coverage = Math.round(r.range_coverage * 100);
   $("range").textContent =
     `${coverage}% range: ${fmtMs(r.low_ms)} – ${fmtMs(r.high_ms)} (data size ${r.scale})`;
+  $("reference").textContent = r.reference_server
+    ? `Time to run on the reference server where the model was measured: ${r.reference_server}.`
+    : "";
   const fill = $("bar-fill");
   fill.style.left = `${logPos(r.low_ms)}%`;
   fill.style.width = `${Math.max(1, logPos(r.high_ms) - logPos(r.low_ms))}%`;
@@ -90,9 +93,10 @@ function render(r) {
 
   const risks = $("risks");
   risks.replaceChildren();
-  if (!r.calibrated_for_this_server) {
+  if (!r.plans_match_reference) {
     risks.appendChild(el("li", "warn",
-      "This model was trained on different hardware than this server, so treat the numbers as indicative."));
+      "This database's planner settings differ from the reference server's, so its plans may " +
+      "differ from the ones the model was measured on; treat the numbers as indicative."));
   }
   for (const risk of r.risks) risks.appendChild(el("li", "warn", risk.message));
 
