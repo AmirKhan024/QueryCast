@@ -1,0 +1,188 @@
+{
+  "rows": 3936,
+  "status": {
+    "ok": 3936
+  },
+  "templates": 41,
+  "families": {
+    "aggregate": 960,
+    "join_subquery": 864,
+    "lookup": 480,
+    "range_filter": 672,
+    "subscriber_activity": 480,
+    "top_n": 480
+  },
+  "distinct_plan_shapes": 217,
+  "plan_changed_rows": 0,
+  "cold_retry_rows": 0,
+  "jit_rows": 612,
+  "latency_ms": {
+    "p5": 0.018,
+    "p25": 0.124,
+    "p50": 4.078,
+    "p75": 73.462,
+    "p95": 444.777,
+    "p99": 909.198,
+    "min": 0.01,
+    "max": 27897.52
+  },
+  "run_noise": {
+    "median_max_over_min": 1.327,
+    "median_first_over_warm": 1.112
+  },
+  "root_row_estimate_q_error": {
+    "p50": 1.0,
+    "p90": 6.22,
+    "p99": 50183.0
+  },
+  "by_scale": {
+    "xs": {
+      "rows": 984,
+      "status": {
+        "ok": 984
+      },
+      "latency_ms": {
+        "p5": 0.015,
+        "p25": 0.067,
+        "p50": 0.485,
+        "p75": 2.191,
+        "p95": 4.447,
+        "p99": 6.613,
+        "min": 0.011,
+        "max": 153.841
+      },
+      "index_configs": {
+        "pk_only": {
+          "rows": 328,
+          "censored": 0,
+          "median_of_labels_ms": 1.739,
+          "sum_of_labels_ms": 1075.0
+        },
+        "tuned": {
+          "rows": 328,
+          "censored": 0,
+          "median_of_labels_ms": 0.081,
+          "sum_of_labels_ms": 146.3
+        },
+        "fk": {
+          "rows": 328,
+          "censored": 0,
+          "median_of_labels_ms": 0.537,
+          "sum_of_labels_ms": 447.1
+        }
+      },
+      "spearman_cost_vs_latency": 0.942
+    },
+    "s": {
+      "rows": 984,
+      "status": {
+        "ok": 984
+      },
+      "latency_ms": {
+        "p5": 0.018,
+        "p25": 0.213,
+        "p50": 8.934,
+        "p75": 50.052,
+        "p95": 90.034,
+        "p99": 338.535,
+        "min": 0.01,
+        "max": 2308.328
+      },
+      "index_configs": {
+        "pk_only": {
+          "rows": 328,
+          "censored": 0,
+          "median_of_labels_ms": 45.398,
+          "sum_of_labels_ms": 24084.4
+        },
+        "tuned": {
+          "rows": 328,
+          "censored": 0,
+          "median_of_labels_ms": 0.438,
+          "sum_of_labels_ms": 3712.1
+        },
+        "fk": {
+          "rows": 328,
+          "censored": 0,
+          "median_of_labels_ms": 8.939,
+          "sum_of_labels_ms": 10068.4
+        }
+      },
+      "spearman_cost_vs_latency": 0.965
+    },
+    "m": {
+      "rows": 984,
+      "status": {
+        "ok": 984
+      },
+      "latency_ms": {
+        "p5": 0.019,
+        "p25": 0.39,
+        "p50": 35.772,
+        "p75": 170.281,
+        "p95": 305.183,
+        "p99": 977.303,
+        "min": 0.011,
+        "max": 12747.275
+      },
+      "index_configs": {
+        "pk_only": {
+          "rows": 328,
+          "censored": 0,
+          "median_of_labels_ms": 136.592,
+          "sum_of_labels_ms": 88712.9
+        },
+        "fk": {
+          "rows": 328,
+          "censored": 0,
+          "median_of_labels_ms": 44.33,
+          "sum_of_labels_ms": 35171.0
+        },
+        "tuned": {
+          "rows": 328,
+          "censored": 0,
+          "median_of_labels_ms": 1.472,
+          "sum_of_labels_ms": 12778.2
+        }
+      },
+      "spearman_cost_vs_latency": 0.97
+    },
+    "l": {
+      "rows": 984,
+      "status": {
+        "ok": 984
+      },
+      "latency_ms": {
+        "p5": 0.018,
+        "p25": 0.446,
+        "p50": 69.19,
+        "p75": 326.024,
+        "p95": 687.157,
+        "p99": 1469.086,
+        "min": 0.011,
+        "max": 27897.52
+      },
+      "index_configs": {
+        "pk_only": {
+          "rows": 328,
+          "censored": 0,
+          "median_of_labels_ms": 323.421,
+          "sum_of_labels_ms": 185523.1
+        },
+        "tuned": {
+          "rows": 328,
+          "censored": 0,
+          "median_of_labels_ms": 4.291,
+          "sum_of_labels_ms": 26899.5
+        },
+        "fk": {
+          "rows": 328,
+          "censored": 0,
+          "median_of_labels_ms": 62.799,
+          "sum_of_labels_ms": 50733.0
+        }
+      },
+      "spearman_cost_vs_latency": 0.968
+    }
+  }
+}

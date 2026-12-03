@@ -17,6 +17,16 @@ uv run pytest               # unit + integration + security tests
 curl http://127.0.0.1:8000/ready
 ```
 
+## Build the training dataset
+
+```bash
+uv run querycast-data build --scales xs        # small telecom DB + labelled dataset, in seconds
+uv run querycast-data templates                # the 41 query templates
+```
+
+Larger scales (`s`, `m`, `l` up to 20M call records) and what the dataset contains:
+[reports/stage-1-data.md](reports/stage-1-data.md).
+
 ## Docs
 
 - [source_of_truth_v1.md](source_of_truth_v1.md): what we're building and why
