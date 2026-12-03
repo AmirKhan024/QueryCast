@@ -162,3 +162,139 @@ decision before anything is created (see STATUS.md, part 2).
 
 **See it yourself:** console search bar → **EC2** → **Instance types** (filter "Free tier
 eligible"); prices at https://aws.amazon.com/ec2/pricing/on-demand/ (region Asia Pacific (Sydney)).
+
+---
+
+## Step 6 – Hosting decision (Amir, 2026-12-03)
+
+**Option A, "measure big, serve small"**, done as one server that changes size:
+1. Launch an `m7i-flex.large` (2 vCPU, 8 GB, steady CPU). Generate the data, measure the
+   workload and train the model on it (a few hours, about $1).
+2. Stop it, change its type to `t3.small` (2 vCPU, 2 GB, $0.0264/h) and start it again. The disk
+   stays the same, so the data, its statistics and the database settings are identical, and the
+   model's predictions ("latency on the m7i-flex.large") stay valid.
+
+Approved cost: about **$28/month** always on (t3.small ~$19 + 30 GB disk ~$5.76 + public IP
+~$3.60), so the $120 credit lasts about 4 months.
+
+---
+
+## Step 7 – A role so the server can be managed without SSH (Claude, 2026-12-03, free)
+
+**What:** an IAM **role** is an identity that a machine (not a person) can use. This one lets
+**AWS Systems Manager (SSM)** run commands on the server. It has one AWS-managed policy,
+`AmazonSSMManagedInstanceCore`, and nothing else (it can't read S3, create servers, etc.).
+An **instance profile** is the wrapper that attaches a role to an EC2 server.
+
+**Why not SSH?** SSH needs port 22 open to the internet and a private key file to look after.
+With SSM, the server's agent connects *out* to AWS, so no inbound port is open at all, and every
+command is authorised by your AWS login and recorded by AWS.
+
+```
+aws iam create-role --role-name querycast-ec2 --assume-role-policy-document file://ec2-trust.json
+    # trust policy: only the EC2 service may use this role
+    → arn:aws:iam::<account-id>:role/querycast-ec2
+aws iam attach-role-policy --role-name querycast-ec2 \
+    --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+aws iam create-instance-profile --instance-profile-name querycast-ec2
+aws iam add-role-to-instance-profile --instance-profile-name querycast-ec2 --role-name querycast-ec2
+```
+
+**See it yourself:** search bar → **IAM** → **Roles** → `querycast-ec2` → *Permissions* tab.
+
+---
+
+## Step 8 – Firewall (security group) (Claude, 2026-12-03, free)
+
+**What:** security group `querycast-web` (`sg-09dd9af4ac53730d8`) in the default network (VPC
+`vpc-00f1d00ca7d0af824`). Inbound: **only TCP 80 and 443** from anywhere. No SSH (22), and the
+database port is never published (it's bound to the server's localhost inside Docker).
+Port 80 is needed for the free certificate (Let's Encrypt checks it) and to redirect to HTTPS.
+
+```
+aws ec2 create-security-group --group-name querycast-web --vpc-id vpc-00f1d00ca7d0af824 \
+    --description "QueryCast: HTTP/HTTPS from anywhere; no SSH"      → sg-09dd9af4ac53730d8
+aws ec2 authorize-security-group-ingress --group-id sg-09dd9af4ac53730d8 \
+    --ip-permissions tcp 80 from 0.0.0.0/0, tcp 443 from 0.0.0.0/0   # (abridged)
+```
+
+**See it yourself:** **EC2** → left menu **Security Groups** → `querycast-web` → *Inbound rules*.
+
+---
+
+## Step 9 – Launch the measuring server (Claude, 2026-12-03, **paid: $0.1197/h**)
+
+**What:** one EC2 instance, `querycast` (`i-06532610c18901528`), in `ap-southeast-2a`:
+
+| Setting | Value | Why |
+|---|---|---|
+| Type | `m7i-flex.large` (2 vCPU, 8 GB) | Steady (non-burstable) CPU, so the measured latencies are stable |
+| Image | `ami-06f2a517161a81b87`, Ubuntu 24.04 LTS (owner `099720109477` = Canonical) | Supported until 2029; the SSM agent is preinstalled |
+| Disk | 30 GB gp3, **encrypted**, deleted with the instance | Data ~6 GB + Docker images |
+| Role | `querycast-ec2` (Step 7) | SSM access, no SSH |
+| Firewall | `querycast-web` (Step 8) | Only 80/443 |
+| Metadata | IMDSv2 required | Blocks a classic attack where a bug in a web app tricks the server into leaking its role credentials |
+| User data | `deploy/ec2-bootstrap.sh` (in the repo) | First-boot script: installs Docker, clones the repo, generates the database passwords **on the server** |
+
+```
+aws ec2 describe-images --owners 099720109477 \
+    --filters 'Name=name,Values=ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*'
+    → newest: ami-06f2a517161a81b87 (ubuntu-noble-24.04-amd64-server-20261203)
+aws ec2 run-instances --image-id ami-06f2a517161a81b87 --instance-type m7i-flex.large \
+    --subnet-id subnet-0a786bb4da1990fea --security-group-ids sg-09dd9af4ac53730d8 \
+    --iam-instance-profile Name=querycast-ec2 --metadata-options HttpTokens=required \
+    --block-device-mappings 'DeviceName=/dev/sda1,Ebs={VolumeSize=30,VolumeType=gp3,Encrypted=true}' \
+    --user-data file://deploy/ec2-bootstrap.sh --tag-specifications ...   # (abridged)
+    → i-06532610c18901528  pending
+```
+> Git Bash note: it rewrote `/dev/sda1` into a Windows path (`C:/Program Files/Git/dev/sda1`)
+> and AWS refused it. Fix: `export MSYS_NO_PATHCONV=1` before AWS commands that contain `/paths`.
+
+**Fixed public address (Elastic IP):** `16.179.62.229` (`eipalloc-0fc81769aadb5d284`). A normal
+public IP changes every time the server stops and starts. We will stop it to change its size, and
+HTTPS certificates are tied to the name, so we need an address that stays. Same price as any
+public IPv4 ($0.005/h).
+```
+aws ec2 allocate-address --domain vpc           → eipalloc-0fc81769aadb5d284  16.179.62.229
+aws ec2 associate-address --instance-id i-06532610c18901528 --allocation-id eipalloc-0fc81769aadb5d284
+```
+
+**Talking to the server (SSM Run Command):** every server command below was sent like this:
+```
+aws ssm send-command --instance-ids i-06532610c18901528 --document-name AWS-RunShellScript \
+    --parameters '{"commands":["<shell commands>"]}'
+aws ssm get-command-invocation --command-id <id> --instance-id i-06532610c18901528   # output
+```
+Checked after boot: SSM `Online`; `/var/log/querycast-bootstrap.log` ends with `BOOTSTRAP-DONE`;
+Docker 29.10.1, Compose v5.8.1, 7.6 GiB RAM, 2 CPUs, 24 GB free disk; repo at commit `fbf789e`;
+`.env` has 3 values, mode `600`, owner root.
+
+**See it yourself:** **EC2** → **Instances** → `querycast`. **Systems Manager** → **Run Command**
+→ *Command history* shows every command that was sent. **EC2** → **Elastic IPs**.
+
+---
+
+## Step 10 – Generate the data and measure on the server (Claude, 2026-12-03)
+
+Everything runs inside the project's own Docker image (the `tools` service), so the server
+needs no Python:
+```
+cd /opt/querycast && docker compose up -d --build --wait     # db + api (base file: no memory caps)
+docker compose stop api                                       # nothing else touching the db
+docker compose --profile tools run -d --name qc-generate tools \
+    querycast-data generate --scales xs,s,m,l
+```
+| Schema | Size | Time on m7i-flex.large |
+|---|---|---|
+| bench_xs | 21 MB | 0.8 s |
+| bench_s | 408 MB | 10.2 s |
+| bench_m | 1,626 MB | 89.2 s |
+| bench_l | 4,063 MB | 226.9 s |
+
+Then a `CHECKPOINT`, 2 minutes' wait and a check that no autovacuum was running (fresh tables
+make the database busy in the background, which would distort timings), and the measurement run
+started at 13:15 UTC:
+```
+docker compose --profile tools run -d --name qc-collect tools \
+    querycast-data collect --scales xs,s,m,l --generated 200 --per-generated 4
+```
