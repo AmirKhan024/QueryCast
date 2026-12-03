@@ -10,6 +10,10 @@ first (`docs/stage-4-plan.md`) before writing code.
 
 **Live demo: https://16-179-62-229.sslip.io** (EC2 `t3.small`, Sydney, ~$28/month).
 
+**The instance was STOPPED on 2026-12-03 evening to save cost (user's request).** First thing next
+session: `aws ec2 start-instances --instance-ids i-06532610c18901528`, then check that `/ready` comes back
+without manual steps (the first restart since the resize; see AWS log Step 15).
+
 ## Completed stages
 
 | Stage | Report |
