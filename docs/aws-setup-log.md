@@ -298,3 +298,109 @@ started at 13:15 UTC:
 docker compose --profile tools run -d --name qc-collect tools \
     querycast-data collect --scales xs,s,m,l --generated 200 --per-generated 4
 ```
+
+The run finished at 17:21 UTC: **13,392 rows** (13,384 measured, 8 timeouts kept as censored),
+4 h 5 min (the laptop took 1 h 48 min with 24 CPUs). The server was on commit `fbf789e`.
+
+---
+
+## Step 11 – Train on the server's measurements (Claude, 2026-12-03)
+
+```
+docker compose --profile tools run --rm tools querycast-model train \
+    data/datasets/20261203T131532Z --reference-label "AWS m7i-flex.large"
+→ Gate: PASSED: q_error_p50_ratio 0.815 CI [0.748, 0.87]; q_error_p90_ratio 0.418 CI [0.29, 0.614]
+→ promoted gbm_20261203T172340Z to champion
+```
+Headline (train on generated templates, test on hand-written): median error 1.23× (baseline
+1.50×), p90 2.21× (baseline 5.29×). Result files were copied to the repo through SSM (gzip +
+base64 in the command output, SHA-256 checked on both sides) into `reports/stage-3-results/aws-*`.
+The model and the dataset stay on the server (git-ignored, as on the laptop).
+
+---
+
+## Step 12 – Resize to the cheap serving size (Claude, 2026-12-03, **now $0.0264/h**)
+
+```
+docker compose down                                          # on the server: clean database shutdown
+aws ec2 stop-instances --instance-ids i-06532610c18901528
+aws ec2 wait instance-stopped --instance-ids i-06532610c18901528
+aws ec2 modify-instance-attribute --instance-id i-06532610c18901528 --instance-type '{"Value":"t3.small"}'
+aws ec2 start-instances --instance-ids i-06532610c18901528
+aws ec2 modify-instance-credit-specification \
+    --instance-credit-specifications "InstanceId=i-06532610c18901528,CpuCredits=standard"
+→ t3.small  running  16.179.62.229   credits: standard
+```
+- The type can only change while the server is stopped. The disk (data, statistics, models) and
+  the Elastic IP stay.
+- **CPU credits:** a `t3` runs at a 20% baseline and saves credits while idle to burst later.
+  In `unlimited` mode (the default) it can keep bursting and you pay extra; `standard` means it
+  just slows down when credits run out. No surprise charges.
+- After the resize: 1.9 GiB RAM + 2 GiB swap, 2 vCPUs.
+
+**See it yourself:** **EC2** → **Instances** → `querycast` → *Instance type* `t3.small`;
+*Actions → Instance settings → Change credit specification* shows `standard`.
+
+---
+
+## Step 13 – HTTPS and go live (Claude, 2026-12-03)
+
+```
+echo "QC_DOMAIN=16-179-62-229.sslip.io" >> /opt/querycast/.env
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --wait
+caddy log → "certificate obtained successfully" (issuer Let's Encrypt)
+```
+- `sslip.io` turns the name `16-179-62-229.sslip.io` into the IP `16.179.62.229`, so no domain
+  purchase was needed. Let's Encrypt connected to port 443 from several places in the world
+  (`tls-alpn-01` challenge) to check that we control the name, then issued the certificate
+  (valid until 2027-03-03; Caddy renews it automatically).
+
+Checks from the laptop:
+| Check | Result |
+|---|---|
+| `GET /ready` | `{"status":"ready","database":"ok","model":"loaded","data":"ok"}` |
+| `GET /api/info` | model `gbm_20261203T172340Z`, reference "AWS m7i-flex.large", **`plans_match_reference: true`** |
+| predict (point lookup, scale l) | 200, 0.030 ms (range 0.012–0.073), fast |
+| `DROP TABLE plans` / `SELECT pg_sleep(60)` | 422 / 422 (refused) |
+| `http://` | 308 redirect to `https://` |
+
+**Live: https://16-179-62-229.sslip.io**
+
+---
+
+## Step 14 – Load test against the live site (Claude, 2026-12-03)
+
+The rate limit (30/min per IP) was raised for 90 seconds, because all test traffic comes from one
+IP, then set back to 30 (checked).
+```
+docker run --rm -v .../evals/load:/scripts:ro -v .../reports/stage-3-results:/out \
+    -e BASE_URL=https://16-179-62-229.sslip.io -e OUT=/out/load-live-t3small-from-laptop.json \
+    grafana/k6 run --quiet /scripts/predict.js
+→ 2,379 predictions, 0 failures; median 398 ms, p95 440 ms, p99 684 ms
+```
+To see where the time goes:
+- `evals/load/server_latency.py` run **on the server** (24 keep-alive requests through Caddy and
+  TLS): median **5.8 ms**, max 8.0 ms.
+- One TCP round trip from the laptop (India) to Sydney: median **402 ms** (10 tries).
+
+So ~98% of what a user in India waits for is distance. Saved in
+`reports/stage-3-results/live-latency-breakdown.json`.
+
+---
+
+## What exists now, and what it costs
+
+| Resource | ID | Cost |
+|---|---|---|
+| EC2 `t3.small` (standard credits) | `i-06532610c18901528` | $0.0264/h ≈ $19/month |
+| 30 GB gp3 disk, encrypted | tagged `querycast-disk` | ≈ $5.76/month |
+| Elastic IP `16.179.62.229` | `eipalloc-0fc81769aadb5d284` | $0.005/h ≈ $3.60/month |
+| Security group `querycast-web` | `sg-09dd9af4ac53730d8` | free |
+| IAM role + instance profile `querycast-ec2` | | free |
+
+About **$28/month**. The measuring phase ran ~4.4 h on `m7i-flex.large` ≈ $0.53.
+
+**To pause spending** (the demo goes offline): `aws ec2 stop-instances --instance-ids
+i-06532610c18901528` stops the $19/month part; disk and IP still cost ~$9/month while stopped.
+**To remove everything:** terminate the instance (deletes the disk), release the Elastic IP,
+then delete the security group and the role.

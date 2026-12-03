@@ -1,0 +1,28 @@
+{
+  "measured_at": "2026-12-03",
+  "server": "t3.small (after resize), prod overlay, Caddy HTTPS",
+  "on_server": {
+    "command": "python3 evals/load/server_latency.py 16-179-62-229.sslip.io 25  (run on the server via SSM)",
+    "host": "16-179-62-229.sslip.io",
+    "requests": 24,
+    "median_ms": 5.8,
+    "max_ms": 8.0,
+    "min_ms": 5.5
+  },
+  "laptop_to_sydney_tcp_connect_ms": {
+    "command": "curl -w %{time_connect} https://16-179-62-229.sslip.io/health  (x10, from the dev laptop in India)",
+    "values": [
+      390.1,
+      401.5,
+      409.8,
+      392.2,
+      411.4,
+      391.7,
+      402.3,
+      403.9,
+      389.0,
+      409.1
+    ],
+    "median": 401.9
+  }
+}
