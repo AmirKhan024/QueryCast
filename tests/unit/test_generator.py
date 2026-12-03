@@ -1,5 +1,7 @@
 """The data generator: deterministic, internally consistent, and realistically skewed."""
 
+import hashlib
+
 import numpy as np
 import polars as pl
 import pytest
@@ -25,6 +27,22 @@ def test_same_seed_gives_identical_data(data):
     again = _all(TelecomGenerator(XS, 42))
     for name, df in data.items():
         assert df.equals(again[name]), name
+
+
+# SHA-256 of the xs / seed 42 tables as CSV. If this changes, the generated data changed: either a
+# bug, or an intentional change that must bump spec.GENERATOR_VERSION (and regenerate the data).
+# numpy only promises stable random streams within a version, so a numpy upgrade can trigger it too.
+XS_SEED42_SHA256 = "b173a5c4737b9b4ac179fc654091a40b21411567e5d26fac6c7033fb9fee8505"
+
+
+def test_data_matches_pinned_hash(data):
+    h = hashlib.sha256()
+    for name, df in data.items():
+        h.update(name.encode())
+        h.update(df.write_csv().encode())
+    assert h.hexdigest() == XS_SEED42_SHA256, (
+        "generated data changed: bump GENERATOR_VERSION and update XS_SEED42_SHA256 if intended"
+    )
 
 
 def test_different_seed_gives_different_data(data):

@@ -160,7 +160,9 @@ def apply_index_config(conn, schema: str, config: str) -> list[str]:
         )
     }
     for name in sorted(existing - wanted.keys()):
-        conn.execute(sql.SQL("DROP INDEX {}.{}").format(sql.Identifier(schema), sql.Identifier(name)))
+        conn.execute(
+            sql.SQL("DROP INDEX {}.{}").format(sql.Identifier(schema), sql.Identifier(name))
+        )
     for name in sorted(wanted.keys() - existing):
         table, cols = wanted[name]
         conn.execute(

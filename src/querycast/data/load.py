@@ -34,10 +34,8 @@ CSV_OPTIONS = {
 def read_meta(conn: psycopg.Connection, schema: str) -> dict[str, str] | None:
     """What was generated into `schema`, or None if it doesn't exist / isn't complete."""
     S.check_schema_name(schema)
-    exists = conn.execute(
-        "SELECT to_regclass(%s) IS NOT NULL", (f"{schema}.qc_meta",)
-    ).fetchone()[0]
-    if not exists:
+    found = conn.execute("SELECT to_regclass(%s)", (f"{schema}.qc_meta",)).fetchone()
+    if found[0] is None:
         return None
     rows = conn.execute(sql.SQL("SELECT key, value FROM {}.qc_meta").format(sql.Identifier(schema)))
     return dict(rows.fetchall())

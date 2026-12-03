@@ -72,6 +72,10 @@ Keep this list current as new commands appear.
 | Lint / format | `uv run ruff check .` / `uv run ruff format .` |
 | API check | `curl http://127.0.0.1:8000/health` and `/ready` |
 | psql as admin | `docker compose exec db psql -U querycast -d querycast` |
+| Generate benchmark data | `uv run querycast-data generate --scales xs,s,m,l` (schemas `bench_<scale>`) |
+| Measure workload → dataset | `uv run querycast-data collect --scales xs,s,m,l` (→ `data/datasets/<run_id>/`) |
+| Both in one command | `uv run querycast-data build --scales xs` |
+| List query templates | `uv run querycast-data templates` |
 
 Notes: use `127.0.0.1`, not `localhost`, on Windows (IPv6 fallback makes connections slow).
 CI (`.github/workflows/ci.yml`) also runs gitleaks, pip-audit and Trivy; see LEARNING.md for how

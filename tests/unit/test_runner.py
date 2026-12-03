@@ -10,6 +10,7 @@ from querycast.workload.runner import (
     analyze_summary,
     measure,
     plan_shape,
+    query_id,
     to_frame,
     warm_median,
 )
@@ -68,7 +69,9 @@ def test_plan_shape_lists_nodes_and_targets():
 
 def test_analyze_summary_reads_root_totals():
     doc = analyzed(12.5)
-    doc["JIT"] = {"Timing": {"Total": 3.25}}
+    # Real TIMING OFF output: JIT has Functions/Options but no Timing (verified on Postgres 18).
+    doc["JIT"] = {"Functions": 9, "Options": {"Inlining": False, "Expressions": True}}
+    doc["Serialization"] = {"Output Volume": 10399, "Format": "text"}
     s = analyze_summary(doc)
     assert s == {
         "execution_ms": 12.5,
@@ -77,8 +80,15 @@ def test_analyze_summary_reads_root_totals():
         "shared_hit": 10,
         "shared_read": 3,
         "temp_written": 0,
-        "jit_ms": 3.25,
+        "jit_functions": 9,
+        "serialized_kb": 10399,
+        "shape": "Hash Join[Seq Scan(call_records),Hash[Index Scan(subscribers_pkey)]]",
     }
+
+
+def test_analyze_summary_without_jit_or_serialization():
+    s = analyze_summary(analyzed(1.0))
+    assert s["jit_functions"] == 0 and s["serialized_kb"] == 0
 
 
 @pytest.mark.parametrize(
@@ -101,7 +111,8 @@ def test_measure_happy_path():
     assert m["est_total_cost"] == 120.25 and m["est_rows"] == 42
     assert m["plan_changed"] is False
     assert conn.calls[0].startswith("EXPLAIN (FORMAT JSON) ")
-    assert all("ANALYZE" in c and "TIMING OFF" in c for c in conn.calls[1:])
+    assert all("ANALYZE" in c and "TIMING OFF" in c and "SERIALIZE" in c for c in conn.calls[1:])
+    assert m["censored"] is False and m["label_lower_bound_ms"] == 3.5
 
 
 def test_slow_first_run_reduces_repeats_to_three():
@@ -110,17 +121,46 @@ def test_slow_first_run_reduces_repeats_to_three():
     assert m["n_runs"] == 3
 
 
-def test_timeout_is_recorded_not_raised():
+def test_timeout_is_recorded_as_censored_not_raised():
     conn = FakeConn([PLAN, analyzed(100.0), psycopg.errors.QueryCanceled("timeout")])
-    m = measure(conn, "SELECT 1", runs=5, slow_ms=1000)
-    assert m["status"] == "timeout"
+    m = measure(conn, "SELECT 1", runs=5, slow_ms=1000, timeout_ms=30_000)
+    assert m["status"] == "timeout" and m["censored"] is True
     assert m["runs_ms"] == [100.0]
-    assert m["median_ms"] is None  # censored: we only know it's at least the timeout
+    assert m["timeout_at_run"] == 1
+    assert m["median_ms"] is None
+    assert m["label_lower_bound_ms"] == 30_000  # the timed-out run took longer than this
+
+
+def test_cold_first_run_timeout_gets_one_retry():
+    canceled = psycopg.errors.QueryCanceled("timeout")
+    conn = FakeConn([PLAN, canceled, analyzed(9.0), analyzed(3.0), analyzed(2.0)])
+    m = measure(conn, "SELECT 1", runs=3, slow_ms=10_000, timeout_ms=30_000)
+    assert m["status"] == "ok" and m["cold_retry"] is True
+    assert m["runs_ms"] == [9.0, 3.0, 2.0] and m["median_ms"] == 2.5
+
+
+def test_second_timeout_on_first_run_is_censored():
+    canceled = psycopg.errors.QueryCanceled("timeout")
+    conn = FakeConn([PLAN, canceled, canceled])
+    m = measure(conn, "SELECT 1", runs=3, slow_ms=10_000, timeout_ms=30_000)
+    assert m["status"] == "timeout" and m["timeout_at_run"] == 0 and m["runs_ms"] == []
 
 
 def test_plan_change_between_explain_and_execution_is_flagged():
     conn = FakeConn([PLAN, analyzed(1.0, node="Merge Join"), analyzed(1.0, node="Merge Join")])
-    assert measure(conn, "SELECT 1", runs=2, slow_ms=1000)["plan_changed"] is True
+    m = measure(conn, "SELECT 1", runs=2, slow_ms=1000)
+    assert m["plan_changed"] is True and m["n_distinct_plans"] == 2
+
+
+def test_plan_flip_in_a_middle_run_is_caught():
+    script = [PLAN, analyzed(1.0), analyzed(1.0, node="Merge Join"), analyzed(1.0)]
+    m = measure(FakeConn(script), "SELECT 1", runs=3, slow_ms=1000)
+    assert m["plan_changed"] is True and m["n_distinct_plans"] == 2
+
+
+def test_query_id_is_stable_and_long():
+    assert query_id("SELECT 1") == query_id("SELECT 1") != query_id("SELECT 2")
+    assert len(query_id("SELECT 1")) == 16
 
 
 def test_errors_are_recorded_with_type_only():

@@ -42,6 +42,11 @@ def test_rows_have_plans_and_measurements(dataset):
     plan = json.loads(df["plan_json"][0])
     assert "Plan" in plan and "Total Cost" in plan["Plan"]
     assert df["sql_text"].str.contains("EXPLAIN").not_().all()  # raw query, not the wrapper
+    assert df["serialized_kb"].null_count() == 0 and df["jit_functions"].null_count() == 0
+    assert not df["censored"].any()
+    # The same query (same id) is measured exactly once under each index config.
+    assert df["query_id"].n_unique() == len(TEMPLATES)
+    assert (df.group_by("query_id", "index_config").len()["len"] == 1).all()
 
 
 def test_indexes_change_plans(dataset):
@@ -60,13 +65,22 @@ def test_manifest_records_environment(dataset):
     assert fp["server"]["version"].startswith("18")
     assert "work_mem" in fp["server"]["settings"]
     assert manifest["scales"]["xs"]["seed"] == "42"
+    assert "numpy" in fp["client"] and "SERIALIZE" in manifest["label"]
+
+
+def test_index_configs_are_measured_in_shuffled_order(dataset):
+    df, _ = dataset
+    positions = df.group_by("index_config").agg(pl.col("config_position").unique())
+    assert positions.height == 3
+    assert sorted(p[0] for p in positions["config_position"]) == [0, 1, 2]
 
 
 def test_timeout_is_recorded_and_connection_survives(settings, db_available):
     with psycopg.connect(**settings.reader_conninfo(), autocommit=True) as conn:
         conn.execute("SET statement_timeout = 200")
-        m = measure(conn, "SELECT pg_sleep(2)", runs=3, slow_ms=10_000)
-        assert m["status"] == "timeout" and m["median_ms"] is None
+        m = measure(conn, "SELECT pg_sleep(2)", runs=3, slow_ms=10_000, timeout_ms=200)
+        assert m["status"] == "timeout" and m["censored"] is True and m["median_ms"] is None
+        assert m["cold_retry"] is True and m["label_lower_bound_ms"] == 200
         assert conn.execute("SELECT 1").fetchone()[0] == 1
 
 

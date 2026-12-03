@@ -13,6 +13,8 @@ import subprocess  # noqa: S404  (fixed git commands only, no user input)
 import sys
 from typing import Any
 
+import numpy
+import polars
 import psycopg
 
 PLANNER_SETTINGS = [
@@ -83,6 +85,10 @@ def collect_fingerprint(admin_conn: psycopg.Connection) -> dict[str, Any]:
             "platform": platform.platform(),
             "python": sys.version.split()[0],
             "cpu_count": os.cpu_count(),
+            # The generator's random streams are only guaranteed stable within a numpy version.
+            "numpy": numpy.__version__,
+            "polars": polars.__version__,
+            "psycopg": psycopg.__version__,
         },
         "git": _git(),
     }

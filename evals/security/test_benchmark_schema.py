@@ -45,6 +45,17 @@ def test_reader_cannot_modify_benchmark_schema(reader_conn, bench_schema, templa
         reader_conn.execute(stmt)
 
 
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    "template", [w for w in WRITE_ATTEMPTS if not w.startswith(("VAC", "ANA"))]
+)
+def test_privileges_block_writes_even_with_read_only_mode_off(reader_conn, bench_schema, template):
+    # Read-only transactions alone would block these; prove the *grants* are minimal too.
+    reader_conn.execute("SET default_transaction_read_only = off")
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        reader_conn.execute(template.format(s=bench_schema))
+
+
 def _stats_time(conn, schema):
     return conn.execute(
         "SELECT last_vacuum, last_analyze FROM pg_stat_all_tables "
