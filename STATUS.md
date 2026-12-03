@@ -53,7 +53,11 @@ _Last updated: 2026-12-03_
 ## Blockers / needs the human
 
 - AWS: budget created by the user (2026-12-03). Root MFA still to do (user postponed it).
-- AWS setup in progress: user creates an IAM admin user for themselves (console), guided step by step.
+- AWS account facts (checked 2026-12-03): new AWS "projects" console on the **Free plan**: $120
+  credits, 183 days left (ends ~2027-06-04 unless upgraded). The user signs in through the
+  project login as role `AccountFullAccessRole` (not root), so no IAM user is needed. The console
+  defaulted to Sydney (ap-southeast-2): switch to Mumbai (ap-south-1) before creating anything.
+- Don't rent the server until the service is built and tested locally (saves credit and plan days).
 - The Groq key was shared in chat; consider rotating it at console.groq.com and updating `.env`.
 - ~~Install `gh`~~ Done 2026-12-02: gh 2.106.0, logged in as AmirKhan024, CI logs readable.
   (In a fresh shell, refresh PATH if `gh` isn't found.)
