@@ -11,6 +11,9 @@ One run = one scale, one starting index configuration, one workload:
   4. Measure each distinct set in the sandbox: every query with vs without the set (A/B, see
      verify.py), each advisor index's own share (leave-one-out), and every index's insert overhead.
   5. "Verified advisor": drop advisor indexes whose *measured* net benefit is ≤ 0, re-measure.
+     "Guarded advisor": also ban any index that measurably slows a query it is used by (by at
+     least `guard_min_loss_ms` per run), ask greedy selection again without the banned ones (it
+     may find e.g. a composite that serves both queries), re-measure; up to `guard_rounds` times.
   6. Score all methods under each write profile, and how well screening predicted reality.
 
 Inputs that are scenario choices, not results (labelled as such in the output):
@@ -25,7 +28,7 @@ import logging
 import statistics
 import time
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -50,12 +53,12 @@ from querycast.data import spec as S
 from querycast.data.load import read_meta
 from querycast.data.schema import INDEX_CONFIGS, apply_index_config
 from querycast.predictor.model import TrainedPredictor
-from querycast.workload.generated import generate_templates
+from querycast.workload.generated import DEFAULT_GEN_SEED, generate_templates
 from querycast.workload.templates import WorkloadContext, build_queries
 
 logger = logging.getLogger("querycast.advisor")
 
-EVAL_VERSION = "1"
+EVAL_VERSION = "2"  # 2: guarded advisor, fresh generated seeds
 
 # Scenario: executions per hour of each template (split evenly over its parameter sets).
 FAMILY_PER_HOUR: dict[str, float] = {
@@ -95,9 +98,15 @@ class EvalConfig:
     source: str = "handwritten"  # or "generated" (development runs: thresholds are tuned there)
     params: int = 3  # parameter sets per template
     generated: int = 60  # generated templates used when source = generated
+    # Another seed gives templates the models never saw (a clean test of generated workloads);
+    # any that happen to equal one of the training dataset's `train_generated` are left out.
+    gen_seed: int = DEFAULT_GEN_SEED
+    train_generated: int = 200
     seed: int = 20261204
     max_indexes: int = 5
     min_net_share: float = 0.01
+    guard_min_loss_ms: float = 1.0  # a measured regression at least this big bans the index
+    guard_rounds: int = 3
     verify: VerifyConfig = field(default_factory=VerifyConfig)
     schema: str | None = None  # default: the scale's benchmark schema (tests use their own)
 
@@ -105,12 +114,22 @@ class EvalConfig:
 # ---------------------------------------------------------------------- workload + scenario
 
 
+def fresh_templates(cfg: EvalConfig) -> list:
+    """Generated templates for `cfg.gen_seed`. With a non-default seed: ids prefixed with the seed
+    and any template whose SQL is also in the training pool removed (it would not be unseen)."""
+    pool = generate_templates(cfg.generated, cfg.gen_seed)
+    if cfg.gen_seed == DEFAULT_GEN_SEED:
+        return pool
+    seen = {t.sql for t in generate_templates(cfg.train_generated, DEFAULT_GEN_SEED)}
+    return [replace(t, id=f"s{cfg.gen_seed}_{t.id}") for t in pool if t.sql not in seen]
+
+
 def build_workload(cfg: EvalConfig, meta: dict[str, str]) -> tuple[list[WorkloadQuery], dict]:
     ctx = WorkloadContext(S.get_scale(cfg.scale), int(meta["seed"]))
     if cfg.source == "handwritten":
         queries = build_queries(ctx, cfg.params, seed=cfg.seed)
     elif cfg.source == "generated":
-        pool = generate_templates(cfg.generated)
+        pool = fresh_templates(cfg)
         queries = build_queries(ctx, cfg.params, templates=pool, seed=cfg.seed)
     else:
         raise ValueError(f"unknown source {cfg.source!r}")
@@ -306,6 +325,42 @@ def precision(
     return {"precision": round(good / len(m.indexes), 3) if m.indexes else None, "indexes": rows}
 
 
+def net_positive(
+    m: SetMeasurement,
+    cands: Sequence[Candidate],
+    freq: dict[str, float],
+    profile: dict[str, float],
+    writes: dict[Candidate, WriteResult],
+) -> list[Candidate]:
+    """The indexes that, measured on their own (leave-one-out), help at least one query and save
+    more read time than they cost in write time under `profile`."""
+    keep = []
+    for c in cands:
+        gain = index_read_gain(m, c, freq)
+        w = profile.get(c.table, 0.0) * writes[c].median_us / 1000
+        if any(r.helped for r in m.loo.get(c, {}).values()) and gain - w > 0:
+            keep.append(c)
+    return keep
+
+
+def offenders(
+    m: SetMeasurement, cands: Sequence[Candidate], min_loss_ms: float
+) -> dict[Candidate, dict[str, float]]:
+    """Indexes whose own measurement (leave-one-out) shows a query that uses them getting
+    significantly slower (`ABResult.regressed`) by at least `min_loss_ms` per run.
+    Returns index -> {query id: ms lost per run}."""
+    out: dict[Candidate, dict[str, float]] = {}
+    for c in cands:
+        bad = {
+            qid: round(-r.saved_ms, 3)
+            for qid, r in m.loo.get(c, {}).items()
+            if r.regressed and -r.saved_ms >= min_loss_ms
+        }
+        if bad:
+            out[c] = bad
+    return out
+
+
 def break_even(
     m: SetMeasurement, freq: dict[str, float], writes: dict[Candidate, WriteResult]
 ) -> dict[str, float | None]:
@@ -467,17 +522,63 @@ def run(settings: Settings, cfg: EvalConfig, predictor: TrainedPredictor, out_di
             if not screened:
                 sets[f"advisor_verified:{name}"] = []
                 continue
-            m = measured[frozenset(screened)]
-            keep = []
-            for c in screened:
-                gain = index_read_gain(m, c, freq)
-                w = prof.get(c.table, 0.0) * writes[c].median_us / 1000
-                helped = any(r.helped for r in m.loo.get(c, {}).values())
-                if helped and gain - w > 0:
-                    keep.append(c)
+            keep = net_positive(measured[frozenset(screened)], screened, freq, prof, writes)
             sets[f"advisor_verified:{name}"] = keep
             if keep:
                 measure(keep, loo=True)
+
+        # 5b: guarded advisor = no index that measurably slows a query it is used by
+        def ensure_writes(cs: Sequence[Candidate]) -> None:
+            for c in cs:
+                if c not in writes:
+                    logger.info("  write overhead: %s", c.label)
+                    writes[c] = measure_write(box, c)
+
+        guard_log: dict[str, Any] = {}
+        for name, prof in profiles.items():
+            chosen = sets[f"advisor_screened:{name}"]
+            banned: dict[Candidate, dict[str, float]] = {}
+            rounds = []
+            for rnd in range(cfg.guard_rounds + 1):
+                if not chosen:
+                    break
+                m = measure(chosen, loo=True)
+                bad = offenders(m, chosen, cfg.guard_min_loss_ms)
+                labels = [c.label for c in chosen]
+                rounds.append({"set": labels, "banned": {c.label: q for c, q in bad.items()}})
+                if not bad:
+                    break
+                banned.update(bad)
+                if rnd == cfg.guard_rounds:  # out of rounds: just drop the offenders
+                    chosen = [c for c in chosen if c not in bad]
+                    break
+                allowed = [c for c in cands if c not in banned]
+                aconn_info = settings.advisor_conninfo()
+                with psycopg.connect(**aconn_info) as aconn, screener(aconn) as scr:
+                    chosen = greedy(
+                        scr.evaluate,
+                        Workload(tuple(workload), prof),
+                        allowed,
+                        est_write,
+                        max_indexes=cfg.max_indexes,
+                        min_net_share=cfg.min_net_share,
+                    ).chosen
+                logger.info(
+                    "  guard[%s] round %d: banned %s -> %s",
+                    name, rnd + 1, [c.label for c in bad], [c.label for c in chosen],
+                )  # fmt: skip
+            ensure_writes(chosen)
+            if chosen:
+                chosen = net_positive(measure(chosen, loo=True), chosen, freq, prof, writes)
+            if chosen:
+                measure(chosen, loo=True)
+            sets[f"advisor_guarded:{name}"] = chosen
+            guard_log[name] = {
+                "rounds": rounds,
+                "banned": {c.label: q for c, q in banned.items()},
+                "final": [c.label for c in chosen],
+            }
+        result["guard"] = {"min_loss_ms": cfg.guard_min_loss_ms, "profiles": guard_log}
 
         # 6: results
         methods = {}

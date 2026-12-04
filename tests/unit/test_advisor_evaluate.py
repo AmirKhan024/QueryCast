@@ -104,3 +104,32 @@ def test_precision_and_break_even():
     be = E.break_even(m, FREQ, WRITES)
     assert be[T.label] == pytest.approx(1000 / 0.001)  # 1000 ms/h gain / 0.001 ms per row
     assert be[H.label] is None  # no gain: never worth it
+
+
+def test_guard_bans_an_index_that_slows_a_query_even_when_its_net_is_positive():
+    m = _measurement()
+    slow = _ab([9.0] * 3, [6.0] * 3, [T.name])  # T also makes q4 3 ms slower
+    m.loo[T] = {"q1": m.reads["q1"], "q4": slow}
+    freq = {**FREQ, "q4": 1.0}
+    # measured net: T saves 1000 ms/h on q1 and loses 3 on q4: the net rule keeps it ...
+    assert E.net_positive(m, [T, H], freq, {}, WRITES) == [T]
+    # ... the guard does not: q4 is a significant regression of at least 1 ms per run
+    assert E.offenders(m, [T, H], 1.0) == {T: {"q4": 3.0}, H: {"q3": 1.0}}
+    assert E.offenders(m, [T, H], 2.0) == {T: {"q4": 3.0}}
+    assert E.offenders(m, [T, H], 5.0) == {}
+
+
+def test_guard_ignores_noise_sized_slowdowns():
+    m = _measurement()
+    # 1.2x slower but only 0.02 ms per run: below the timer-noise floor, not a regression
+    m.loo[H] = {"q3": _ab([0.12] * 3, [0.10] * 3, [H.name])}
+    assert E.offenders(m, [T, H], 0.0) == {}
+
+
+def test_fresh_generated_templates_are_unseen():
+    default = E.EvalConfig(source="generated", generated=20)
+    assert [t.id for t in E.fresh_templates(default)][:2] == ["gen_000", "gen_001"]
+    fresh = E.fresh_templates(E.EvalConfig(source="generated", generated=40, gen_seed=777))
+    train = {t.sql for t in E.generate_templates(200)}
+    assert fresh and all(t.id.startswith("s777_gen_") for t in fresh)
+    assert not {t.sql for t in fresh} & train

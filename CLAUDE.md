@@ -82,7 +82,7 @@ Keep this list current as new commands appear.
 | Web UI / predict API | http://127.0.0.1:8000/ · `POST /api/predict {"sql": "...", "scale": "l"}` (needs a champion model) |
 | Show / set a schema's index config | `uv run querycast-data indexes --scales s,m [--config fk]` |
 | Database server fingerprint (hardware + settings) | `uv run querycast-data fingerprint --full` |
-| CLI inside the container (server without Python) | `docker compose --profile tools run --rm tools querycast-data ...` (or `querycast-model ...`) |
+| CLI inside the container (server without Python) | `docker compose --profile tools run --rm tools querycast-data ...` (or `querycast-model ...`); **on the prod server add both `-f` files** or Compose recreates the db without its caps |
 | Train with a reference-server label | `uv run querycast-model train latest --reference-label "AWS m7i-flex.large"` |
 | Production stack (HTTPS via Caddy) | `QC_DOMAIN=<name> docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --wait` (local test: `QC_DOMAIN=localhost`, then `curl -k --resolve localhost:443:127.0.0.1 https://localhost/ready`; take down with the same two `-f` flags) |
 | Create/refresh the API DB role on an existing volume | `docker compose exec -T db bash -s < docker/postgres/initdb/30-api-role.sh` |

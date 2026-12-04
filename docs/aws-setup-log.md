@@ -445,3 +445,47 @@ Checks after the start:
 | `http://` | 308 redirect to `https://` |
 
 Running costs ~$0.04/h again (~$28/month). Stop it with Step 15's command when not demoing.
+
+---
+
+## Step 17 – Deploy the index advisor (Claude, 2026-12-04, no new cost)
+
+The user approved the push and the deploy ("push it … you are the brain"). Same instance, same
+price. Everything ran over SSM Run Command (scripts wrapped in `bash <<'EOF'`, because SSM runs
+them with `sh`, which has no `set -o pipefail`).
+```
+08:52:54Z  git pull --ff-only                                   → 3373510
+           QC_ADVISOR_PASSWORD generated on the server (openssl rand -hex 24), appended to .env
+           .env: mode 600, owner root; keys POSTGRES_PASSWORD QC_READER_PASSWORD QC_API_PASSWORD
+                 QC_DOMAIN QC_ADVISOR_PASSWORD (values never printed)
+           docker compose -f docker-compose.yml -f docker-compose.prod.yml build   (~60 s)
+08:53:58Z  … up -d --wait                                       → db, api, caddy healthy
+           docker compose exec -T db bash -s < docker/postgres/initdb/40-advisor-role.sh
+           querycast-data indexes --scales xs,s,m,l --config fk  → bench_m: tuned → fk (others were fk)
+```
+Checks:
+| Check | Result |
+|---|---|
+| role `querycast_advisor` | exists, connection limit 5 |
+| may call `hypopg_create_index` | advisor **yes**; API role **no**; reader **no** (revoked from PUBLIC) |
+| `GET /api/info` | `"advisor": true`, `"llm_explanations": false` (no `COFFEE` on the server yet) |
+| `POST /api/advise`, 3 queries at scale s | 200 in 1.5 s from India (server-side screening 0.14 s, 21 EXPLAINs): `call_records(started_at)` and `data_sessions(started_at)`; primary-key lookup needs nothing |
+| `hypopg_create_index(...)` sent as a query | 422 `function_not_allowed` |
+| Memory | db 1 GiB cap, api 122 MiB of 512 MiB, 1.2 GB available on the host |
+
+**Mistake and fix.** `docker compose --profile tools run` with only the base file made Compose
+recreate the `db` container *without* the production overlay (no 1 GB memory cap) and the site
+answered `/ready` → `unreachable` for ~1 minute. Rerunning `up -d --wait` with both `-f` files
+restored it; the API reconnected by itself (no restart needed). **On the server, always pass both
+files, also to `run`:**
+`docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile tools run --rm -T tools …`
+(and add `</dev/null` inside SSM scripts: `run` reads stdin and swallows the rest of the script).
+
+**To turn on LLM explanations (the user does this, so the key never passes through chat or SSM
+history):** EC2 → Instances → `querycast` → **Connect** → **Session Manager** → Connect, then
+```
+sudo sh -c 'printf "Groq key: "; read -r K; echo "COFFEE=$K" >> /opt/querycast/.env'
+cd /opt/querycast && sudo docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --wait
+```
+`/api/info` then shows `"llm_explanations": true`. The advise endpoint is limited to 6 requests
+per minute per IP and explanations are cached, which bounds Groq usage.
