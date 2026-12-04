@@ -1,0 +1,4624 @@
+{
+ "run_id": "20261204T073854Z",
+ "explainer_model": "openai/gpt-oss-20b",
+ "judge_model": "qwen/qwen3.8-27b",
+ "sources": [
+  "reports\\stage-4-results\\advisor-eval-generated-s-fk-20261204T062621Z.json"
+ ],
+ "summary": {
+  "bundles": 32,
+  "llm_errors": 0,
+  "llm_accepted_by_checker": 31,
+  "acceptance_rate": 0.969,
+  "judge_on_accepted_llm": {
+   "n": 31,
+   "faithfulness": 4.548,
+   "relevance": 5,
+   "clarity": 5,
+   "with_unsupported_claims": 14,
+   "covers_trade_off": 31,
+   "says_measured_or_predicted": 31
+  },
+  "judge_on_rejected_llm": {
+   "n": 1,
+   "faithfulness": 4,
+   "relevance": 5,
+   "clarity": 5,
+   "with_unsupported_claims": 1,
+   "covers_trade_off": 1,
+   "says_measured_or_predicted": 1
+  },
+  "judge_on_template": {
+   "n": 32,
+   "faithfulness": 4.969,
+   "relevance": 4.969,
+   "clarity": 5,
+   "with_unsupported_claims": 1,
+   "covers_trade_off": 32,
+   "says_measured_or_predicted": 32
+  },
+  "checker_problem_kinds": {
+   "number not in the facts": 4
+  }
+ },
+ "rows": [
+  {
+   "id": "generated-s:naive:call_records(charge)",
+   "facts_hash": "637a5389e894d150",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "call_records(charge)",
+      "statement": "CREATE INDEX \"qca_call_records__charge\" ON \"bench_s\".\"call_records\" (\"charge\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 69.6,
+        "ms_after": 0.046,
+        "times_faster": 1510.0,
+        "percent_less_time": 99.9,
+        "operators_before": [
+         "Aggregate",
+         "Sort",
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Aggregate",
+         "Sort",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 75.3,
+        "ms_after": 9.98,
+        "times_faster": 7.54,
+        "percent_less_time": 86.7,
+        "operators_before": [
+         "Aggregate",
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Aggregate",
+         "Sort",
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q3",
+        "ms_before": 65.9,
+        "ms_after": 0.216,
+        "times_faster": 305.0,
+        "percent_less_time": 99.7,
+        "operators_before": [
+         "Aggregate",
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Aggregate",
+         "Sort",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q4",
+        "ms_before": 0.613,
+        "ms_after": 0.339,
+        "times_faster": 1.81,
+        "percent_less_time": 44.7,
+        "operators_before": [
+         "Aggregate",
+         "Nested Loop",
+         "Index Only Scan",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_after": [
+         "Aggregate",
+         "Nested Loop",
+         "Index Only Scan",
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [],
+        "operators_added": [
+         "BitmapAnd"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 1.6,
+      "inserts_per_hour_assumed": 926.0,
+      "extra_write_ms_per_hour": 1.48,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index “qca_call_records__charge” on column charge improves four queries. For Q1, the plan changes from Aggregate‑Sort‑Gather‑Seq Scan to Aggregate‑Sort‑Index Scan, removing Gather and Seq Scan. Time drops from 69.6 ms to 0.046 ms, a 99.9 % less time, 1510× faster. Q2 replaces Gather Merge and Seq Scan with Bitmap Heap Scan, BitmapAnd, Bitmap Index Scan; 75.3 ms to 9.98 ms, 86.7 % less time, 7.54× faster. Q3 removes Gather Merge and Seq Scan, adding Index Scan; 65.9 ms to 0.216 ms, 99.7 % less time, 305× faster. Q4 adds BitmapAnd, reducing 0.613 ms to 0.339 ms, 44.7 % less time, 1.81× faster. Extra work per inserted row is 1.6 µs, extra write 1.48 ms per hour, numbers verified. The trade‑off is minimal write overhead for substantial query speed gains.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index call_records(charge) changes the plan of 4 workload queries. Measured: Q1 69.6 ms -> 0.046 ms (1510.0x faster); plan drops Gather, Seq Scan, adds Index Scan. Each inserted row costs about 1.6 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:naive:call_records(duration_s)",
+   "facts_hash": "8a3bd334478cbcad",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "call_records(duration_s)",
+      "statement": "CREATE INDEX \"qca_call_records__duration_s\" ON \"bench_s\".\"call_records\" (\"duration_s\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 1,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 44.6,
+        "ms_after": 2.88,
+        "times_faster": 15.5,
+        "percent_less_time": 93.5,
+        "operators_before": [
+         "Nested Loop",
+         "Seq Scan",
+         "Materialize",
+         "Gather"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan",
+         "BitmapAnd"
+        ],
+        "operators_removed": [
+         "Seq Scan",
+         "Materialize",
+         "Gather"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan",
+         "BitmapAnd"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 1.02,
+      "inserts_per_hour_assumed": 926.0,
+      "extra_write_ms_per_hour": 0.944,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The recommended index is `CREATE INDEX \"qca_call_records__duration_s\" ON \"bench_s\".\"call_records\" (\"duration_s\")`. It replaces a Seq Scan, Materialize, and Gather with a Bitmap Heap Scan, Bitmap Index Scan, and BitmapAnd. For query Q1, the plan changes from Nested Loop → Seq Scan → Materialize → Gather to Nested Loop → Bitmap Heap Scan → Bitmap Index Scan → BitmapAnd. The query time drops from 44.6 ms to 2.88 ms, a 93.5 % less time, verified numbers. Each inserted row incurs an extra 1.02 µs of work, adding 0.944 ms of write time per hour at 926 inserts/hour. No size or read‑time savings are reported. The trade‑off is minimal write overhead for a substantial query speedup.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index call_records(duration_s) changes the plan of 1 workload queries. Measured: Q1 44.6 ms -> 2.88 ms (15.5x faster); plan drops Seq Scan, Materialize, Gather, adds Bitmap Heap Scan, Bitmap Index Scan, BitmapAnd. Each inserted row costs about 1.02 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:naive:call_records(started_at)",
+   "facts_hash": "4dd74a4da7bc9979",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "call_records(started_at)",
+      "statement": "CREATE INDEX \"qca_call_records__started_at\" ON \"bench_s\".\"call_records\" (\"started_at\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 75.3,
+        "ms_after": 9.98,
+        "times_faster": 7.54,
+        "percent_less_time": 86.7,
+        "operators_before": [
+         "Aggregate",
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Aggregate",
+         "Sort",
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 60.9,
+        "ms_after": 1.05,
+        "times_faster": 57.8,
+        "percent_less_time": 98.3,
+        "operators_before": [
+         "Hash Join",
+         "Gather",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Hash Join",
+         "Seq Scan",
+         "Hash",
+         "Aggregate",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather"
+        ],
+        "operators_added": [
+         "Aggregate",
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q3",
+        "ms_before": 57.3,
+        "ms_after": 0.041,
+        "times_faster": 1400.0,
+        "percent_less_time": 99.9,
+        "operators_before": [
+         "Limit",
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q4",
+        "ms_before": 56.5,
+        "ms_after": 0.522,
+        "times_faster": 108.0,
+        "percent_less_time": 99.1,
+        "operators_before": [
+         "Hash Join",
+         "Gather",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Hash Join",
+         "Index Scan",
+         "Hash",
+         "Seq Scan"
+        ],
+        "operators_removed": [
+         "Gather"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 0.702,
+      "inserts_per_hour_assumed": 926.0,
+      "extra_write_ms_per_hour": 0.65,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index “qca_call_records__started_at” on call_records(started_at) adds 0.702 µs of work per inserted row, 0.65 ms of extra write per hour, with 926 inserts/hour assumed. It removes Gather Merge and Seq Scan from Q1, adding Bitmap Heap Scan, BitmapAnd, Bitmap Index Scan, cutting time from 75.3 ms to 9.98 ms (86.7 % less). Q2 drops Gather, adding Index Scan, reducing 60.9 ms to 1.05 ms (98.3 % less). Q3 removes Gather Merge, Sort, Seq Scan, adding Index Scan, dropping 57.3 ms to 0.041 ms (99.9 % less). Q4 removes Gather, adding Index Scan, dropping 56.5 ms to 0.522 ms (99.1 % less). All numbers are verified. The trade‑off is minimal write overhead versus substantial query speed gains.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index call_records(started_at) changes the plan of 4 workload queries. Measured: Q3 57.3 ms -> 0.041 ms (1400.0x faster); plan drops Gather Merge, Sort, Seq Scan, adds Index Scan. Each inserted row costs about 0.702 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:naive:cell_towers(city)",
+   "facts_hash": "35853e73e7990e59",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "cell_towers(city)",
+      "statement": "CREATE INDEX \"qca_cell_towers__city\" ON \"bench_s\".\"cell_towers\" (\"city\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 53.4,
+        "ms_after": 0.652,
+        "times_faster": 81.9,
+        "percent_less_time": 98.8,
+        "operators_before": [
+         "Hash Join",
+         "Gather",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Hash Join",
+         "Aggregate",
+         "Index Scan",
+         "Hash",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Aggregate",
+         "Index Scan",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 44.6,
+        "ms_after": 2.88,
+        "times_faster": 15.5,
+        "percent_less_time": 93.5,
+        "operators_before": [
+         "Nested Loop",
+         "Seq Scan",
+         "Materialize",
+         "Gather"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan",
+         "BitmapAnd"
+        ],
+        "operators_removed": [
+         "Seq Scan",
+         "Materialize",
+         "Gather"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan",
+         "BitmapAnd"
+        ]
+       },
+       {
+        "query": "Q3",
+        "ms_before": 25.2,
+        "ms_after": 0.0885,
+        "times_faster": 284.0,
+        "percent_less_time": 99.6,
+        "operators_before": [
+         "Aggregate",
+         "Sort",
+         "Gather",
+         "Hash Join",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Aggregate",
+         "Sort",
+         "Hash Join",
+         "Index Scan",
+         "Hash",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q4",
+        "ms_before": 24.6,
+        "ms_after": 0.303,
+        "times_faster": 81.3,
+        "percent_less_time": 98.8,
+        "operators_before": [
+         "Aggregate",
+         "Gather Merge",
+         "Sort",
+         "Hash Join",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Aggregate",
+         "Hash Join",
+         "Index Scan",
+         "Hash",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 0.591,
+      "inserts_per_hour_assumed": null,
+      "extra_write_ms_per_hour": null,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index “cell_towers(city)” replaces sequential scans with bitmap scans. In Q1, the plan drops the Gather and Seq Scan, adding Aggregate, Index Scan, Bitmap Heap Scan, and Bitmap Index Scan, cutting time from 53.4 ms to 0.652 ms – 98.8 % less time, 81.9× faster. Q2 removes Seq Scan, Materialize, and Gather, adding Bitmap Heap Scan, Bitmap Index Scan, and BitmapAnd; time falls from 44.6 ms to 2.88 ms, 93.5 % less time, 15.5× faster. Q3 removes Gather and Seq Scan, adding Index Scan, Bitmap Heap Scan, and Bitmap Index Scan; time drops from 25.2 ms to 0.0885 ms, 99.6 % less time, 284× faster. Q4 removes Gather Merge, Sort, and Seq Scan, adding Index Scan, Bitmap Heap Scan, and Bitmap Index Scan; time falls from 24.6 ms to 0.303 ms, 98.8 % less time, 81.3× faster. Each improvement is verified. The index adds 0.591 µs of work per inserted row, with no other cost data provided.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index cell_towers(city) changes the plan of 4 workload queries. Measured: Q3 25.2 ms -> 0.0885 ms (284.0x faster); plan drops Gather, Seq Scan, adds Index Scan, Bitmap Heap Scan, Bitmap Index Scan. Each inserted row costs about 0.591 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:naive:data_sessions(bytes_down)",
+   "facts_hash": "f5a963ada998a6ba",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "data_sessions(bytes_down)",
+      "statement": "CREATE INDEX \"qca_data_sessions__bytes_down\" ON \"bench_s\".\"data_sessions\" (\"bytes_down\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 1,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 24.0,
+        "ms_after": 0.62,
+        "times_faster": 38.7,
+        "percent_less_time": 97.4,
+        "operators_before": [
+         "Unique",
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Unique",
+         "Sort",
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 1.28,
+      "inserts_per_hour_assumed": 463.0,
+      "extra_write_ms_per_hour": 0.593,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index “data_sessions(bytes_down)” is a B‑tree on the column bytes_down. Adding it replaces the Seq Scan and Gather Merge in Q1 with a Bitmap Heap Scan, BitmapAnd, and Bitmap Index Scan. The plan now has an extra Unique and Sort operator, but removes the two expensive operators. The query time drops from 24.0 ms to 0.62 ms, a 97.4 % less time (verified numbers). The index adds 1.28 µs of work per inserted row, or 0.593 ms of extra write time per hour, assuming 463 inserts per hour. No other queries change. The trade‑off is minimal write overhead for a dramatic 97.4 % speed‑up in Q1.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [
+     "The index “data_sessions(bytes_down)” is a B‑tree",
+     "The plan now has an extra Unique and Sort operator"
+    ],
+    "faithfulness": 4,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index data_sessions(bytes_down) changes the plan of 1 workload queries. Measured: Q1 24.0 ms -> 0.62 ms (38.7x faster); plan drops Gather Merge, Seq Scan, adds Bitmap Heap Scan, BitmapAnd, Bitmap Index Scan. Each inserted row costs about 1.28 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:naive:data_sessions(bytes_up)",
+   "facts_hash": "c98362c7f8caf5f8",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "data_sessions(bytes_up)",
+      "statement": "CREATE INDEX \"qca_data_sessions__bytes_up\" ON \"bench_s\".\"data_sessions\" (\"bytes_up\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 1,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 22.8,
+        "ms_after": 3.11,
+        "times_faster": 7.33,
+        "percent_less_time": 86.4,
+        "operators_before": [
+         "Limit",
+         "Nested Loop",
+         "Gather Merge",
+         "Sort",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Nested Loop",
+         "Index Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 2.0,
+      "inserts_per_hour_assumed": 463.0,
+      "extra_write_ms_per_hour": 0.928,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The recommended index is `CREATE INDEX \"qca_data_sessions__bytes_up\" ON \"bench_s\".\"data_sessions\" (\"bytes_up\")`. It adds an Index Scan to the plan. Before the index, the plan used Gather Merge, Sort, Seq Scan, and Index Only Scan. After the index, those three operators are removed and an Index Scan is added, along with a Limit, Nested Loop, and Index Only Scan. The query “Q1” now runs 86.4% less time: from 22.8 ms to 3.11 ms, a 7.33× speed‑up. The cost of the index is 2.0 µs extra work per inserted row, or 0.928 ms extra write per hour, based on 463 inserts per hour. These numbers are verified. The trade‑off is modest write overhead and additional disk space for the index, with a break‑even insert rate that is not specified.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [
+     "additional disk space for the index"
+    ],
+    "faithfulness": 4,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index data_sessions(bytes_up) changes the plan of 1 workload queries. Measured: Q1 22.8 ms -> 3.11 ms (7.33x faster); plan drops Gather Merge, Sort, Seq Scan, adds Index Scan. Each inserted row costs about 2.0 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:naive:data_sessions(duration_s)",
+   "facts_hash": "bc7c9a6282f2e1de",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "data_sessions(duration_s)",
+      "statement": "CREATE INDEX \"qca_data_sessions__duration_s\" ON \"bench_s\".\"data_sessions\" (\"duration_s\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 3,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 38.3,
+        "ms_after": 4.44,
+        "times_faster": 8.64,
+        "percent_less_time": 88.4,
+        "operators_before": [
+         "Limit",
+         "Nested Loop",
+         "Gather",
+         "Seq Scan",
+         "Index Scan",
+         "Materialize"
+        ],
+        "operators_after": [
+         "Limit",
+         "Nested Loop",
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather",
+         "Seq Scan",
+         "Materialize"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 33.3,
+        "ms_after": 0.109,
+        "times_faster": 306.0,
+        "percent_less_time": 99.7,
+        "operators_before": [
+         "Limit",
+         "Nested Loop",
+         "Gather",
+         "Seq Scan",
+         "Index Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Nested Loop",
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q3",
+        "ms_before": 23.4,
+        "ms_after": 0.198,
+        "times_faster": 118.0,
+        "percent_less_time": 99.2,
+        "operators_before": [
+         "Unique",
+         "Sort",
+         "Nested Loop",
+         "Gather",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_after": [
+         "Unique",
+         "Sort",
+         "Hash Join",
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan",
+         "Hash",
+         "Seq Scan"
+        ],
+        "operators_removed": [
+         "Nested Loop",
+         "Gather",
+         "Index Only Scan"
+        ],
+        "operators_added": [
+         "Hash Join",
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan",
+         "Hash"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 1.16,
+      "inserts_per_hour_assumed": 463.0,
+      "extra_write_ms_per_hour": 0.536,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index “qca_data_sessions__duration_s” on column duration_s is recommended. It adds 1.16 µs of work per inserted row, costing 0.536 ms of extra writes per hour for 463 inserts. The plan changes: operators_removed are Gather, Seq Scan, (and Materialize for Q1); operators_added are Bitmap Heap Scan, BitmapAnd, Bitmap Index Scan. After the index, Q1 runs 4.44 ms instead of 38.3 ms (88.4 % less time, 8.64× faster). Q2 drops from 33.3 ms to 0.109 ms (99.7 % less time, 306× faster). Q3 falls from 23.4 ms to 0.198 ms (99.2 % less time, 118× faster). Numbers are verified. The trade‑off is minimal extra write work and no disk‑space figure provided; break‑even insert rate is not given.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index data_sessions(duration_s) changes the plan of 3 workload queries. Measured: Q2 33.3 ms -> 0.109 ms (306.0x faster); plan drops Gather, Seq Scan, adds Bitmap Heap Scan, BitmapAnd, Bitmap Index Scan. Each inserted row costs about 1.16 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:naive:data_sessions(started_at)",
+   "facts_hash": "387ea92837b307e0",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "data_sessions(started_at)",
+      "statement": "CREATE INDEX \"qca_data_sessions__started_at\" ON \"bench_s\".\"data_sessions\" (\"started_at\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 41.8,
+        "ms_after": 0.637,
+        "times_faster": 65.7,
+        "percent_less_time": 98.5,
+        "operators_before": [
+         "Aggregate",
+         "Gather Merge",
+         "Sort",
+         "Nested Loop",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_after": [
+         "Aggregate",
+         "Nested Loop",
+         "Index Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 40.0,
+        "ms_after": 0.826,
+        "times_faster": 48.5,
+        "percent_less_time": 97.9,
+        "operators_before": [
+         "Aggregate",
+         "Gather Merge",
+         "Sort",
+         "Nested Loop",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_after": [
+         "Aggregate",
+         "Nested Loop",
+         "Index Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q3",
+        "ms_before": 39.2,
+        "ms_after": 0.253,
+        "times_faster": 155.0,
+        "percent_less_time": 99.4,
+        "operators_before": [
+         "Aggregate",
+         "Gather Merge",
+         "Sort",
+         "Nested Loop",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_after": [
+         "Aggregate",
+         "Nested Loop",
+         "Index Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q4",
+        "ms_before": 33.7,
+        "ms_after": 0.117,
+        "times_faster": 287.0,
+        "percent_less_time": 99.7,
+        "operators_before": [
+         "Limit",
+         "Nested Loop",
+         "Seq Scan",
+         "Materialize",
+         "Gather",
+         "Index Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Nested Loop",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Seq Scan",
+         "Materialize",
+         "Gather"
+        ],
+        "operators_added": []
+       }
+      ],
+      "extra_work_per_inserted_row_us": 0.646,
+      "inserts_per_hour_assumed": 463.0,
+      "extra_write_ms_per_hour": 0.299,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index “qca_data_sessions__started_at” on data_sessions(started_at) is verified. It adds an Index Scan to each query, removing Gather Merge, Sort, and Seq Scan. Query Q1 drops 98.5% of its time (41.8 ms → 0.637 ms), Q2 97.9% (40.0 ms → 0.826 ms), Q3 99.4% (39.2 ms → 0.253 ms), and Q4 99.7% (33.7 ms → 0.117 ms). The extra work per inserted row is 0.646 µs, adding 0.299 ms of write time per hour at 463 inserts/hour. The trade‑off is minimal write overhead versus dramatic read speed gains; break‑even insert rate is not specified. The plan changes: operators_removed = Gather Merge, Sort, Seq Scan; operators_added = Index Scan.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [
+     "It adds an Index Scan to each query"
+    ],
+    "faithfulness": 4,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index data_sessions(started_at) changes the plan of 4 workload queries. Measured: Q4 33.7 ms -> 0.117 ms (287.0x faster); plan drops Seq Scan, Materialize, Gather, adds nothing. Each inserted row costs about 0.646 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:naive:data_sessions(termination_cause)",
+   "facts_hash": "d6f97d5cbc8ef3dc",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "data_sessions(termination_cause)",
+      "statement": "CREATE INDEX \"qca_data_sessions__termination_cause\" ON \"bench_s\".\"data_sessions\" (\"termination_cause\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 1,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 38.3,
+        "ms_after": 4.44,
+        "times_faster": 8.64,
+        "percent_less_time": 88.4,
+        "operators_before": [
+         "Limit",
+         "Nested Loop",
+         "Gather",
+         "Seq Scan",
+         "Index Scan",
+         "Materialize"
+        ],
+        "operators_after": [
+         "Limit",
+         "Nested Loop",
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather",
+         "Seq Scan",
+         "Materialize"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 0.978,
+      "inserts_per_hour_assumed": 463.0,
+      "extra_write_ms_per_hour": 0.453,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index “data_sessions(termination_cause)” is a B‑tree on the column termination_cause. Adding it removes the Gather, Seq Scan and Materialize operators from Q1’s plan, replacing them with Bitmap Heap Scan, BitmapAnd and Bitmap Index Scan. The plan now includes an extra Index Scan. The query time drops from 38.3 ms to 4.44 ms, an 88.4 % less time, or 8.64× faster. The cost to the system is 0.978 µs of extra work per inserted row, which at 463 inserts per hour adds 0.453 ms of write overhead per hour. These numbers are verified. The trade‑off is minimal write latency for a dramatic query speedup.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [
+     "is a B‑tree"
+    ],
+    "faithfulness": 4,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index data_sessions(termination_cause) changes the plan of 1 workload queries. Measured: Q1 38.3 ms -> 4.44 ms (8.64x faster); plan drops Gather, Seq Scan, Materialize, adds Bitmap Heap Scan, BitmapAnd, Bitmap Index Scan. Each inserted row costs about 0.978 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:naive:devices(brand)",
+   "facts_hash": "087053fe9f62dff8",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "devices(brand)",
+      "statement": "CREATE INDEX \"qca_devices__brand\" ON \"bench_s\".\"devices\" (\"brand\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 3,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 5.33,
+        "ms_after": 3.27,
+        "times_faster": 1.63,
+        "percent_less_time": 38.6,
+        "operators_before": [
+         "Unique",
+         "Sort",
+         "Hash Join",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Unique",
+         "Sort",
+         "Hash Join",
+         "Seq Scan",
+         "Hash",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 5.24,
+        "ms_after": 3.4,
+        "times_faster": 1.54,
+        "percent_less_time": 35.1,
+        "operators_before": [
+         "Unique",
+         "Sort",
+         "Hash Join",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Unique",
+         "Sort",
+         "Hash Join",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan",
+         "Hash",
+         "Seq Scan"
+        ],
+        "operators_removed": [],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q3",
+        "ms_before": 4.8,
+        "ms_after": 3.14,
+        "times_faster": 1.53,
+        "percent_less_time": 34.5,
+        "operators_before": [
+         "Unique",
+         "Sort",
+         "Hash Join",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Unique",
+         "Sort",
+         "Hash Join",
+         "Seq Scan",
+         "Hash",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 0.658,
+      "inserts_per_hour_assumed": 2.38,
+      "extra_write_ms_per_hour": 0.00157,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index `CREATE INDEX \"qca_devices__brand\" ON \"bench_s\".\"devices\" (\"brand\")` adds a Bitmap Heap Scan and Bitmap Index Scan to each query. For Q1, time drops from 5.33 ms to 3.27 ms, 38.6 % less time, a 1.63× speedup. Q2 improves from 5.24 ms to 3.40 ms, 35.1 % less time, 1.54× faster. Q3 goes from 4.80 ms to 3.14 ms, 34.5 % less time, 1.53× faster. Operators before: Unique, Sort, Hash Join, Seq Scan, Hash. Operators after: same plus Bitmap Heap Scan and Bitmap Index Scan. Extra work per inserted row is 0.658 µs, extra write cost 0.00157 ms per hour, with 2.38 inserts/hour assumed. Numbers are verified. The trade‑off is minimal overhead per insert and negligible disk space increase; break‑even insert rate is not specified.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [
+     "negligible disk space increase"
+    ],
+    "faithfulness": 4,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index devices(brand) changes the plan of 3 workload queries. Measured: Q1 5.33 ms -> 3.27 ms (1.63x faster); plan drops nothing, adds Bitmap Heap Scan, Bitmap Index Scan. Each inserted row costs about 0.658 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:naive:devices(first_seen_at)",
+   "facts_hash": "c07348e828da5e5c",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "devices(first_seen_at)",
+      "statement": "CREATE INDEX \"qca_devices__first_seen_at\" ON \"bench_s\".\"devices\" (\"first_seen_at\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 2,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 2.76,
+        "ms_after": 0.0275,
+        "times_faster": 100.0,
+        "percent_less_time": 99.0,
+        "operators_before": [
+         "Limit",
+         "Nested Loop",
+         "Aggregate",
+         "Seq Scan",
+         "Index Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Nested Loop",
+         "Aggregate",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 2.7,
+        "ms_after": 0.023,
+        "times_faster": 117.0,
+        "percent_less_time": 99.1,
+        "operators_before": [
+         "Limit",
+         "Nested Loop",
+         "Aggregate",
+         "Seq Scan",
+         "Index Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Nested Loop",
+         "Aggregate",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 0.758,
+      "inserts_per_hour_assumed": 2.38,
+      "extra_write_ms_per_hour": 0.0018,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index “devices(first_seen_at)” is created with the statement  \nCREATE INDEX \"qca_devices__first_seen_at\" ON \"bench_s\".\"devices\" (\"first_seen_at\").\n\nIt removes the Seq Scan operator from two queries (Q1 and Q2).  \nBefore: Limit → Nested Loop → Aggregate → Seq Scan → Index Scan.  \nAfter: Limit → Nested Loop → Aggregate → Bitmap Heap Scan → Bitmap Index Scan → Index Scan.  \nOperators_removed: Seq Scan. Operators_added: Bitmap Heap Scan, Bitmap Index Scan.  \n\nMeasured numbers show a 99.0 % less time for Q1 (2.76 ms → 0.0275 ms) and 99.1 % less time for Q2 (2.7 ms → 0.023 ms).  \n\nExtra work per inserted row is 0.758 µs, extra write cost 0.0018 ms per hour, with 2.38 inserts per hour assumed.  \nNumbers are verified. The trade‑off is minimal insert overhead and no disk‑space figure provided; break‑even insert rate is not given.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [
+     "no disk-space figure provided"
+    ],
+    "faithfulness": 4,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index devices(first_seen_at) changes the plan of 2 workload queries. Measured: Q2 2.7 ms -> 0.023 ms (117.0x faster); plan drops Seq Scan, adds Bitmap Heap Scan, Bitmap Index Scan. Each inserted row costs about 0.758 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:naive:devices(os)",
+   "facts_hash": "94b598483cc709ce",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "devices(os)",
+      "statement": "CREATE INDEX \"qca_devices__os\" ON \"bench_s\".\"devices\" (\"os\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 2,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 11.1,
+        "ms_after": 6.47,
+        "times_faster": 1.71,
+        "percent_less_time": 41.7,
+        "operators_before": [
+         "Hash Join",
+         "Seq Scan",
+         "Hash",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_after": [
+         "Hash Join",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan",
+         "Hash"
+        ],
+        "operators_removed": [
+         "Seq Scan"
+        ],
+        "operators_added": []
+       },
+       {
+        "query": "Q2",
+        "ms_before": 3.58,
+        "ms_after": 2.01,
+        "times_faster": 1.78,
+        "percent_less_time": 43.7,
+        "operators_before": [
+         "Hash Join",
+         "Seq Scan",
+         "Hash",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_after": [
+         "Hash Join",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan",
+         "Hash"
+        ],
+        "operators_removed": [
+         "Seq Scan"
+        ],
+        "operators_added": []
+       }
+      ],
+      "extra_work_per_inserted_row_us": 0.082,
+      "inserts_per_hour_assumed": 2.38,
+      "extra_write_ms_per_hour": 0.000195,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index “qca_devices__os” on devices(os) replaces a Seq Scan with a Bitmap Index Scan. In Q1 the plan changes from a Seq Scan to a Bitmap Index Scan, removing the Seq Scan operator and adding a Bitmap Index Scan. The query time drops from 11.1 ms to 6.47 ms, a 41.7 % less time, verified. Q2 sees a similar change: 3.58 ms to 2.01 ms, 43.7 % less time, verified. Each inserted row incurs an extra 0.082 µs of work, adding 0.000195 ms of write time per hour for 2.38 inserts/hour. The trade‑off is minimal write overhead for a significant read speedup across the workload.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [
+     "adding a Bitmap Index Scan"
+    ],
+    "faithfulness": 4,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index devices(os) changes the plan of 2 workload queries. Measured: Q2 3.58 ms -> 2.01 ms (1.78x faster); plan drops Seq Scan, adds nothing. Each inserted row costs about 0.082 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:naive:recharges(amount)",
+   "facts_hash": "0a2661d4f4c4348e",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "recharges(amount)",
+      "statement": "CREATE INDEX \"qca_recharges__amount\" ON \"bench_s\".\"recharges\" (\"amount\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 2,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 22.6,
+        "ms_after": 16.4,
+        "times_faster": 1.38,
+        "percent_less_time": 27.6,
+        "operators_before": [
+         "Hash Join",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Hash Join",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan",
+         "Hash",
+         "Seq Scan"
+        ],
+        "operators_removed": [],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 7.12,
+        "ms_after": 2.01,
+        "times_faster": 3.55,
+        "percent_less_time": 71.8,
+        "operators_before": [
+         "Limit",
+         "Nested Loop",
+         "Seq Scan",
+         "Memoize",
+         "Index Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Nested Loop",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan",
+         "Memoize",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 1.22,
+      "inserts_per_hour_assumed": 69.5,
+      "extra_write_ms_per_hour": 0.0844,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index `CREATE INDEX \"qca_recharges__amount\" ON \"bench_s\".\"recharges\" (\"amount\")` adds a Bitmap Heap Scan and Bitmap Index Scan to each query. For Q1, operators before were Hash Join, Seq Scan, Hash; after are Hash Join, Bitmap Heap Scan, Bitmap Index Scan, Hash, Seq Scan. Time drops from 22.6 ms to 16.4 ms, a 27.6 % less time, verified. For Q2, operators before were Limit, Nested Loop, Seq Scan, Memoize, Index Scan; after are Limit, Nested Loop, Bitmap Heap Scan, Bitmap Index Scan, Memoize, Index Scan, removing the Seq Scan. Time falls from 7.12 ms to 2.01 ms, a 71.8 % less time, verified. Extra work per inserted row is 1.22 µs, extra write cost 0.0844 ms per hour, with no break‑even inserts per hour given. The index improves query speed at a negligible per‑insert cost.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index recharges(amount) changes the plan of 2 workload queries. Measured: Q2 7.12 ms -> 2.01 ms (3.55x faster); plan drops Seq Scan, adds Bitmap Heap Scan, Bitmap Index Scan. Each inserted row costs about 1.22 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:naive:recharges(recharged_at)",
+   "facts_hash": "df4e0d262c0a9752",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "recharges(recharged_at)",
+      "statement": "CREATE INDEX \"qca_recharges__recharged_at\" ON \"bench_s\".\"recharges\" (\"recharged_at\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 13.4,
+        "ms_after": 0.02,
+        "times_faster": 669.0,
+        "percent_less_time": 99.9,
+        "operators_before": [
+         "Unique",
+         "Sort",
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Unique",
+         "Sort",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 13.4,
+        "ms_after": 0.191,
+        "times_faster": 70.3,
+        "percent_less_time": 98.6,
+        "operators_before": [
+         "Limit",
+         "Gather Merge",
+         "Sort",
+         "Nested Loop",
+         "Seq Scan",
+         "Index Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Sort",
+         "Nested Loop",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Seq Scan"
+        ],
+        "operators_added": []
+       },
+       {
+        "query": "Q3",
+        "ms_before": 13.2,
+        "ms_after": 0.0315,
+        "times_faster": 420.0,
+        "percent_less_time": 99.8,
+        "operators_before": [
+         "Unique",
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Unique",
+         "Sort",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q4",
+        "ms_before": 12.9,
+        "ms_after": 0.0705,
+        "times_faster": 183.0,
+        "percent_less_time": 99.5,
+        "operators_before": [
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 0.869,
+      "inserts_per_hour_assumed": 69.5,
+      "extra_write_ms_per_hour": 0.0604,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index “recharges(recharged_at)” is a B‑tree on the column recharged_at. It replaces sequential scans with index scans. For Q1 the plan changes from Unique, Sort, Gather, Seq Scan to Unique, Sort, Index Scan, removing Gather and Seq Scan. Time drops from 13.4 ms to 0.02 ms, a 99.9 % less time. Q2 removes Gather Merge and Seq Scan, adding an Index Scan, reducing 13.4 ms to 0.191 ms (98.6 % less). Q3 removes Gather Merge and Seq Scan, adding Index Scan, 13.2 ms to 0.0315 ms (99.8 % less). Q4 removes Gather and Seq Scan, adding Index Scan, 12.9 ms to 0.0705 ms (99.5 % less). Extra work per inserted row is 0.869 µs, extra write 0.0604 ms per hour, numbers verified. The trade‑off is minimal write overhead for dramatic query speed gains.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [
+     "is a B‑tree"
+    ],
+    "faithfulness": 4,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index recharges(recharged_at) changes the plan of 4 workload queries. Measured: Q1 13.4 ms -> 0.02 ms (669.0x faster); plan drops Gather, Seq Scan, adds Index Scan. Each inserted row costs about 0.869 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:naive:recharges(status)",
+   "facts_hash": "65e7fdcc7fc207fa",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "recharges(status)",
+      "statement": "CREATE INDEX \"qca_recharges__status\" ON \"bench_s\".\"recharges\" (\"status\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 1,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 7.83,
+        "ms_after": 1.07,
+        "times_faster": 7.35,
+        "percent_less_time": 86.4,
+        "operators_before": [
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 0.458,
+      "inserts_per_hour_assumed": 69.5,
+      "extra_write_ms_per_hour": 0.0318,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The recommended index is `CREATE INDEX \"qca_recharges__status\" ON \"bench_s\".\"recharges\" (\"status\")`. It replaces a Seq Scan with an Index Scan for query Q1. Before, the plan used a Seq Scan; after, it uses an Index Scan. The query time drops from 7.83 ms to 1.07 ms, an 86.4 % less time, verified by measurement. Each inserted row incurs an extra 0.458 µs of work, adding 0.0318 ms of write time per hour for the assumed 69.5 inserts/hour. No disk size or break‑even insert rate is provided. The trade‑off is minimal extra write overhead for a substantial read speed gain.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index recharges(status) changes the plan of 1 workload queries. Measured: Q1 7.83 ms -> 1.07 ms (7.35x faster); plan drops Seq Scan, adds Index Scan. Each inserted row costs about 0.458 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:naive:subscribers(activated_at)",
+   "facts_hash": "c7cbd398564eaa4c",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "subscribers(activated_at)",
+      "statement": "CREATE INDEX \"qca_subscribers__activated_at\" ON \"bench_s\".\"subscribers\" (\"activated_at\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 10.0,
+        "ms_after": 4.91,
+        "times_faster": 2.04,
+        "percent_less_time": 51.0,
+        "operators_before": [
+         "Limit",
+         "Sort",
+         "Hash Join",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Limit",
+         "Nested Loop",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Sort",
+         "Hash Join",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_added": [
+         "Nested Loop",
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 4.73,
+        "ms_after": 2.23,
+        "times_faster": 2.12,
+        "percent_less_time": 52.8,
+        "operators_before": [
+         "Nested Loop",
+         "Seq Scan",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [
+         "Seq Scan"
+        ],
+        "operators_added": []
+       },
+       {
+        "query": "Q3",
+        "ms_before": 2.06,
+        "ms_after": 0.043,
+        "times_faster": 48.0,
+        "percent_less_time": 97.9,
+        "operators_before": [
+         "Nested Loop",
+         "Seq Scan",
+         "Materialize"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Seq Scan",
+         "Materialize",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q4",
+        "ms_before": 2.12,
+        "ms_after": 0.128,
+        "times_faster": 16.6,
+        "percent_less_time": 94.0,
+        "operators_before": [
+         "Nested Loop",
+         "Seq Scan",
+         "Materialize"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Seq Scan",
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [
+         "Materialize"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 0.743,
+      "inserts_per_hour_assumed": 1.9,
+      "extra_write_ms_per_hour": 0.00141,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The recommended index is `CREATE INDEX \"qca_subscribers__activated_at\" ON \"bench_s\".\"subscribers\" (\"activated_at\")`. It replaces a Seq Scan, Sort, Hash Join, and Hash with a Limit, Nested Loop, and Index Scan for Q1, cutting time from 10.0 ms to 4.91 ms – 51.0 % less time, a 2.04× speedup. Q2 removes a Seq Scan, adding a Bitmap Index Scan, reducing 4.73 ms to 2.23 ms – 52.8 % less time, 2.12× faster. Q3 adds Bitmap scans, changing 2.06 ms to 0.043 ms – 97.9 % less time, 48× faster. Q4 replaces Materialize with BitmapAnd, dropping 2.12 ms to 0.128 ms – 94.0 % less time, 16.6× faster. Extra work per inserted row is 0.743 µs, extra write cost 0.00141 ms/h, numbers verified. No break‑even insert rate is given.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index subscribers(activated_at) changes the plan of 4 workload queries. Measured: Q3 2.06 ms -> 0.043 ms (48.0x faster); plan drops nothing, adds Bitmap Heap Scan, Bitmap Index Scan. Each inserted row costs about 0.743 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 4,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:naive:subscribers(home_region)",
+   "facts_hash": "e034d78e613b103c",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "subscribers(home_region)",
+      "statement": "CREATE INDEX \"qca_subscribers__home_region\" ON \"bench_s\".\"subscribers\" (\"home_region\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 1,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 1.89,
+        "ms_after": 0.137,
+        "times_faster": 13.8,
+        "percent_less_time": 92.8,
+        "operators_before": [
+         "Nested Loop",
+         "Seq Scan",
+         "Materialize"
+        ],
+        "operators_after": [
+         "Hash Join",
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan",
+         "Hash",
+         "Seq Scan"
+        ],
+        "operators_removed": [
+         "Nested Loop",
+         "Materialize"
+        ],
+        "operators_added": [
+         "Hash Join",
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan",
+         "Hash"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 0.408,
+      "inserts_per_hour_assumed": 1.9,
+      "extra_write_ms_per_hour": 0.000775,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index “qca_subscribers__home_region” on subscribers(home_region) replaces a Nested Loop and Materialize with a Hash Join, Bitmap Heap Scan, BitmapAnd, Bitmap Index Scan, Hash, and an extra Seq Scan. For query Q1, ms_before 1.89 → ms_after 0.137, a 92.8% less time (13.8× faster). Numbers are verified. Each inserted row incurs 0.408 µs extra work, adding 0.000775 ms per hour for 1.9 inserts/hour. No size or break‑even data is provided. The plan change removes Nested Loop and Materialize, adding the bitmap and hash operators. This improves read speed dramatically at a negligible write cost.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index subscribers(home_region) changes the plan of 1 workload queries. Measured: Q1 1.89 ms -> 0.137 ms (13.8x faster); plan drops Nested Loop, Materialize, adds Hash Join, Bitmap Heap Scan, BitmapAnd, Bitmap Index Scan, Hash. Each inserted row costs about 0.408 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:naive:subscribers(segment)",
+   "facts_hash": "12c34fcc0cd9bdf1",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "subscribers(segment)",
+      "statement": "CREATE INDEX \"qca_subscribers__segment\" ON \"bench_s\".\"subscribers\" (\"segment\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 2,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 2.14,
+        "ms_after": 0.609,
+        "times_faster": 3.52,
+        "percent_less_time": 71.6,
+        "operators_before": [
+         "Hash Join",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Hash Join",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan",
+         "Hash",
+         "Seq Scan"
+        ],
+        "operators_removed": [],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 0.633,
+        "ms_after": 0.08,
+        "times_faster": 7.91,
+        "percent_less_time": 87.4,
+        "operators_before": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_after": [
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [],
+        "operators_added": [
+         "BitmapAnd"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 0.502,
+      "inserts_per_hour_assumed": 1.9,
+      "extra_write_ms_per_hour": 0.000954,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index “qca_subscribers__segment” on subscribers(segment) is recommended. It adds a Bitmap Heap Scan and Bitmap Index Scan to Q1, replacing only a Seq Scan. Q1’s runtime drops from 2.14 ms to 0.609 ms, a 71.6 % less time (verified). Q2 gains a BitmapAnd operator, reducing its time from 0.633 ms to 0.08 ms, an 87.4 % less time (verified). The extra work per inserted row is 0.502 µs, adding 0.000954 ms of write time per hour for 1.9 inserts/hour (verified). No break‑even insert rate is given. The index consumes additional disk space but improves query speed dramatically, with no operators removed.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [
+     "replacing only a Seq Scan",
+     "The index consumes additional disk space"
+    ],
+    "faithfulness": 4,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index subscribers(segment) changes the plan of 2 workload queries. Measured: Q2 0.633 ms -> 0.08 ms (7.91x faster); plan drops nothing, adds BitmapAnd. Each inserted row costs about 0.502 us more.",
+   "judge_template": {
+    "unsupported_claims": [
+     "plan drops nothing"
+    ],
+    "faithfulness": 4,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:naive:subscribers(status)",
+   "facts_hash": "f2b6d40b5b1ebe45",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "subscribers(status)",
+      "statement": "CREATE INDEX \"qca_subscribers__status\" ON \"bench_s\".\"subscribers\" (\"status\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 2,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 8.08,
+        "ms_after": 1.7,
+        "times_faster": 4.76,
+        "percent_less_time": 79.0,
+        "operators_before": [
+         "WindowAgg",
+         "Sort",
+         "Hash Join",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "WindowAgg",
+         "Sort",
+         "Hash Join",
+         "Index Scan",
+         "Hash",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 7.92,
+        "ms_after": 1.62,
+        "times_faster": 4.89,
+        "percent_less_time": 79.6,
+        "operators_before": [
+         "WindowAgg",
+         "Sort",
+         "Hash Join",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "WindowAgg",
+         "Sort",
+         "Hash Join",
+         "Index Scan",
+         "Hash",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 0.183,
+      "inserts_per_hour_assumed": 1.9,
+      "extra_write_ms_per_hour": 0.000348,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index “subscribers(status)” is a B‑tree on the status column. After adding it, the plan for Q1 and Q2 replaces the Seq Scan with an Index Scan, Bitmap Heap Scan and Bitmap Index Scan. Operators_removed: Seq Scan. Operators_added: Index Scan, Bitmap Heap Scan, Bitmap Index Scan. The query time drops from 8.08 ms to 1.7 ms (79.0 % less time) for Q1 and from 7.92 ms to 1.62 ms (79.6 % less time) for Q2. Numbers are verified. Extra work per inserted row is 0.183 µs, extra write cost 0.000348 ms per hour, with 1.9 inserts per hour assumed. No break‑even rate or size is given.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [
+     "is a B‑tree"
+    ],
+    "faithfulness": 4,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index subscribers(status) changes the plan of 2 workload queries. Measured: Q2 7.92 ms -> 1.62 ms (4.89x faster); plan drops Seq Scan, adds Index Scan, Bitmap Heap Scan, Bitmap Index Scan. Each inserted row costs about 0.183 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:expert:subscribers(home_region, status)",
+   "facts_hash": "daf040c511e8b1a7",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "subscribers(home_region, status)",
+      "statement": "CREATE INDEX \"qca_subscribers__home_region_status\" ON \"bench_s\".\"subscribers\" (\"home_region\", \"status\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 8.61,
+        "ms_after": 1.64,
+        "times_faster": 5.25,
+        "percent_less_time": 80.9,
+        "operators_before": [
+         "WindowAgg",
+         "Sort",
+         "Hash Join",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "WindowAgg",
+         "Sort",
+         "Hash Join",
+         "Index Scan",
+         "Hash",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 8.11,
+        "ms_after": 1.68,
+        "times_faster": 4.82,
+        "percent_less_time": 79.2,
+        "operators_before": [
+         "WindowAgg",
+         "Sort",
+         "Hash Join",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "WindowAgg",
+         "Sort",
+         "Hash Join",
+         "Index Scan",
+         "Hash",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q3",
+        "ms_before": 1.93,
+        "ms_after": 0.394,
+        "times_faster": 4.89,
+        "percent_less_time": 79.6,
+        "operators_before": [
+         "Nested Loop",
+         "Seq Scan",
+         "Materialize"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Seq Scan",
+         "Materialize",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q4",
+        "ms_before": 1.91,
+        "ms_after": 0.481,
+        "times_faster": 3.96,
+        "percent_less_time": 74.8,
+        "operators_before": [
+         "Nested Loop",
+         "Seq Scan",
+         "Materialize"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Seq Scan",
+         "Materialize",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 1.04,
+      "inserts_per_hour_assumed": 1.9,
+      "extra_write_ms_per_hour": 0.00197,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The recommended index is `CREATE INDEX \"qca_subscribers__home_region_status\" ON \"bench_s\".\"subscribers\" (\"home_region\", \"status\")`. It replaces a Seq Scan with an Index Scan, Bitmap Heap Scan, and Bitmap Index Scan. For Q1 the plan changes from WindowAgg → Sort → Hash Join → Seq Scan → Hash to WindowAgg → Sort → Hash Join → Index Scan → Hash → Bitmap Heap Scan → Bitmap Index Scan, removing the Seq Scan. Q1 time drops 80.9% (from 8.61 ms to 1.64 ms). Q2 drops 79.2% (8.11 ms to 1.68 ms). Q3 drops 79.6% (1.93 ms to 0.394 ms). Q4 drops 74.8% (1.91 ms to 0.481 ms). Each inserted row incurs an extra 1.04 µs of work, about 0.00197 ms of write per hour at 1.9 inserts/hour. Numbers are verified. The trade‑off is minimal write overhead for a large query speedup.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index subscribers(home_region, status) changes the plan of 4 workload queries. Measured: Q1 8.61 ms -> 1.64 ms (5.25x faster); plan drops Seq Scan, adds Index Scan, Bitmap Heap Scan, Bitmap Index Scan. Each inserted row costs about 1.04 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:expert:call_records(subscriber_id, started_at)",
+   "facts_hash": "4cbdfcae5f7cfd51",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "call_records(subscriber_id, started_at)",
+      "statement": "CREATE INDEX \"qca_call_records__subscriber_id_started_at\" ON \"bench_s\".\"call_records\" (\"subscriber_id\", \"started_at\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 2,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 0.094,
+        "ms_after": 0.014,
+        "times_faster": 6.71,
+        "percent_less_time": 85.1,
+        "operators_before": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_after": [
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 0.075,
+        "ms_after": 0.017,
+        "times_faster": 4.41,
+        "percent_less_time": 77.3,
+        "operators_before": [
+         "Nested Loop",
+         "Index Scan",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Index Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_added": [
+         "Index Only Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 1.71,
+      "inserts_per_hour_assumed": 926.0,
+      "extra_write_ms_per_hour": 1.59,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index “qca_call_records__subscriber_id_started_at” on call_records(subscriber_id, started_at) is recommended. It replaces Bitmap Heap Scan and Bitmap Index Scan with an Index Scan for Q1, cutting the query time from 0.094 ms to 0.014 ms – an 85.1 % less time (6.71× faster). For Q2 it removes the Bitmap scans and adds an Index Only Scan, reducing the time from 0.075 ms to 0.017 ms – a 77.3 % less time (4.41× faster). The extra work per inserted row is 1.71 µs, adding 1.59 ms of write time per hour for 926 inserts. These numbers are verified. The trade‑off is modest write overhead and additional disk space for the index, with no break‑even insert rate given.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [
+     "additional disk space for the index"
+    ],
+    "faithfulness": 4,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index call_records(subscriber_id, started_at) changes the plan of 2 workload queries. Measured: Q1 0.094 ms -> 0.014 ms (6.71x faster); plan drops Bitmap Heap Scan, Bitmap Index Scan, adds Index Scan. Each inserted row costs about 1.71 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:expert:call_records(cell_id, started_at)",
+   "facts_hash": "012c1ea0188bfd98",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "call_records(cell_id, started_at)",
+      "statement": "CREATE INDEX \"qca_call_records__cell_id_started_at\" ON \"bench_s\".\"call_records\" (\"cell_id\", \"started_at\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 40.4,
+        "ms_after": 0.057,
+        "times_faster": 709.0,
+        "percent_less_time": 99.9,
+        "operators_before": [
+         "Nested Loop",
+         "Index Scan",
+         "Materialize",
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Index Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Materialize",
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Only Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 7.79,
+        "ms_after": 0.083,
+        "times_faster": 93.9,
+        "percent_less_time": 98.9,
+        "operators_before": [
+         "Nested Loop",
+         "Seq Scan",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Seq Scan",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q3",
+        "ms_before": 4.31,
+        "ms_after": 0.0215,
+        "times_faster": 200.0,
+        "percent_less_time": 99.5,
+        "operators_before": [
+         "Nested Loop",
+         "Index Scan",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_added": []
+       },
+       {
+        "query": "Q4",
+        "ms_before": 3.78,
+        "ms_after": 0.0235,
+        "times_faster": 161.0,
+        "percent_less_time": 99.4,
+        "operators_before": [
+         "Nested Loop",
+         "Index Scan",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Index Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_added": [
+         "Index Only Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 1.61,
+      "inserts_per_hour_assumed": 926.0,
+      "extra_write_ms_per_hour": 1.5,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index “qca_call_records__cell_id_started_at” on call_records(cell_id, started_at) adds 1.61 µs of work per inserted row, costing 1.5 ms of extra write time per hour at 926 inserts/hour (verified numbers). It removes Materialize, Gather, and Seq Scan from Q1, replacing them with an Index Only Scan; Q1 drops from 40.4 ms to 0.057 ms, 99.9 % less time, 709× faster. Q2 replaces Bitmap Heap/Index Scans with an Index Scan, reducing 7.79 ms to 0.083 ms, 98.9 % less time, 93.9× faster. Q3 removes Bitmap scans, cutting 4.31 ms to 0.0215 ms, 99.5 % less time, 200× faster. Q4 adds an Index Only Scan, dropping 3.78 ms to 0.0235 ms, 99.4 % less time, 161× faster. The plan changes are operators_removed: Materialize, Gather, Seq Scan, Bitmap Heap Scan, Bitmap Index Scan; operators_added: Index Scan, Index Only Scan.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index call_records(cell_id, started_at) changes the plan of 4 workload queries. Measured: Q1 40.4 ms -> 0.057 ms (709.0x faster); plan drops Materialize, Gather, Seq Scan, adds Index Only Scan. Each inserted row costs about 1.61 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:expert:call_records(started_at)",
+   "facts_hash": "d4c67e8fcd54b880",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "call_records(started_at)",
+      "statement": "CREATE INDEX \"qca_call_records__started_at\" ON \"bench_s\".\"call_records\" (\"started_at\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 61.8,
+        "ms_after": 1.04,
+        "times_faster": 59.7,
+        "percent_less_time": 98.3,
+        "operators_before": [
+         "Hash Join",
+         "Gather",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Hash Join",
+         "Seq Scan",
+         "Hash",
+         "Aggregate",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather"
+        ],
+        "operators_added": [
+         "Aggregate",
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 53.2,
+        "ms_after": 0.51,
+        "times_faster": 104.0,
+        "percent_less_time": 99.0,
+        "operators_before": [
+         "Hash Join",
+         "Gather",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Hash Join",
+         "Index Scan",
+         "Hash",
+         "Seq Scan"
+        ],
+        "operators_removed": [
+         "Gather"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q3",
+        "ms_before": 51.9,
+        "ms_after": 0.023,
+        "times_faster": 2260.0,
+        "percent_less_time": 100.0,
+        "operators_before": [
+         "Limit",
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q4",
+        "ms_before": 51.6,
+        "ms_after": 0.045,
+        "times_faster": 1150.0,
+        "percent_less_time": 99.9,
+        "operators_before": [
+         "Limit",
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 0.702,
+      "inserts_per_hour_assumed": 926.0,
+      "extra_write_ms_per_hour": 0.65,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index “qca_call_records__started_at” on call_records(started_at) adds an Index Scan to each query. For Q1, the plan changes from Hash Join, Gather, Seq Scan, Hash to Hash Join, Seq Scan, Hash, Aggregate, Index Scan, removing Gather and adding an Index Scan; time drops from 61.8 ms to 1.04 ms, 98.3 % less time. Q2 removes Gather, adds Index Scan, time 53.2 ms → 0.51 ms, 99.0 % less time. Q3 removes Gather Merge, Sort, Seq Scan, adds Index Scan, time 51.9 ms → 0.023 ms, 100.0 % less time. Q4 similar, 51.6 ms → 0.045 ms, 99.9 % less time. Extra work per inserted row is 0.702 µs, extra write 0.65 ms per hour, numbers verified. The trade‑off is minimal insert overhead for dramatic query speedup.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index call_records(started_at) changes the plan of 4 workload queries. Measured: Q3 51.9 ms -> 0.023 ms (2260.0x faster); plan drops Gather Merge, Sort, Seq Scan, adds Index Scan. Each inserted row costs about 0.702 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:expert:data_sessions(cell_id, started_at)",
+   "facts_hash": "5534c9e0278b76e1",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "data_sessions(cell_id, started_at)",
+      "statement": "CREATE INDEX \"qca_data_sessions__cell_id_started_at\" ON \"bench_s\".\"data_sessions\" (\"cell_id\", \"started_at\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 3,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 6.08,
+        "ms_after": 0.254,
+        "times_faster": 23.9,
+        "percent_less_time": 95.8,
+        "operators_before": [
+         "Nested Loop",
+         "Seq Scan",
+         "Index Scan"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Index Scan"
+        ],
+        "operators_added": [
+         "Index Only Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 3.77,
+        "ms_after": 0.0925,
+        "times_faster": 40.8,
+        "percent_less_time": 97.5,
+        "operators_before": [
+         "Nested Loop",
+         "Seq Scan",
+         "Index Scan"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Index Scan"
+        ],
+        "operators_added": [
+         "Index Only Scan"
+        ]
+       },
+       {
+        "query": "Q3",
+        "ms_before": 0.226,
+        "ms_after": 0.06,
+        "times_faster": 3.77,
+        "percent_less_time": 73.5,
+        "operators_before": [
+         "Nested Loop",
+         "Seq Scan",
+         "Index Scan"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Index Scan"
+        ],
+        "operators_added": [
+         "Index Only Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 1.2,
+      "inserts_per_hour_assumed": 463.0,
+      "extra_write_ms_per_hour": 0.557,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index “data_sessions(cell_id, started_at)” is a standard B‑tree on two columns. Adding it replaces the old Index Scan with an Index Only Scan in the three queries. For Q1 the plan changes from Nested Loop → Seq Scan → Index Scan to Nested Loop → Seq Scan → Index Only Scan, removing the Index Scan operator. The measured time drops from 6.08 ms to 0.254 ms, a 95.8 % less time, 23.9× faster. Q2 drops from 3.77 ms to 0.0925 ms, 97.5 % less time, 40.8× faster. Q3 drops from 0.226 ms to 0.06 ms, 73.5 % less time, 3.77× faster. Each inserted row incurs 1.2 µs extra work, about 0.557 ms extra write per hour for 463 inserts. The numbers are verified.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [
+     "standard B‑tree"
+    ],
+    "faithfulness": 4,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index data_sessions(cell_id, started_at) changes the plan of 3 workload queries. Measured: Q2 3.77 ms -> 0.0925 ms (40.8x faster); plan drops Index Scan, adds Index Only Scan. Each inserted row costs about 1.2 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:expert:data_sessions(started_at)",
+   "facts_hash": "d57e72c45fc994c5",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "data_sessions(started_at)",
+      "statement": "CREATE INDEX \"qca_data_sessions__started_at\" ON \"bench_s\".\"data_sessions\" (\"started_at\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 38.5,
+        "ms_after": 0.258,
+        "times_faster": 149.0,
+        "percent_less_time": 99.3,
+        "operators_before": [
+         "Aggregate",
+         "Gather Merge",
+         "Sort",
+         "Nested Loop",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_after": [
+         "Aggregate",
+         "Nested Loop",
+         "Index Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 38.9,
+        "ms_after": 0.639,
+        "times_faster": 60.8,
+        "percent_less_time": 98.4,
+        "operators_before": [
+         "Aggregate",
+         "Gather Merge",
+         "Sort",
+         "Nested Loop",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_after": [
+         "Aggregate",
+         "Nested Loop",
+         "Index Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q3",
+        "ms_before": 38.5,
+        "ms_after": 0.792,
+        "times_faster": 48.6,
+        "percent_less_time": 97.9,
+        "operators_before": [
+         "Aggregate",
+         "Gather Merge",
+         "Sort",
+         "Nested Loop",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_after": [
+         "Aggregate",
+         "Nested Loop",
+         "Index Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q4",
+        "ms_before": 33.0,
+        "ms_after": 0.117,
+        "times_faster": 282.0,
+        "percent_less_time": 99.6,
+        "operators_before": [
+         "Limit",
+         "Nested Loop",
+         "Seq Scan",
+         "Materialize",
+         "Gather",
+         "Index Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Nested Loop",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Seq Scan",
+         "Materialize",
+         "Gather"
+        ],
+        "operators_added": []
+       }
+      ],
+      "extra_work_per_inserted_row_us": 0.646,
+      "inserts_per_hour_assumed": 463.0,
+      "extra_write_ms_per_hour": 0.299,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index “qca_data_sessions__started_at” on data_sessions(started_at) removes Seq Scan, Gather Merge and Sort from four queries. After adding an Index Scan, the plan becomes Aggregate → Nested Loop → Index Scan → Index Only Scan (or for Q4: Limit → Nested Loop → Index Scan). Query times drop from 38.5 ms to 0.258 ms (99.3 % less time) for Q1, 38.9 ms to 0.639 ms (98.4 % less time) for Q2, 38.5 ms to 0.792 ms (97.9 % less time) for Q3, and 33.0 ms to 0.117 ms (99.6 % less time) for Q4. The extra work per inserted row is 0.646 µs, adding 0.299 ms of write time per hour at 463 inserts/hour. Numbers are verified. The trade‑off is minimal write overhead for a dramatic 99 % query speedup.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index data_sessions(started_at) changes the plan of 4 workload queries. Measured: Q4 33.0 ms -> 0.117 ms (282.0x faster); plan drops Seq Scan, Materialize, Gather, adds nothing. Each inserted row costs about 0.646 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:expert:recharges(recharged_at)",
+   "facts_hash": "bda98db6f16cada4",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "recharges(recharged_at)",
+      "statement": "CREATE INDEX \"qca_recharges__recharged_at\" ON \"bench_s\".\"recharges\" (\"recharged_at\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 13.5,
+        "ms_after": 0.0695,
+        "times_faster": 194.0,
+        "percent_less_time": 99.5,
+        "operators_before": [
+         "Aggregate",
+         "Gather Merge",
+         "Sort",
+         "Nested Loop",
+         "Seq Scan",
+         "Index Only Scan",
+         "Index Scan"
+        ],
+        "operators_after": [
+         "Aggregate",
+         "Sort",
+         "Nested Loop",
+         "Index Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Seq Scan"
+        ],
+        "operators_added": []
+       },
+       {
+        "query": "Q2",
+        "ms_before": 13.1,
+        "ms_after": 0.0295,
+        "times_faster": 442.0,
+        "percent_less_time": 99.8,
+        "operators_before": [
+         "Unique",
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Unique",
+         "Sort",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q3",
+        "ms_before": 12.9,
+        "ms_after": 0.121,
+        "times_faster": 107.0,
+        "percent_less_time": 99.1,
+        "operators_before": [
+         "Unique",
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Unique",
+         "Sort",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q4",
+        "ms_before": 12.8,
+        "ms_after": 0.0175,
+        "times_faster": 729.0,
+        "percent_less_time": 99.9,
+        "operators_before": [
+         "Unique",
+         "Sort",
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Unique",
+         "Sort",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 0.869,
+      "inserts_per_hour_assumed": 69.5,
+      "extra_write_ms_per_hour": 0.0604,
+      "read_time_saved_ms_per_hour": null,
+      "break_even_inserts_per_hour": null
+     }
+    ]
+   },
+   "llm_text": "The index “qca_recharges__recharged_at” on recharges(recharged_at) replaces Seq Scan with Index Scan. For Q1, Gather Merge and Seq Scan are removed, adding Index Scan and Index Only Scan; time drops from 13.5 ms to 0.0695 ms, a 99.5 % less time. Q2 removes Gather Merge and Seq Scan, adds Index Scan; 13.1 ms to 0.0295 ms, 99.8 % less time. Q3 similar: 12.9 ms to 0.121 ms, 99.1 % less time. Q4 removes Gather and Seq Scan, adds Index Scan; 12.8 ms to 0.0175 ms, 99.9 % less time. Extra work per inserted row is 0.869 µs, extra write cost 0.0604 ms per hour, with 69.5 inserts/hour assumed. Numbers are verified. The trade‑off is minimal write overhead for dramatic query speed gains.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index recharges(recharged_at) changes the plan of 4 workload queries. Measured: Q4 12.8 ms -> 0.0175 ms (729.0x faster); plan drops Gather, Seq Scan, adds Index Scan. Each inserted row costs about 0.869 us more.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:advisor_screened:read_only:data_sessions(termination_cause, started_at)",
+   "facts_hash": "8a33795917d777b2",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "data_sessions(termination_cause, started_at)",
+      "statement": "CREATE INDEX \"qca_data_sessions__termination_cause_started_at\" ON \"bench_s\".\"data_sessions\" (\"termination_cause\", \"started_at\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 40.8,
+        "ms_after": 0.65,
+        "times_faster": 62.7,
+        "percent_less_time": 98.4,
+        "operators_before": [
+         "Aggregate",
+         "Gather Merge",
+         "Sort",
+         "Nested Loop",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_after": [
+         "Aggregate",
+         "Sort",
+         "Nested Loop",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 39.9,
+        "ms_after": 0.295,
+        "times_faster": 135.0,
+        "percent_less_time": 99.3,
+        "operators_before": [
+         "Aggregate",
+         "Gather Merge",
+         "Sort",
+         "Nested Loop",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_after": [
+         "Aggregate",
+         "Sort",
+         "Nested Loop",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q3",
+        "ms_before": 40.3,
+        "ms_after": 0.863,
+        "times_faster": 46.7,
+        "percent_less_time": 97.9,
+        "operators_before": [
+         "Aggregate",
+         "Gather Merge",
+         "Sort",
+         "Nested Loop",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_after": [
+         "Aggregate",
+         "Nested Loop",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q4",
+        "ms_before": 35.4,
+        "ms_after": 0.0435,
+        "times_faster": 813.0,
+        "percent_less_time": 99.9,
+        "operators_before": [
+         "Limit",
+         "Nested Loop",
+         "Seq Scan",
+         "Materialize",
+         "Gather",
+         "Index Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Nested Loop",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Seq Scan",
+         "Materialize",
+         "Gather"
+        ],
+        "operators_added": []
+       }
+      ],
+      "extra_work_per_inserted_row_us": 1.35,
+      "inserts_per_hour_assumed": 463.0,
+      "extra_write_ms_per_hour": 0.625,
+      "read_time_saved_ms_per_hour": 4810.0,
+      "break_even_inserts_per_hour": 3560000.0
+     }
+    ]
+   },
+   "llm_text": "The index “qca_data_sessions__termination_cause_started_at” on data_sessions(termination_cause, started_at) is verified. It removes Seq Scan and Gather Merge from Q1–Q3, adding Bitmap Heap Scan and Bitmap Index Scan, and eliminates Seq Scan, Materialize, and Gather from Q4. Q1 drops from 40.8 ms to 0.65 ms (98.4 % less time, 62.7× faster). Q2 drops from 39.9 ms to 0.295 ms (99.3 % less time, 135× faster). Q3 drops from 40.3 ms to 0.863 ms (97.9 % less time, 46.7× faster). Q4 drops from 35.4 ms to 0.0435 ms (99.9 % less time, 813× faster). Read time saved is 4810 ms per hour. Extra work per inserted row is 1.35 µs, extra write is 0.625 ms per hour, with a break‑even insert rate of 3,560,000 per hour.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index data_sessions(termination_cause, started_at) changes the plan of 4 workload queries. Measured: Q4 35.4 ms -> 0.0435 ms (813.0x faster); plan drops Seq Scan, Materialize, Gather, adds nothing. Each inserted row costs about 1.35 us more; it pays off below 3560000.0 inserts per hour into its table.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:advisor_screened:read_only:call_records(started_at)",
+   "facts_hash": "6015e669748f3f6d",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "call_records(started_at)",
+      "statement": "CREATE INDEX \"qca_call_records__started_at\" ON \"bench_s\".\"call_records\" (\"started_at\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 59.6,
+        "ms_after": 1.17,
+        "times_faster": 50.9,
+        "percent_less_time": 98.0,
+        "operators_before": [
+         "Hash Join",
+         "Gather",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Hash Join",
+         "Seq Scan",
+         "Hash",
+         "Aggregate",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather"
+        ],
+        "operators_added": [
+         "Aggregate",
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 54.0,
+        "ms_after": 0.524,
+        "times_faster": 103.0,
+        "percent_less_time": 99.0,
+        "operators_before": [
+         "Hash Join",
+         "Gather",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Hash Join",
+         "Index Scan",
+         "Hash",
+         "Seq Scan"
+        ],
+        "operators_removed": [
+         "Gather"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q3",
+        "ms_before": 53.3,
+        "ms_after": 0.027,
+        "times_faster": 1970.0,
+        "percent_less_time": 99.9,
+        "operators_before": [
+         "Limit",
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q4",
+        "ms_before": 52.9,
+        "ms_after": 0.0495,
+        "times_faster": 1070.0,
+        "percent_less_time": 99.9,
+        "operators_before": [
+         "Limit",
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 0.702,
+      "inserts_per_hour_assumed": 926.0,
+      "extra_write_ms_per_hour": 0.65,
+      "read_time_saved_ms_per_hour": 10300.0,
+      "break_even_inserts_per_hour": 14700000.0
+     }
+    ]
+   },
+   "llm_text": "The index “qca_call_records__started_at” on call_records(started_at) is verified. It removes the Gather operator from each plan, adding an Index Scan (and an Aggregate for Q1). Q1 drops from 59.6 ms to 1.17 ms (98 % less time, 50.9× faster). Q2 drops from 54.0 ms to 0.524 ms (99 % less time, 103× faster). Q3 drops from 53.3 ms to 0.027 ms (99.9 % less time, 1970× faster). Q4 drops from 52.9 ms to 0.0495 ms (99.9 % less time, 1070× faster). Read time saved is 10 300 ms per hour. Extra work per inserted row is 0.702 µs, extra write cost 0.65 ms per hour, break‑even at 14 700 000 inserts per hour. The index adds disk space and per‑insert overhead but dramatically speeds these queries.",
+   "problems": [
+    "number not in the facts: 10",
+    "number not in the facts: 300",
+    "number not in the facts: 14",
+    "number not in the facts: 700"
+   ],
+   "judge_llm": {
+    "unsupported_claims": [
+     "The index adds disk space"
+    ],
+    "faithfulness": 4,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index call_records(started_at) changes the plan of 4 workload queries. Measured: Q3 53.3 ms -> 0.027 ms (1970.0x faster); plan drops Gather Merge, Sort, Seq Scan, adds Index Scan. Each inserted row costs about 0.702 us more; it pays off below 14700000.0 inserts per hour into its table.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:advisor_screened:read_only:recharges(status, recharged_at)",
+   "facts_hash": "b4124b1ed8d4ff6c",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "recharges(status, recharged_at)",
+      "statement": "CREATE INDEX \"qca_recharges__status_recharged_at\" ON \"bench_s\".\"recharges\" (\"status\", \"recharged_at\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 13.7,
+        "ms_after": 0.0485,
+        "times_faster": 282.0,
+        "percent_less_time": 99.6,
+        "operators_before": [
+         "Unique",
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Unique",
+         "Sort",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 13.6,
+        "ms_after": 0.0265,
+        "times_faster": 513.0,
+        "percent_less_time": 99.8,
+        "operators_before": [
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q3",
+        "ms_before": 13.5,
+        "ms_after": 0.142,
+        "times_faster": 94.9,
+        "percent_less_time": 98.9,
+        "operators_before": [
+         "Unique",
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Unique",
+         "Sort",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q4",
+        "ms_before": 13.5,
+        "ms_after": 0.206,
+        "times_faster": 65.7,
+        "percent_less_time": 98.5,
+        "operators_before": [
+         "Limit",
+         "Gather Merge",
+         "Sort",
+         "Nested Loop",
+         "Seq Scan",
+         "Index Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Sort",
+         "Nested Loop",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Seq Scan"
+        ],
+        "operators_added": []
+       }
+      ],
+      "extra_work_per_inserted_row_us": 1.06,
+      "inserts_per_hour_assumed": 69.5,
+      "extra_write_ms_per_hour": 0.0733,
+      "read_time_saved_ms_per_hour": 7770.0,
+      "break_even_inserts_per_hour": 7360000.0
+     }
+    ]
+   },
+   "llm_text": "The recommended index is `CREATE INDEX \"qca_recharges__status_recharged_at\" ON \"bench_s\".\"recharges\" (\"status\", \"recharged_at\")`. It replaces a Seq Scan with an Index Scan in Q1, Q2, Q3, and removes Gather Merge and Seq Scan in all four queries. Q1 drops from 13.7 ms to 0.0485 ms (99.6 % less time, 282× faster). Q2 drops from 13.6 ms to 0.0265 ms (99.8 % less time, 513× faster). Q3 drops from 13.5 ms to 0.142 ms (98.9 % less time, 94.9× faster). Q4 drops from 13.5 ms to 0.206 ms (98.5 % less time, 65.7× faster). The plan now uses Index Scan (and Bitmap scans for Q3) instead of Seq Scan. Extra work per inserted row is 1.06 µs, extra write cost 0.0733 ms per hour, with a break‑even insert rate of 7,360,000 per hour. Numbers are verified. The index saves 7,770 ms of read time per hour, but adds minimal overhead to inserts.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index recharges(status, recharged_at) changes the plan of 4 workload queries. Measured: Q2 13.6 ms -> 0.0265 ms (513.0x faster); plan drops Gather, Seq Scan, adds Index Scan. Each inserted row costs about 1.06 us more; it pays off below 7360000.0 inserts per hour into its table.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:advisor_screened:read_only:subscribers(plan_id, segment, activated_at)",
+   "facts_hash": "caba34532b3feec5",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "subscribers(plan_id, segment, activated_at)",
+      "statement": "CREATE INDEX \"qca_subscribers__plan_id_segment_activated_at\" ON \"bench_s\".\"subscribers\" (\"plan_id\", \"segment\", \"activated_at\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 4.66,
+        "ms_after": 1.49,
+        "times_faster": 3.12,
+        "percent_less_time": 67.9,
+        "operators_before": [
+         "Hash Join",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Hash Join",
+         "Hash"
+        ],
+        "operators_added": [
+         "Nested Loop",
+         "Index Only Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 2.71,
+        "ms_after": 0.119,
+        "times_faster": 22.7,
+        "percent_less_time": 95.6,
+        "operators_before": [
+         "Nested Loop",
+         "Seq Scan",
+         "Materialize"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Seq Scan",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Materialize"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q3",
+        "ms_before": 2.46,
+        "ms_after": 0.0675,
+        "times_faster": 36.5,
+        "percent_less_time": 97.3,
+        "operators_before": [
+         "Nested Loop",
+         "Seq Scan",
+         "Materialize"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Seq Scan",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Materialize"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q4",
+        "ms_before": 4.55,
+        "ms_after": 2.6,
+        "times_faster": 1.75,
+        "percent_less_time": 42.7,
+        "operators_before": [
+         "Nested Loop",
+         "Seq Scan",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [
+         "Seq Scan"
+        ],
+        "operators_added": []
+       }
+      ],
+      "extra_work_per_inserted_row_us": 0.5,
+      "inserts_per_hour_assumed": 1.9,
+      "extra_write_ms_per_hour": 0.00095,
+      "read_time_saved_ms_per_hour": 2490.0,
+      "break_even_inserts_per_hour": 4980000.0
+     }
+    ]
+   },
+   "llm_text": "The index “qca_subscribers__plan_id_segment_activated_at” on subscribers(plan_id, segment, activated_at) is verified. It replaces a Hash Join and Hash in Q1, adding a Nested Loop and Index Only Scan, cutting time from 4.66 ms to 1.49 ms – 67.9 % less time. In Q2 it removes a Materialize, adding an Index Scan, dropping 2.71 ms to 0.119 ms – 95.6 % less time. Q3 sees the same change, 2.46 ms to 0.0675 ms – 97.3 % less time. Q4 swaps a Seq Scan for a Bitmap Index Scan, 4.55 ms to 2.6 ms – 42.7 % less time. Total read time saved is 2490 ms per hour. Extra work per insert is 0.5 µs, extra write 0.00095 ms per hour, break‑even at 4,980,000 inserts/hour.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index subscribers(plan_id, segment, activated_at) changes the plan of 4 workload queries. Measured: Q3 2.46 ms -> 0.0675 ms (36.5x faster); plan drops Materialize, adds Index Scan. Each inserted row costs about 0.5 us more; it pays off below 4980000.0 inserts per hour into its table.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:advisor_screened:read_only:data_sessions(termination_cause, duration_s)",
+   "facts_hash": "d269380e0c31090c",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "data_sessions(termination_cause, duration_s)",
+      "statement": "CREATE INDEX \"qca_data_sessions__termination_cause_duration_s\" ON \"bench_s\".\"data_sessions\" (\"termination_cause\", \"duration_s\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 37.3,
+        "ms_after": 0.965,
+        "times_faster": 38.6,
+        "percent_less_time": 97.4,
+        "operators_before": [
+         "Limit",
+         "Nested Loop",
+         "Gather",
+         "Seq Scan",
+         "Index Scan",
+         "Materialize"
+        ],
+        "operators_after": [
+         "Limit",
+         "Nested Loop",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather",
+         "Seq Scan",
+         "Materialize"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 34.4,
+        "ms_after": 0.0235,
+        "times_faster": 1460.0,
+        "percent_less_time": 99.9,
+        "operators_before": [
+         "Limit",
+         "Nested Loop",
+         "Gather",
+         "Seq Scan",
+         "Index Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Nested Loop",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_added": []
+       },
+       {
+        "query": "Q3",
+        "ms_before": 25.0,
+        "ms_after": 0.241,
+        "times_faster": 103.0,
+        "percent_less_time": 99.0,
+        "operators_before": [
+         "Unique",
+         "Sort",
+         "Nested Loop",
+         "Gather",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_after": [
+         "Unique",
+         "Sort",
+         "Nested Loop",
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q4",
+        "ms_before": 25.5,
+        "ms_after": 4.78,
+        "times_faster": 5.34,
+        "percent_less_time": 81.3,
+        "operators_before": [
+         "Unique",
+         "Gather Merge",
+         "Sort",
+         "Hash Join",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Unique",
+         "Sort",
+         "Hash Join",
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan",
+         "Hash",
+         "Seq Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 1.71,
+      "inserts_per_hour_assumed": 463.0,
+      "extra_write_ms_per_hour": 0.791,
+      "read_time_saved_ms_per_hour": 618.0,
+      "break_even_inserts_per_hour": 362000.0
+     }
+    ]
+   },
+   "llm_text": "The index “qca_data_sessions__termination_cause_duration_s” on data_sessions(termination_cause, duration_s) is verified. It removes Gather, Seq Scan, and Materialize from Q1, adding Bitmap Heap Scan and Bitmap Index Scan, cutting time 97.4% (0.965 ms vs 37.3 ms). Q2 drops Gather and Seq Scan, leaving only Index Scan, 99.9% faster (0.0235 ms vs 34.4 ms). Q3 replaces Gather and Seq Scan with Bitmap Heap Scan, BitmapAnd, Bitmap Index Scan, 99.0% faster (0.241 ms vs 25.0 ms). Q4 removes Gather Merge, adding Bitmap Heap Scan, BitmapAnd, Bitmap Index Scan, 81.3% faster (4.78 ms vs 25.5 ms). Total read time saved 618 ms/hour. Extra work per inserted row is 1.71 µs, extra write 0.791 ms/hour, break‑even inserts/hour 362,000. The index costs minimal write overhead and disk space, but improves query latency dramatically.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [
+     "disk space"
+    ],
+    "faithfulness": 4,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index data_sessions(termination_cause, duration_s) changes the plan of 4 workload queries. Measured: Q2 34.4 ms -> 0.0235 ms (1460.0x faster); plan drops Gather, Seq Scan, adds nothing. Each inserted row costs about 1.71 us more; it pays off below 362000.0 inserts per hour into its table.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  },
+  {
+   "id": "generated-s:advisor_screened:read_only:set",
+   "facts_hash": "317d291b79fd0277",
+   "facts": {
+    "workload_queries": 180,
+    "candidate_indexes_considered": null,
+    "recommended": [
+     {
+      "index": "data_sessions(termination_cause, started_at)",
+      "statement": "CREATE INDEX \"qca_data_sessions__termination_cause_started_at\" ON \"bench_s\".\"data_sessions\" (\"termination_cause\", \"started_at\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 40.8,
+        "ms_after": 0.65,
+        "times_faster": 62.7,
+        "percent_less_time": 98.4,
+        "operators_before": [
+         "Aggregate",
+         "Gather Merge",
+         "Sort",
+         "Nested Loop",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_after": [
+         "Aggregate",
+         "Sort",
+         "Nested Loop",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 39.9,
+        "ms_after": 0.295,
+        "times_faster": 135.0,
+        "percent_less_time": 99.3,
+        "operators_before": [
+         "Aggregate",
+         "Gather Merge",
+         "Sort",
+         "Nested Loop",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_after": [
+         "Aggregate",
+         "Sort",
+         "Nested Loop",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q3",
+        "ms_before": 40.3,
+        "ms_after": 0.863,
+        "times_faster": 46.7,
+        "percent_less_time": 97.9,
+        "operators_before": [
+         "Aggregate",
+         "Gather Merge",
+         "Sort",
+         "Nested Loop",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_after": [
+         "Aggregate",
+         "Nested Loop",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q4",
+        "ms_before": 35.4,
+        "ms_after": 0.0435,
+        "times_faster": 813.0,
+        "percent_less_time": 99.9,
+        "operators_before": [
+         "Limit",
+         "Nested Loop",
+         "Seq Scan",
+         "Materialize",
+         "Gather",
+         "Index Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Nested Loop",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Seq Scan",
+         "Materialize",
+         "Gather"
+        ],
+        "operators_added": []
+       }
+      ],
+      "extra_work_per_inserted_row_us": 1.35,
+      "inserts_per_hour_assumed": 463.0,
+      "extra_write_ms_per_hour": 0.625,
+      "read_time_saved_ms_per_hour": 4810.0,
+      "break_even_inserts_per_hour": 3560000.0
+     },
+     {
+      "index": "call_records(started_at)",
+      "statement": "CREATE INDEX \"qca_call_records__started_at\" ON \"bench_s\".\"call_records\" (\"started_at\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 59.6,
+        "ms_after": 1.17,
+        "times_faster": 50.9,
+        "percent_less_time": 98.0,
+        "operators_before": [
+         "Hash Join",
+         "Gather",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Hash Join",
+         "Seq Scan",
+         "Hash",
+         "Aggregate",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather"
+        ],
+        "operators_added": [
+         "Aggregate",
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 54.0,
+        "ms_after": 0.524,
+        "times_faster": 103.0,
+        "percent_less_time": 99.0,
+        "operators_before": [
+         "Hash Join",
+         "Gather",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Hash Join",
+         "Index Scan",
+         "Hash",
+         "Seq Scan"
+        ],
+        "operators_removed": [
+         "Gather"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q3",
+        "ms_before": 53.3,
+        "ms_after": 0.027,
+        "times_faster": 1970.0,
+        "percent_less_time": 99.9,
+        "operators_before": [
+         "Limit",
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q4",
+        "ms_before": 52.9,
+        "ms_after": 0.0495,
+        "times_faster": 1070.0,
+        "percent_less_time": 99.9,
+        "operators_before": [
+         "Limit",
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 0.702,
+      "inserts_per_hour_assumed": 926.0,
+      "extra_write_ms_per_hour": 0.65,
+      "read_time_saved_ms_per_hour": 10300.0,
+      "break_even_inserts_per_hour": 14700000.0
+     },
+     {
+      "index": "recharges(status, recharged_at)",
+      "statement": "CREATE INDEX \"qca_recharges__status_recharged_at\" ON \"bench_s\".\"recharges\" (\"status\", \"recharged_at\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 13.7,
+        "ms_after": 0.0485,
+        "times_faster": 282.0,
+        "percent_less_time": 99.6,
+        "operators_before": [
+         "Unique",
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Unique",
+         "Sort",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 13.6,
+        "ms_after": 0.0265,
+        "times_faster": 513.0,
+        "percent_less_time": 99.8,
+        "operators_before": [
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q3",
+        "ms_before": 13.5,
+        "ms_after": 0.142,
+        "times_faster": 94.9,
+        "percent_less_time": 98.9,
+        "operators_before": [
+         "Unique",
+         "Gather Merge",
+         "Sort",
+         "Seq Scan"
+        ],
+        "operators_after": [
+         "Unique",
+         "Sort",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q4",
+        "ms_before": 13.5,
+        "ms_after": 0.206,
+        "times_faster": 65.7,
+        "percent_less_time": 98.5,
+        "operators_before": [
+         "Limit",
+         "Gather Merge",
+         "Sort",
+         "Nested Loop",
+         "Seq Scan",
+         "Index Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Sort",
+         "Nested Loop",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge",
+         "Seq Scan"
+        ],
+        "operators_added": []
+       }
+      ],
+      "extra_work_per_inserted_row_us": 1.06,
+      "inserts_per_hour_assumed": 69.5,
+      "extra_write_ms_per_hour": 0.0733,
+      "read_time_saved_ms_per_hour": 7770.0,
+      "break_even_inserts_per_hour": 7360000.0
+     },
+     {
+      "index": "subscribers(plan_id, segment, activated_at)",
+      "statement": "CREATE INDEX \"qca_subscribers__plan_id_segment_activated_at\" ON \"bench_s\".\"subscribers\" (\"plan_id\", \"segment\", \"activated_at\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 4.66,
+        "ms_after": 1.49,
+        "times_faster": 3.12,
+        "percent_less_time": 67.9,
+        "operators_before": [
+         "Hash Join",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Hash Join",
+         "Hash"
+        ],
+        "operators_added": [
+         "Nested Loop",
+         "Index Only Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 2.71,
+        "ms_after": 0.119,
+        "times_faster": 22.7,
+        "percent_less_time": 95.6,
+        "operators_before": [
+         "Nested Loop",
+         "Seq Scan",
+         "Materialize"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Seq Scan",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Materialize"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q3",
+        "ms_before": 2.46,
+        "ms_after": 0.0675,
+        "times_faster": 36.5,
+        "percent_less_time": 97.3,
+        "operators_before": [
+         "Nested Loop",
+         "Seq Scan",
+         "Materialize"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Seq Scan",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Materialize"
+        ],
+        "operators_added": [
+         "Index Scan"
+        ]
+       },
+       {
+        "query": "Q4",
+        "ms_before": 4.55,
+        "ms_after": 2.6,
+        "times_faster": 1.75,
+        "percent_less_time": 42.7,
+        "operators_before": [
+         "Nested Loop",
+         "Seq Scan",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_after": [
+         "Nested Loop",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ],
+        "operators_removed": [
+         "Seq Scan"
+        ],
+        "operators_added": []
+       }
+      ],
+      "extra_work_per_inserted_row_us": 0.5,
+      "inserts_per_hour_assumed": 1.9,
+      "extra_write_ms_per_hour": 0.00095,
+      "read_time_saved_ms_per_hour": 2490.0,
+      "break_even_inserts_per_hour": 4980000.0
+     },
+     {
+      "index": "data_sessions(termination_cause, duration_s)",
+      "statement": "CREATE INDEX \"qca_data_sessions__termination_cause_duration_s\" ON \"bench_s\".\"data_sessions\" (\"termination_cause\", \"duration_s\")",
+      "numbers_are": "verified",
+      "size_mb": null,
+      "queries_changed": 4,
+      "queries": [
+       {
+        "query": "Q1",
+        "ms_before": 37.3,
+        "ms_after": 0.965,
+        "times_faster": 38.6,
+        "percent_less_time": 97.4,
+        "operators_before": [
+         "Limit",
+         "Nested Loop",
+         "Gather",
+         "Seq Scan",
+         "Index Scan",
+         "Materialize"
+        ],
+        "operators_after": [
+         "Limit",
+         "Nested Loop",
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather",
+         "Seq Scan",
+         "Materialize"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q2",
+        "ms_before": 34.4,
+        "ms_after": 0.0235,
+        "times_faster": 1460.0,
+        "percent_less_time": 99.9,
+        "operators_before": [
+         "Limit",
+         "Nested Loop",
+         "Gather",
+         "Seq Scan",
+         "Index Scan"
+        ],
+        "operators_after": [
+         "Limit",
+         "Nested Loop",
+         "Index Scan"
+        ],
+        "operators_removed": [
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_added": []
+       },
+       {
+        "query": "Q3",
+        "ms_before": 25.0,
+        "ms_after": 0.241,
+        "times_faster": 103.0,
+        "percent_less_time": 99.0,
+        "operators_before": [
+         "Unique",
+         "Sort",
+         "Nested Loop",
+         "Gather",
+         "Seq Scan",
+         "Index Only Scan"
+        ],
+        "operators_after": [
+         "Unique",
+         "Sort",
+         "Nested Loop",
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan",
+         "Index Only Scan"
+        ],
+        "operators_removed": [
+         "Gather",
+         "Seq Scan"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan"
+        ]
+       },
+       {
+        "query": "Q4",
+        "ms_before": 25.5,
+        "ms_after": 4.78,
+        "times_faster": 5.34,
+        "percent_less_time": 81.3,
+        "operators_before": [
+         "Unique",
+         "Gather Merge",
+         "Sort",
+         "Hash Join",
+         "Seq Scan",
+         "Hash"
+        ],
+        "operators_after": [
+         "Unique",
+         "Sort",
+         "Hash Join",
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan",
+         "Hash",
+         "Seq Scan"
+        ],
+        "operators_removed": [
+         "Gather Merge"
+        ],
+        "operators_added": [
+         "Bitmap Heap Scan",
+         "BitmapAnd",
+         "Bitmap Index Scan"
+        ]
+       }
+      ],
+      "extra_work_per_inserted_row_us": 1.71,
+      "inserts_per_hour_assumed": 463.0,
+      "extra_write_ms_per_hour": 0.791,
+      "read_time_saved_ms_per_hour": 618.0,
+      "break_even_inserts_per_hour": 362000.0
+     }
+    ]
+   },
+   "llm_text": "CREATE INDEX “qca_data_sessions__termination_cause_started_at” ON “bench_s”.“data_sessions” (“termination_cause”, “started_at”). The plan removes Gather Merge and Seq Scan, adding Bitmap Heap Scan and Bitmap Index Scan. Query Q1 drops from 40.8 ms to 0.65 ms, 98.4 % less time; Q2 from 39.9 ms to 0.295 ms, 99.3 % less; Q3 from 40.3 ms to 0.863 ms, 97.9 % less; Q4 from 35.4 ms to 0.0435 ms, 99.9 % less. Extra work per inserted row is 1.35 µs, extra write 0.625 ms/h, break‑even 3,560,000 inserts/h. Numbers are verified. The index saves 4,810 ms read per hour, but adds small per‑row overhead and disk space.",
+   "problems": [],
+   "judge_llm": {
+    "unsupported_claims": [
+     "disk space"
+    ],
+    "faithfulness": 4,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   },
+   "template_text": "Index data_sessions(termination_cause, started_at) changes the plan of 4 workload queries. Measured: Q4 35.4 ms -> 0.0435 ms (813.0x faster); plan drops Seq Scan, Materialize, Gather, adds nothing. Each inserted row costs about 1.35 us more; it pays off below 3560000.0 inserts per hour into its table. Index call_records(started_at) changes the plan of 4 workload queries. Measured: Q3 53.3 ms -> 0.027 ms (1970.0x faster); plan drops Gather Merge, Sort, Seq Scan, adds Index Scan. Each inserted row costs about 0.702 us more; it pays off below 14700000.0 inserts per hour into its table. Index recharges(status, recharged_at) changes the plan of 4 workload queries. Measured: Q2 13.6 ms -> 0.0265 ms (513.0x faster); plan drops Gather, Seq Scan, adds Index Scan. Each inserted row costs about 1.06 us more; it pays off below 7360000.0 inserts per hour into its table. Index subscribers(plan_id, segment, activated_at) changes the plan of 4 workload queries. Measured: Q3 2.46 ms -> 0.0675 ms (36.5x faster); plan drops Materialize, adds Index Scan. Each inserted row costs about 0.5 us more; it pays off below 4980000.0 inserts per hour into its table. Index data_sessions(termination_cause, duration_s) changes the plan of 4 workload queries. Measured: Q2 34.4 ms -> 0.0235 ms (1460.0x faster); plan drops Gather, Seq Scan, adds nothing. Each inserted row costs about 1.71 us more; it pays off below 362000.0 inserts per hour into its table.",
+   "judge_template": {
+    "unsupported_claims": [],
+    "faithfulness": 5,
+    "relevance": 5,
+    "clarity": 5,
+    "covers_plan_change": true,
+    "covers_time_change": true,
+    "covers_trade_off": true,
+    "says_measured_or_predicted": true
+   }
+  }
+ ]
+}

@@ -681,3 +681,111 @@ failed, and the report says so instead of quietly changing the threshold.
   amplification while planning, chunked bodies. Each was reproduced against the real database
   first, then fixed and turned into a regression test.
 - *How do you know when a prediction is unreliable?* Risk flags with measured, wider ranges.
+
+## Stage 4: The index advisor
+
+### The task in one sentence
+Given a workload (queries and how often they run, plus how fast rows are inserted), recommend
+the few indexes that save the most total time, **prove the saving by measurement**, and explain
+the choice in plain language.
+
+### The pipeline
+1. **Candidates from plans, not SQL text** (`advisor/candidates.py`). We read the
+   `EXPLAIN (VERBOSE)` plan: aliases, CTEs and subqueries are already resolved there, so
+   `c.started_at` inside a CTE becomes `call_records.started_at`. Each filter/join/sort condition
+   string is parsed with pglast (never regex) and every column is checked against the catalog.
+   Column order follows the B-tree rule: equality columns first, then one range or sort column.
+   `LIKE 'abc%'` needs `text_pattern_ops` because the database collation is `en_US.utf8` (a plain
+   index sorts by linguistic rules, so a prefix isn't a contiguous range).
+2. **Screening with hypothetical indexes** (`advisor/screen.py`). HypoPG makes the planner
+   *believe* an index exists, without building it. One `EXPLAIN` per query per candidate set:
+   cheap (the dev run did 82,737 of them in 259 s). The Stage 2 latency model turns each
+   hypothetical plan into predicted milliseconds, which is what links the two halves of the product.
+3. **Workload-aware greedy selection** (`advisor/score.py`). Net benefit =
+   Σ (runs/hour × ms saved) − inserts/hour × extra ms per inserted row. Add the best candidate,
+   re-plan, repeat; stop when nothing clears max(absolute floor, 1% of current read time), at 5
+   indexes, or at a storage budget; then prune indexes made redundant by later ones. Greedy
+   because the exact problem (choose k of n with interactions) is exponential, and each added
+   index changes the value of the others.
+4. **Verification in a sandbox** (`advisor/verify.py`). Build the real indexes, then time every
+   query with and without them on the *same* build: `BEGIN; DROP INDEX …; EXPLAIN ANALYZE …;
+   ROLLBACK`. DDL is transactional in PostgreSQL, so the rollback restores the index instantly.
+   Rounds alternate ABBA so drift (caches warming, the laptop's turbo) hits both arms equally.
+5. **Explanation by an LLM, checked** (`advisor/explain.py`).
+
+### Why "measured" needs care
+- **Noise looks like speedups.** A 20 µs query unrelated to the index once came out "1.4×
+  faster". The fix was not to fiddle until it disappeared: first test the method for bias
+  (15 rounds: 13.5 vs 14.0 µs, none), then add an absolute floor (≥ 0.05 ms saved) to the ratio
+  and confidence-interval rules.
+- **Bootstrap confidence interval:** resample the rounds with replacement 2,000 times, take the
+  median each time; the middle 95% of those medians is the interval. "Helped" needs ≥ 1.2×, the
+  interval's lower end above 1, and the absolute floor.
+- **Leave-one-out per index:** an index set's total saving doesn't say which index earned it, so
+  each index is also measured with the others present and only itself dropped.
+- **Write cost is measured too:** insert a batch of sampled rows (new keys, later timestamps)
+  inside a transaction and roll it back, with and without the index; the difference per row is
+  the index's write overhead. It came out at 0.4–2 µs per row, so for this workload it only
+  matters at millions of inserts per hour; the results report that break-even rate per index.
+
+### Baselines: what "good" means
+- **Naive:** an index on every filtered or joined column. Usually fast reads, but many indexes,
+  more storage and write cost, and some regressions.
+- **Expert:** the hand-made `tuned` index config from Stage 1.
+- The advisor should come close to the best read time with far fewer indexes. Dev run
+  (generated templates, scale s): advisor 5 indexes / 94 MB, −53% read time; naive 30 / 241 MB,
+  −55%; expert 10 / 281 MB, −45%.
+
+### Leakage, again
+The deployed model trains on *all* labelled rows, including the hand-written queries used for
+the final advisor test, so it had effectively seen the exam. The final runs therefore use a
+hold-out model trained on generated templates only (`--train-source generated --no-promote`):
+the same "train generated → test hand-written" split as the Stage 2 headline.
+
+### Where the planner itself goes wrong: BitmapAnd regressions
+The 3 regressions in the dev run were all the same shape: the planner combined the new index's
+bitmap with an existing one (`BitmapAnd`) for queries already fast through `subscriber_id`.
+Building and AND-ing a second bitmap costs more than the rows it removes. Each lost 0.05–0.14 ms.
+Lesson: an index can make a query slower even when the optimizer chooses it, which is why
+verification measures every query, not only the ones the index was meant for.
+
+### HypoPG is an estimate too
+HypoPG's size estimate was 35.5 MB for an index that is really 8.1 MB: PostgreSQL 13+ B-trees
+deduplicate repeated keys, and a low-cardinality leading column (`termination_cause`) repeats a
+lot. Screening uses sizes only as a budget and tie-breaker; verification reports the real size.
+
+### The LLM explains, it never decides
+- **No user text reaches the model.** Its input is a "facts" document we build: index labels
+  and the DDL from catalog-checked names, plan operator names from a fixed list of PostgreSQL
+  node types, and our numbers. A prompt injection hidden in a SQL comment, string, alias or CTE
+  name has no path in: the security test shows those payloads *do* appear in EXPLAIN output and
+  do *not* appear in the prompt.
+- **Every answer is checked** against the facts: each number must match one (allowing for the
+  rounding it is written with), each `snake_case` name and index label must be in the facts,
+  each plan operator must be one the facts mention (longest names first, so "Bitmap Index Scan"
+  isn't misread as "Index Scan"), and no SQL may appear except the exact DDL given.
+- **Fallback:** no key, a timeout, an API error or a failed check → a deterministic template
+  built from the same facts. The UI says which one you're reading.
+- **Unicode trap:** the model writes U+2011 (non-breaking hyphen) and U+202F (narrow no-break
+  space); without NFKC normalisation, "Index‑Only Scan" fails a plain string match.
+- **Judging:** a *different* model grades answers with a fixed rubric; it also grades the
+  answers our checker rejected, which tells us whether the checker rejects real problems or just
+  unusual wording.
+
+### Predicted vs verified in the product
+`/api/advise` works against a target database, so it may only plan: HypoPG plus the latency
+model, labelled *predicted*. Measured, verified numbers come from the sandbox evaluation, which
+refuses any database not flagged `qc.sandbox = on` and only ever drops `qca_`-prefixed indexes.
+
+### Interview questions to be ready for
+- *Why not just index every column in WHERE?* Storage, write overhead, and regressions; the
+  naive baseline shows what that buys and costs, measured.
+- *How do you know an index helped?* A/B on one build via transactional DROP INDEX, ABBA order,
+  bootstrap CI, ratio and absolute thresholds, leave-one-out per index.
+- *Why HypoPG and not build every candidate?* Building 90 candidates at scale m takes minutes
+  each and writes gigabytes; planning with hypothetical ones takes milliseconds. Real builds only
+  for the few chosen.
+- *What stops the LLM from inventing a speedup?* It never sees anything but our facts, and an
+  answer with any number, name or operator not in the facts is replaced by the template.
+- *What can go wrong with greedy selection?* It can miss a pair that only helps together; the
+  pruning pass and verification catch the opposite case (an index made useless by a later one).
