@@ -420,3 +420,28 @@ aws ec2 wait instance-running --instance-ids i-06532610c18901528
 curl https://16-179-62-229.sslip.io/ready      # containers restart on their own (restart: unless-stopped)
 ```
 Or in the console: **EC2 → Instances → `querycast` → Instance state → Start**.
+
+---
+
+## Step 16 – Start again after the overnight stop (Claude, 2026-12-04, back to ~$0.04/h)
+
+The user refreshed the CLI login (`aws login --profile querycast --region ap-southeast-2`) first.
+```
+05:31:12Z  aws ec2 start-instances --instance-ids i-06532610c18901528      → stopped → pending
+05:31:31Z  aws ec2 wait instance-running                                    → running, t3.small, 16.179.62.229
+05:31:35Z  curl https://16-179-62-229.sslip.io/ready                        → {"status":"ready","database":"ok","model":"loaded","data":"ok"}
+```
+**The first restart since the resize needed no manual step:** about 23 s from "start" to a ready
+API. Docker starts on boot (systemd), the containers come back on their own
+(`restart: unless-stopped`), and Caddy reuses the certificate saved in its volume. The Elastic IP
+kept the address, so the sslip.io name and the certificate still match.
+
+Checks after the start:
+| Check | Result |
+|---|---|
+| `GET /api/info` | model `gbm_20261203T172340Z`, reference "AWS m7i-flex.large", `plans_match_reference: true` |
+| predict (point lookup on `subscribers`, scale l) | 200, 0.015 ms (range 0.006–0.035), fast |
+| `DROP TABLE subscribers` | 422 (refused) |
+| `http://` | 308 redirect to `https://` |
+
+Running costs ~$0.04/h again (~$28/month). Stop it with Step 15's command when not demoing.

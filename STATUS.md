@@ -1,18 +1,19 @@
 # QueryCast — Status
 
-_Last updated: 2026-12-03_
+_Last updated: 2026-12-04_
 
 ## Current stage
 
-**Stage 3 complete. Next: Stage 4, Index advisor** (candidate generation, HypoPG screening,
-sandbox verification, workload-aware scoring, LLM explanation; see source of truth §8). Plan it
-first (`docs/stage-4-plan.md`) before writing code.
+**Stage 4, Index advisor: plan written, waiting for the user's review before any code.**
+Plan: [docs/stage-4-plan.md](docs/stage-4-plan.md) (Part A core + offline evaluation, Part B live
+advice, Part C live sandbox verification after a go/no-go check). Next step: Part A task 1 (spike:
+prove `DROP INDEX … ROLLBACK` A/B timing). Docker Desktop must be running.
 
 **Live demo: https://16-179-62-229.sslip.io** (EC2 `t3.small`, Sydney, ~$28/month).
 
-**The instance was STOPPED on 2026-12-03 evening to save cost (user's request).** First thing next
-session: `aws ec2 start-instances --instance-ids i-06532610c18901528`, then check that `/ready` comes back
-without manual steps (the first restart since the resize; see AWS log Step 15).
+**Running again since 2026-12-04 05:31 UTC** (~$0.04/h). The first restart after the resize needed no
+manual step: `/ready` was up ~23 s after `start-instances` (AWS log Step 16). Stop it with Step 15
+when not demoing.
 
 ## Completed stages
 
@@ -115,6 +116,11 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
 
 ## Blockers / needs the human
 
+- **Found while planning Stage 4 (fix in Part A task 3):** `querycast_api` can EXECUTE `hypopg_*`
+  (PostgreSQL's default PUBLIC grant). Not exploitable today because the guard's function allowlist
+  refuses them, but one defense layer is missing. Also, `bench_m` on the server is in the `tuned`
+  index config while xs/s/l are `fk` (left over from the shuffled collection); pin them in Part B.
+
 - AWS: budget created by the user (2026-12-03). Root MFA still to do (user postponed it).
 - AWS account facts (checked 2026-12-03): new AWS "projects" console on the **Free plan**: $120
   credits, 183 days left (ends ~2027-06-04 unless upgraded). The user signs in through the
@@ -187,8 +193,19 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
 | 2026-12-03 | Server: Ubuntu 24.04 LTS, Docker from Docker's apt repo, SSM instead of SSH, IMDSv2, encrypted disk, 2 GB swap | No inbound admin port; Compose ≥ 2.24 needed for `!reset`; swap lets the 2 GB box slow down instead of killing processes |
 | 2026-12-03 | Live k6 threshold (p95 < 250 ms) left failing and reported, not loosened | From India one round trip to Sydney is ~400 ms; the server's share (~6 ms) is measured separately |
 | 2026-12-03 | `OMP_NUM_THREADS=2` for the API container | One-row predictions don't benefit from 24 threads; under `pids_limit` LightGBM crashed the API (found by running the prod overlay locally) |
+| 2026-12-04 | HypoPG screening is allowed against a target (plan-only): dedicated `querycast_advisor` role, READ ONLY transaction, `hypopg_reset()` on every pool checkout/return | Changes nothing on disk; checked that it works in a READ ONLY transaction; real indexes and timed runs stay in the sandbox |
+| 2026-12-04 | Revoke EXECUTE on `hypopg_*` from PUBLIC | Found that the internet-facing role could call them; pooled connections would let one user's hypothetical index skew another's prediction |
+| 2026-12-04 | Stage 2 predictor scores hypothetical plans (ms, not cost units); its error there is measured | Links the two halves of the product; no assumed accuracy |
+| 2026-12-04 | A/B timing by transactional `DROP INDEX … ROLLBACK` on one build, ABBA rounds, bootstrap CI; "helped" = ≥ 1.2× with CI lower bound > 1 | Tested `hypopg_hide_index`: hides the index from EXPLAIN but not from EXPLAIN ANALYZE, so it can't be used for timing |
+| 2026-12-04 | Write cost = measured per-row insert overhead (rolled-back batch of sampled rows) × scenario insert rate; storage is a budget, not a price | Measured, not estimated; no honest ms-per-MB exchange rate |
+| 2026-12-04 | The LLM sees only catalog-checked facts, never user text; every answer checked against the facts, template fallback | Removes the prompt-injection path instead of filtering it; "explains, doesn't decide" |
+| 2026-12-04 | Job queue: Postgres table with `SKIP LOCKED`, not Redis | One worker on a 2 GB box; durable; one fewer service. Redis/RQ when several workers are needed |
+| 2026-12-04 | Sandbox = separate Postgres container regenerated from the same seed, on a network the API isn't on | Identical data without copying; isolation from the target and from the internet-facing service |
+| 2026-12-04 | Advisor thresholds tuned on generated templates; hand-written templates are the one-time final test; `tuned` config is the expert baseline | Same no-leakage rule as Stage 2 |
 
 ## Open questions
 
-- Job queue library: decide in Stage 4.
-- LLM judge for DeepEval (Groq model vs other): decide in Stage 4.
+- ~~Job queue library~~ Decided 2026-12-04: Postgres table + `SKIP LOCKED` (see decision log).
+- ~~LLM judge~~ Decided 2026-12-04: a different, larger Groq model than the explainer; DeepEval only
+  if it passes pip-audit in a separate dependency group.
+- Part C (live sandbox verification on the t3.small): go/no-go after measuring memory and run time.
