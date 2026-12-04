@@ -124,21 +124,25 @@ def index_facts(
     read_gain_ms_per_hour: float | None = None,
     break_even_inserts_per_hour: float | None = None,
 ) -> dict[str, Any]:
-    """Facts for one index. `queries`: [{ms_before, ms_after, operators_before, operators_after}].
+    """Facts for one index. `queries`: [{ms_before, ms_after, operators_before, operators_after}],
+    each optionally with `query`, its label in the workload ("Q3"; only `Q<digits>` is accepted).
 
     `label` and `ddl` must come from a `Candidate` (catalog-checked names). Query texts are never
-    included; queries are numbered Q1, Q2... in the order given.
+    included; queries without a label are numbered Q1, Q2... in the order given.
     """
     if status not in ("verified", "predicted"):
         raise ValueError("status must be 'verified' or 'predicted'")
     qs = []
     for i, q in enumerate(queries, 1):
+        tag = q.get("query", f"Q{i}")
+        if not isinstance(tag, str) or not _QUERY_TAG.fullmatch(tag):
+            raise ValueError("query labels must look like Q1, Q2, ...")
         before, after = float(q["ms_before"]), float(q["ms_after"])
         ops_before = operators(q.get("operators_before", ()))
         ops_after = operators(q.get("operators_after", ()))
         qs.append(
             {
-                "query": f"Q{i}",
+                "query": tag,
                 "ms_before": _sig(before),
                 "ms_after": _sig(after),
                 "times_faster": _sig(before / after) if after > 0 else None,
@@ -340,6 +344,11 @@ def check(text: str, facts: dict[str, Any]) -> list[str]:
 # ---------------------------------------------------------------------- template
 
 
+def _num(v: float) -> str:
+    """A fact as people write it: 117.0 -> "117", 4790000.0 -> "4,790,000", 0.654 -> "0.654"."""
+    return f"{int(v):,}" if float(v).is_integer() else f"{v:,}"
+
+
 def template(facts: dict[str, Any]) -> str:
     """Deterministic explanation from the facts (used whenever the LLM can't be)."""
     parts = []
@@ -348,12 +357,16 @@ def template(facts: dict[str, Any]) -> str:
         line = f"Index {ix['index']}"
         if ix.get("size_mb") is not None:
             line += f" ({ix['size_mb']} MB)"
-        line += f" changes the plan of {ix['queries_changed']} workload queries."
+        n = ix["queries_changed"]
+        line += f" changes the plan of {n} workload {'query' if n == 1 else 'queries'}."
         best = max(ix["queries"], key=lambda q: q.get("times_faster") or 0, default=None)
         if best:
-            line += f" {kind}: {best['query']} {best['ms_before']} ms -> {best['ms_after']} ms"
+            line += (
+                f" {kind}: {best['query']} {_num(best['ms_before'])} ms -> "
+                f"{_num(best['ms_after'])} ms"
+            )
             if best.get("times_faster") is not None:
-                line += f" ({best['times_faster']}x faster)"
+                line += f" ({_num(best['times_faster'])}x faster)"
             removed, added = best.get("operators_removed"), best.get("operators_added")
             if removed or added:
                 line += f"; plan drops {', '.join(removed) or 'nothing'}"
@@ -363,8 +376,8 @@ def template(facts: dict[str, Any]) -> str:
             line += f" Each inserted row costs about {ix['extra_work_per_inserted_row_us']} us more"
             if ix.get("break_even_inserts_per_hour"):
                 line += (
-                    f"; it pays off below {ix['break_even_inserts_per_hour']} inserts per hour"
-                    " into its table"
+                    f"; it pays off below {_num(ix['break_even_inserts_per_hour'])} inserts"
+                    " per hour into its table"
                 )
             line += "."
         parts.append(line)
