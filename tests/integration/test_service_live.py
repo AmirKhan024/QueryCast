@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from querycast.api.examples import EXAMPLES
+from querycast.api.examples import EXAMPLES, workload_queries
 from querycast.data import spec as S
 from querycast.predictor.features import plan_features
 from querycast.service.guard import check_sql, explain_sql
@@ -47,8 +47,9 @@ def test_examples_predict_on_real_plans(explainer, test_scale):
     for ex in EXAMPLES:
         if ex["title"].startswith("Refused"):
             continue
-        r = svc.predict(ex["sql"], test_scale, schemas)
-        assert r["predicted_ms"] > 0 and r["plan"]["node"], ex["title"]
+        for sql in workload_queries(ex["sql"]):
+            r = svc.predict(sql, test_scale, schemas)
+            assert r["predicted_ms"] > 0 and r["plan"]["node"], ex["title"]
 
 
 def test_verbose_plans_give_the_same_features_as_plain_plans(settings, bench_schema):

@@ -29,7 +29,10 @@ export const options = {
 
 export function setup() {
   const r = http.get(`${BASE}/api/examples`);
-  return r.json().filter((e) => !e.title.startsWith("Refused")).map((e) => e.sql);
+  // single-query examples only: "Workload:" ones hold several queries (for index advice)
+  return r.json()
+    .filter((e) => !e.title.startsWith("Refused") && !e.title.startsWith("Workload"))
+    .map((e) => e.sql);
 }
 
 export default function (sqls) {

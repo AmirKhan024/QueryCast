@@ -1,8 +1,11 @@
 """Example queries for the UI, taken from the hand-written benchmark templates (`templates.py`).
 
 They run against the synthetic telecom schema: subscribers, plans, devices, cell_towers,
-call_records (CDRs), data_sessions and recharges.
+call_records (CDRs), data_sessions and recharges. A "Workload:" example holds several queries,
+each ending with ";" at the end of a line, for index advice (`workload_queries` splits it).
 """
+
+import re
 
 EXAMPLES: list[dict[str, str]] = [
     {
@@ -48,7 +51,24 @@ EXAMPLES: list[dict[str, str]] = [
         "ORDER BY d.device_id\nLIMIT 10",
     },
     {
+        "title": "Workload: 3 queries for index advice (press Recommend indexes)",
+        "sql": "SELECT count(*) FROM call_records\n"
+        "WHERE started_at >= '2026-07-01'::timestamptz\n"
+        "  AND started_at < '2026-07-02'::timestamptz;\n\n"
+        "SELECT subscriber_id, msisdn, status FROM subscribers\n"
+        "WHERE msisdn = '916184356664';\n\n"
+        "SELECT cell_id, sum(bytes_down) AS bytes\nFROM data_sessions\n"
+        "WHERE started_at >= '2026-07-01'::timestamptz\n"
+        "  AND started_at < '2026-07-01 06:00'::timestamptz\n"
+        "GROUP BY cell_id;",
+    },
+    {
         "title": "Refused: tries to delete data",
         "sql": "WITH gone AS (DELETE FROM subscribers RETURNING *)\nSELECT count(*) FROM gone",
     },
 ]
+
+
+def workload_queries(sql: str) -> list[str]:
+    """Split a workload example like the UI does: ";" at the end of a line ends a query."""
+    return [q.strip() for q in re.split(r";[ \t]*(?:\r?\n|$)", sql) if q.strip()]
