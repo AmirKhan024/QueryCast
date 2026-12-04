@@ -4,11 +4,13 @@ _Last updated: 2026-12-04_
 
 ## Current stage
 
-**Stage 4, Index advisor: Part A complete (final measured test + LLM eval done); Part B endpoint +
-UI built and tested locally, not deployed.** Report (partial): [reports/stage-4-advisor.md](reports/stage-4-advisor.md).
+**Stage 4, Index advisor: Part A complete (final measured test + LLM eval done); Part B deployed
+live 2026-12-04 (predicted advice, template explanations until `COFFEE` is on the server);
+regression guard built, evaluation running.** Report (partial): [reports/stage-4-advisor.md](reports/stage-4-advisor.md).
 Plan: [docs/stage-4-plan.md](docs/stage-4-plan.md) (Part A core + offline evaluation, Part B live
 advice, Part C live sandbox verification after a go/no-go check). User approved the plan 2026-12-04.
-Nothing pushed since c255568: deploying Part B needs the user's OK (push + server `.env` changes).
+2026-12-04: the user approved the push and said "do whatever you think is best for landing a job,
+you are the brain"; pushed and deployed (AWS log Step 17).
 
 ## Stage 4 progress
 
@@ -122,8 +124,18 @@ Nothing pushed since c255568: deploying Part B needs the user's OK (push + serve
       bundles) accepted 96.9%, template flagged 1/32 (was 18/49). Residual: answers can pass
       the checker with wrong reasoning (4/31 misstate the plan change). Report section
       "LLM explainer".
-- [ ] B2 deploy (needs approval: push + server `.env` + role script + pin schemas to `fk`) ·
-      regression-aware verification · C go/no-go
+- [x] **B2 deploy** (AWS log Step 17): pushed, `QC_ADVISOR_PASSWORD` generated on the server,
+      advisor role created (HypoPG: advisor yes, API/reader no), all bench schemas on `fk`
+      (`bench_m` was `tuned`; new `querycast-data indexes` command). Live `/api/advise`: 3
+      queries in 1.5 s from India, 0.14 s screening on the server; HypoPG call → 422. Mistake:
+      a `tools` run without the prod overlay recreated the db without its memory cap (~1 min of
+      `/ready` unavailable); fixed, documented.
+- [ ] **Regression guard** (`advisor_guarded:*` in `evaluate.py`): ban an index whose own
+      leave-one-out run shows a query it serves ≥ 1 ms slower per run (significant by the
+      `regressed` rule), re-run greedy without it, re-measure, ≤ 3 rounds. Runs: dev generated m;
+      clean test = generated seed 777 (60 templates no model has seen) at s and m; second look at
+      hand-written s and m (labelled as such: the hand-written set motivated the rule).
+- [ ] `COFFEE` on the server (the user adds it via Session Manager, AWS log Step 17) · C go/no-go
 
 **Live demo: https://16-179-62-229.sslip.io** (EC2 `t3.small`, Sydney, ~$28/month).
 
@@ -324,6 +336,9 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
 | 2026-12-04 | LLM eval uses our own rubric judge (different Groq model), not DeepEval | The deterministic checker does the faithfulness work; DeepEval would add a large dependency tree for a 1-call rubric |
 | 2026-12-04 | Explainer `openai/gpt-oss-20b` (reasoning low), judge `qwen/qwen3.8-27b` (reasoning off) | Chosen from Groq's current list by test calls; judge differs from the explainer (no self-grading) |
 | 2026-12-04 | `/api/advise` returns predictions only (HypoPG + latency model), labelled as such; measured verification stays offline | A target database is never written to; live sandbox verification is Part C's go/no-go |
+| 2026-12-04 | Regression guard threshold: a significant regression of ≥ 1 ms per run bans an index (configurable `--guard-min-loss-ms`) | A policy choice, not fitted: dev regressions are all ≤ 0.15 ms (a strict rule would ban the best index to save 0.14 ms on one query), the test regressions were 11.7–300 ms |
+| 2026-12-04 | Clean test for generated workloads = another generator seed (777), training-pool duplicates removed | The hold-out model trained on the default-seed templates; the hand-written set is used up |
+| 2026-12-04 | Server tools runs use both compose files | A base-file-only `run` recreated the db container without the prod caps |
 | 2026-12-04 | The checker allows half a unit of the last written digit ("11 ms" for 11.2) and 0.6% relative | Faithful rounding shouldn't fail; invented numbers still do (tests) |
 
 ## Open questions
