@@ -1,9 +1,10 @@
 # Stage 4: Index advisor — Report
 
 **Dates:** 2026-12-04 → (in progress)
-**Status:** partial. Part A (advisor core + offline measured evaluation + checked LLM explainer)
-complete; Part B endpoint and UI built and tested locally, **not deployed** (needs a push and
-server `.env` changes, awaiting approval); Part C (live sandbox verification) not started.
+**Status:** Part A (advisor core + offline measured evaluation + checked LLM explainer) and the
+regression guard evaluation complete; Part B (`/api/advise` + UI) **deployed** to the live demo
+(AWS log Step 17); LLM explanations on the server wait for `COFFEE` there; Part C (live sandbox
+verification) not started.
 
 ## Goal
 Recommend the few indexes that save a workload the most total time, prove the saving by
@@ -87,7 +88,48 @@ save the most, but the summed loss per execution of the regressed queries was 46
 vs 0 (expert) and 41.2 (naive) at s, and 584 vs 513 and 544 ms at m. At m the expert set has the
 same `daily_active_callers` regressions (93–289 ms): any index on `call_records` time ranges
 triggers that `BitmapAnd`, hand-made or not. Per-query list: `advisor-summary.md`. Not fixed here: the hand-written set is the one-time
-test, and changing the rule after looking at it would tune on the test (see Next).
+test, and changing the rule after looking at it would tune on the test (the guard below was
+therefore tested on fresh generated templates first).
+
+### Regression guard (strict option)
+After verification, each index is checked for measured harm: an index is **banned** if a query it
+serves is significantly slower (`regressed`: ≤ 1/1.2×, bootstrap CI below 1, ≥ 0.05 ms) by at least
+**1 ms per run**, shown either by its own leave-one-out A/B or by the set's A/B when that query's
+plan uses only this index. Greedy then re-selects without the banned indexes and the new set is
+measured again (≤ 3 re-selections). Same-plan slowdowns are timing noise and blame no index.
+
+The rule was built on development data (generated templates, default seed, scale m). The second
+kind of evidence was added after that run showed a 9.8 ms regression the leave-one-out check
+missed (two separate noisy A/Bs disagreed); unit tests use its real timings. Test results
+(read_only profile; "ms lost" = summed slowdown per execution of the regressed queries whose plan
+changed):
+
+| Workload (scale) | Role | Expert: cut / ms lost | Advisor: cut / ms lost | **Advisor + guard: cut / ms lost** | Guard indexes |
+|---|---|---|---|---|---|
+| generated, seed 777 (s) | clean test | 68.6% / 0.5 | 80.5% / 2.4 | **76.2% / 0.1** | 5 |
+| generated, seed 777 (m) | clean test | 73.2% / 233.6 | 83.7% / 221.8 | **67.6% / 1.4** | 4 |
+| hand-written (s) | second look | 61.8% / 0.0 | 67.7% / 45.5 | **32.7% / 0.8** | 5 |
+| hand-written (m) | second look | 64.7% / 480.0 | 73.7% / 576.0 | **28.0% / 0.0** | 3 |
+
+Sources: `advisor-eval-generated-{s,m}-fk-20261204T125645Z/T131619Z.json`,
+`advisor-eval-handwritten-{s,m}-fk-20261204T142000Z/T143658Z.json`; full tables, banned indexes
+per round and the queries behind each ban: `reports/stage-4-results/guard-summary.md`.
+
+- **It removes the regressions** (576 → 0 ms lost at hand-written m, 222 → 1.4 at seed-777 m)
+  **but costs 4–46 points of read-time cut**, and in three of four runs ends below the expert set.
+  The ban is per index and global: `call_records(started_at)` and `data_sessions(started_at)` save
+  time on dozens of queries but slow a few, so they go; their replacements slow other queries and
+  go too (up to 4 rounds of bans at m).
+- **Decision: the default recommendation stays the verified set (largest measured saving); the
+  guard's set is reported next to it as the strict "no measured slowdowns" option**, for workloads where one query's latency matters
+  more than the total. The trade-off is now measured instead of assumed.
+- **Reproducible:** the verified advisor's read-time cut in three independent runs was 69.0 / 68.3 /
+  67.7% (hand-written s) and 75.7 / 74.8 / 73.7% (m); v2 (leave-one-out only) and v3 guard
+  results differ by ≤ 1.1 points.
+- **Noise caveat:** in the later runs the laptop measured about 2× slower (313 vs 167 s per 100 queries; likely thermal throttling), and the
+  "before" read time differed between sets by up to 1.74× (hand-written m), so absolute ms/h are not
+  comparable across sets within those runs. Read-time cut is: each set's with/without arms are
+  interleaved in the same rounds.
 
 ### LLM explainer
 Explainer `openai/gpt-oss-20b`, judge `qwen/qwen3.8-27b` (a different model, fixed rubric). Golden
@@ -115,7 +157,7 @@ helped, its write cost, the advisor's sets).
 ### Tests
 | Check | Result | Command |
 |---|---|---|
-| All tests | 550 passed (280 unit) | `uv run pytest` |
+| All tests | 557 passed (441 not marked integration) | `uv run pytest` |
 | Advisor integration | catalog (241 real plans parse), screening, verifier, evaluation harness, advise service | `uv run pytest tests/integration` |
 | Security | HypoPG only for the advisor role; 6 HypoPG attacks on the guard; prompt-injection payloads reach EXPLAIN output but never the prompt; hostile SQL refused before `/api/advise` connects | `uv run pytest evals/security` |
 
@@ -131,14 +173,15 @@ helped, its write cost, the advisor's sets).
 - Full list with reasons: STATUS.md decision log (2026-12-04 rows).
 
 ## Known issues / limitations
-- Regressions as above; verification drops only indexes with non-positive *net* benefit.
+- Regressions as above in the default mode; the strict guard removes them at a large saving cost.
 - Scenario frequencies and write profiles are inputs, not observed traffic.
 - One machine (laptop), one start config (`fk`); `pk_only` not run.
 - `/api/advise` write costs are the measured per-table calibration, not per-index.
-- Not deployed: the server needs the advisor role/password, schemas pinned to `fk`, and `COFFEE`.
+- The server has no `COFFEE` yet, so the live demo shows template explanations, not LLM ones.
+- The guard runs offline only (it needs a sandbox); `/api/advise` is predicted-only.
 
 ## Next
-- Regression-aware verification (e.g. reject or flag an index whose leave-one-out run regresses a
-  query by more than a threshold; offer the composite that fixes it), developed on generated
-  templates, then re-tested on a fresh measurement.
-- Part B deploy (after approval), Part C go/no-go for a live sandbox.
+- Query-level instead of index-level handling: keep a high-value index and report the queries it
+  measurably slows (with the slowdown), instead of banning it for the whole workload. Develop on
+  generated default-seed templates, test on another fresh seed.
+- Part C go/no-go for a live sandbox.

@@ -772,6 +772,44 @@ lot. Screening uses sizes only as a budget and tie-breaker; verification reports
   answers our checker rejected, which tells us whether the checker rejects real problems or just
   unusual wording.
 
+### The regression guard: a fix that worked, and what it cost
+**Problem.** The advisor maximises *total* time saved. A set can save 400 seconds an hour overall
+and still make one query 300 ms slower every time it runs; on hand-written queries one became
+66× slower. The planner picks those plans, and our model follows the planner, so screening can't
+see it. Only measurement can.
+
+**Rule (`offenders` in `advisor/evaluate.py`).** After building and measuring the set, an index
+is banned if a query it serves got *significantly* slower (`regressed`: ≤ 1/1.2×, bootstrap CI
+entirely below 1, ≥ 0.05 ms) by at least 1 ms per run. Then greedy picks again without it, and
+the new set is measured again, up to 3 times. Two kinds of evidence count:
+- *leave-one-out*: drop only this index from the set; the query gets faster again;
+- *set-level*: the query is slower with the whole set and its plan uses exactly one of the set's
+  indexes, so nothing else can be responsible. If the plan is the same with and without the
+  indexes, the "slowdown" is timing noise and blames nobody.
+
+The second kind was added after a development run: a query was 9.8 ms slower with the set, its
+plan used one index, but that index's own leave-one-out A/B (a separate, noisy measurement) was
+not significant. Two noisy measurements of the same thing can disagree; when there's only one
+suspect, the first is already enough.
+
+**Result (clean test on unseen generated templates, plus a second look at hand-written ones).**
+Slowdowns went to almost zero (576 → 0 ms lost per run; 222 → 1.4). But read-time cut fell by
+4–46 points, often below the hand-made expert set. Why: the ban is per index and global. The
+best index (`call_records(started_at)`) helps dozens of queries and slows a few; banning it loses
+all of that, its replacements slow other queries, and they get banned too.
+
+**Decision.** Default = largest measured saving; the guarded set is reported next to it as a strict option for when a
+single query's latency matters more than the total. The better next idea is query-level: keep the
+index and report which queries it slows. Not tried on these test sets, because tuning a rule on
+the test you report would be leakage. It has to be developed on development data and then tested
+on a new fresh seed.
+
+**Lessons worth saying in an interview.**
+- A safety rule that's too blunt can cost more than the problem; measure both sides.
+- With timing noise, check repeatability: the same method run three times gave 69.0 / 68.3 /
+  67.7%. Compare ratios measured in the same rounds (with/without interleaved), not absolute
+  numbers from different times: the laptop slowed ~2× mid-run, likely from heat.
+
 ### Predicted vs verified in the product
 `/api/advise` works against a target database, so it may only plan: HypoPG plus the latency
 model, labelled *predicted*. Measured, verified numbers come from the sandbox evaluation, which
@@ -789,3 +827,9 @@ refuses any database not flagged `qc.sandbox = on` and only ever drops `qca_`-pr
   answer with any number, name or operator not in the facts is replaced by the template.
 - *What can go wrong with greedy selection?* It can miss a pair that only helps together; the
   pruning pass and verification catch the opposite case (an index made useless by a later one).
+- *Your advisor made a query slower. What did you do?* Measured it, built a guard that bans the
+  responsible index, tested it on workloads nothing had seen: it removed the slowdowns but cut
+  the total saving by up to 46 points, so its set is reported as a strict option next to the default. Numbers in the
+  stage-4 report.
+- *How do you know which index caused a slowdown?* Leave-one-out A/B per index, or the plan:
+  if the slower plan uses only one of the new indexes, that's the one; same plan both ways = noise.

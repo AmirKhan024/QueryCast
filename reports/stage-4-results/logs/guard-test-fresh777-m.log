@@ -1,0 +1,97 @@
+=== --scale m --source generated --gen-seed 777 10:16:27Z
+2026-12-04 15:46:31,242 INFO bench_m/fk: 175 queries
+2026-12-04 15:47:50,100 INFO   advisor[read_only]: ['call_records(started_at)', 'recharges(recharged_at)', 'data_sessions(duration_s)', 'data_sessions(started_at)', 'subscribers(msisdn text_pattern_ops)'] (66s)
+2026-12-04 15:48:57,337 INFO   advisor[data_rate]: ['call_records(started_at)', 'recharges(recharged_at)', 'data_sessions(duration_s)', 'data_sessions(started_at)', 'subscribers(msisdn text_pattern_ops)'] (67s)
+2026-12-04 15:50:11,080 INFO   advisor[heavy_100x]: ['call_records(started_at)', 'recharges(recharged_at)', 'data_sessions(duration_s)', 'data_sessions(started_at)', 'subscribers(msisdn text_pattern_ops)'] (74s)
+2026-12-04 15:50:11,182 INFO   measuring 26 indexes: ['call_records(call_type)', 'call_records(charge)', 'call_records(direction)', 'call_records(result)', 'call_records(started_at)', 'cell_towers(city)', 'cell_towers(region)', 'cell_towers(technology)', 'data_sessions(bytes_up)', 'data_sessions(duration_s)', 'data_sessions(rat)', 'data_sessions(started_at)', 'data_sessions(termination_cause)', 'devices(brand)', 'devices(first_seen_at)', 'devices(os)', 'plans(monthly_fee)', 'plans(plan_type)', 'recharges(amount)', 'recharges(channel)', 'recharges(recharged_at)', 'recharges(status)', 'subscribers(activated_at)', 'subscribers(home_region)', 'subscribers(segment)', 'subscribers(status)']
+2026-12-04 15:51:23,142 INFO     25/175 queries (72s)
+2026-12-04 15:52:23,331 INFO     50/175 queries (132s)
+2026-12-04 15:53:07,374 INFO     75/175 queries (176s)
+2026-12-04 15:54:07,825 INFO     100/175 queries (237s)
+2026-12-04 15:55:03,468 INFO     125/175 queries (292s)
+2026-12-04 15:55:39,723 INFO     150/175 queries (329s)
+2026-12-04 15:56:21,790 INFO     175/175 queries (371s)
+2026-12-04 15:56:22,410 INFO   measuring 10 indexes: ['subscribers(home_region, status)', 'call_records(subscriber_id, started_at)', 'call_records(cell_id, started_at)', 'call_records(started_at)', 'data_sessions(subscriber_id, started_at)', 'data_sessions(device_id, started_at)', 'data_sessions(cell_id, started_at)', 'data_sessions(started_at)', 'recharges(subscriber_id, recharged_at)', 'recharges(recharged_at)']
+2026-12-04 15:57:34,986 INFO     25/175 queries (73s)
+2026-12-04 15:58:28,049 INFO     50/175 queries (126s)
+2026-12-04 15:59:08,976 INFO     75/175 queries (167s)
+2026-12-04 16:00:00,357 INFO     100/175 queries (218s)
+2026-12-04 16:00:42,872 INFO     125/175 queries (260s)
+2026-12-04 16:01:16,625 INFO     150/175 queries (294s)
+2026-12-04 16:02:12,248 INFO     175/175 queries (350s)
+2026-12-04 16:02:12,697 INFO   measuring 5 indexes: ['call_records(started_at)', 'recharges(recharged_at)', 'data_sessions(duration_s)', 'data_sessions(started_at)', 'subscribers(msisdn text_pattern_ops)']
+2026-12-04 16:03:03,806 INFO     25/175 queries (51s)
+2026-12-04 16:03:46,949 INFO     50/175 queries (94s)
+2026-12-04 16:04:19,676 INFO     75/175 queries (127s)
+2026-12-04 16:05:01,287 INFO     100/175 queries (169s)
+2026-12-04 16:05:38,866 INFO     125/175 queries (206s)
+2026-12-04 16:06:09,436 INFO     150/175 queries (237s)
+2026-12-04 16:06:42,005 INFO     175/175 queries (269s)
+2026-12-04 16:09:49,470 INFO   write overhead: call_records(call_type)
+2026-12-04 16:09:56,911 INFO   write overhead: call_records(cell_id, started_at)
+2026-12-04 16:10:03,287 INFO   write overhead: call_records(charge)
+2026-12-04 16:10:09,639 INFO   write overhead: call_records(direction)
+2026-12-04 16:10:14,032 INFO   write overhead: call_records(result)
+2026-12-04 16:10:18,527 INFO   write overhead: call_records(started_at)
+2026-12-04 16:10:22,431 INFO   write overhead: call_records(subscriber_id, started_at)
+2026-12-04 16:10:28,299 INFO   write overhead: cell_towers(city)
+2026-12-04 16:10:28,656 INFO   write overhead: cell_towers(region)
+2026-12-04 16:10:28,849 INFO   write overhead: cell_towers(technology)
+2026-12-04 16:10:29,044 INFO   write overhead: data_sessions(bytes_up)
+2026-12-04 16:10:36,308 INFO   write overhead: data_sessions(cell_id, started_at)
+2026-12-04 16:10:40,980 INFO   write overhead: data_sessions(device_id, started_at)
+2026-12-04 16:10:46,062 INFO   write overhead: data_sessions(duration_s)
+2026-12-04 16:10:49,864 INFO   write overhead: data_sessions(rat)
+2026-12-04 16:10:53,617 INFO   write overhead: data_sessions(started_at)
+2026-12-04 16:10:57,491 INFO   write overhead: data_sessions(subscriber_id, started_at)
+2026-12-04 16:11:02,400 INFO   write overhead: data_sessions(termination_cause)
+2026-12-04 16:11:06,473 INFO   write overhead: devices(brand)
+2026-12-04 16:11:08,189 INFO   write overhead: devices(first_seen_at)
+2026-12-04 16:11:09,441 INFO   write overhead: devices(os)
+2026-12-04 16:11:10,768 INFO   write overhead: plans(monthly_fee)
+2026-12-04 16:11:10,974 INFO   write overhead: plans(plan_type)
+2026-12-04 16:11:11,114 INFO   write overhead: recharges(amount)
+2026-12-04 16:11:12,586 INFO   write overhead: recharges(channel)
+2026-12-04 16:11:13,839 INFO   write overhead: recharges(recharged_at)
+2026-12-04 16:11:15,074 INFO   write overhead: recharges(status)
+2026-12-04 16:11:16,289 INFO   write overhead: recharges(subscriber_id, recharged_at)
+2026-12-04 16:11:17,670 INFO   write overhead: subscribers(activated_at)
+2026-12-04 16:11:18,993 INFO   write overhead: subscribers(home_region)
+2026-12-04 16:11:20,218 INFO   write overhead: subscribers(home_region, status)
+2026-12-04 16:11:21,502 INFO   write overhead: subscribers(msisdn text_pattern_ops)
+2026-12-04 16:11:22,704 INFO   write overhead: subscribers(segment)
+2026-12-04 16:11:23,903 INFO   write overhead: subscribers(status)
+2026-12-04 16:12:24,694 INFO   guard[read_only] round 1: banned ['data_sessions(started_at)'] -> ['call_records(started_at)', 'recharges(recharged_at)', 'data_sessions(duration_s)', 'data_sessions(rat, termination_cause, started_at)', 'subscribers(msisdn text_pattern_ops)']
+2026-12-04 16:12:24,695 INFO   measuring 5 indexes: ['call_records(started_at)', 'recharges(recharged_at)', 'data_sessions(duration_s)', 'data_sessions(rat, termination_cause, started_at)', 'subscribers(msisdn text_pattern_ops)']
+2026-12-04 16:13:06,165 INFO     25/175 queries (41s)
+2026-12-04 16:13:50,769 INFO     50/175 queries (86s)
+2026-12-04 16:14:19,512 INFO     75/175 queries (115s)
+2026-12-04 16:14:58,771 INFO     100/175 queries (154s)
+2026-12-04 16:15:33,151 INFO     125/175 queries (188s)
+2026-12-04 16:15:59,887 INFO     150/175 queries (215s)
+2026-12-04 16:16:28,973 INFO     175/175 queries (244s)
+2026-12-04 16:20:07,441 INFO   guard[read_only] round 2: banned ['data_sessions(duration_s)', 'data_sessions(rat, termination_cause, started_at)'] -> ['call_records(started_at)', 'recharges(recharged_at)', 'data_sessions(cell_id, started_at)', 'subscribers(msisdn text_pattern_ops)']
+2026-12-04 16:20:07,442 INFO   measuring 4 indexes: ['call_records(started_at)', 'recharges(recharged_at)', 'data_sessions(cell_id, started_at)', 'subscribers(msisdn text_pattern_ops)']
+2026-12-04 16:20:47,065 INFO     25/175 queries (40s)
+2026-12-04 16:21:28,349 INFO     50/175 queries (81s)
+2026-12-04 16:21:57,082 INFO     75/175 queries (110s)
+2026-12-04 16:22:35,640 INFO     100/175 queries (148s)
+2026-12-04 16:23:08,533 INFO     125/175 queries (181s)
+2026-12-04 16:23:34,927 INFO     150/175 queries (207s)
+2026-12-04 16:24:13,306 INFO     175/175 queries (246s)
+2026-12-04 16:27:41,136 INFO   guard[read_only] round 3: banned ['data_sessions(cell_id, started_at)'] -> ['call_records(started_at)', 'recharges(recharged_at)', 'subscribers(msisdn text_pattern_ops)', 'data_sessions(subscriber_id, started_at)']
+2026-12-04 16:27:41,136 INFO   measuring 4 indexes: ['call_records(started_at)', 'recharges(recharged_at)', 'subscribers(msisdn text_pattern_ops)', 'data_sessions(subscriber_id, started_at)']
+2026-12-04 16:28:21,447 INFO     25/175 queries (40s)
+2026-12-04 16:29:14,362 INFO     50/175 queries (93s)
+2026-12-04 16:29:45,351 INFO     75/175 queries (124s)
+2026-12-04 16:30:26,743 INFO     100/175 queries (166s)
+2026-12-04 16:31:02,663 INFO     125/175 queries (202s)
+2026-12-04 16:31:28,653 INFO     150/175 queries (228s)
+2026-12-04 16:32:10,354 INFO     175/175 queries (269s)
+2026-12-04 16:34:38,984 INFO   guard[data_rate] round 1: banned ['data_sessions(started_at)'] -> ['call_records(started_at)', 'recharges(recharged_at)', 'data_sessions(duration_s)', 'data_sessions(rat, termination_cause, started_at)', 'subscribers(msisdn text_pattern_ops)']
+2026-12-04 16:35:35,661 INFO   guard[data_rate] round 2: banned ['data_sessions(duration_s)', 'data_sessions(rat, termination_cause, started_at)'] -> ['call_records(started_at)', 'recharges(recharged_at)', 'data_sessions(cell_id, started_at)', 'subscribers(msisdn text_pattern_ops)']
+2026-12-04 16:36:32,035 INFO   guard[data_rate] round 3: banned ['data_sessions(cell_id, started_at)'] -> ['call_records(started_at)', 'recharges(recharged_at)', 'subscribers(msisdn text_pattern_ops)', 'data_sessions(subscriber_id, started_at)']
+2026-12-04 16:37:32,223 INFO   guard[heavy_100x] round 1: banned ['data_sessions(started_at)'] -> ['call_records(started_at)', 'recharges(recharged_at)', 'data_sessions(duration_s)', 'data_sessions(rat, termination_cause, started_at)', 'subscribers(msisdn text_pattern_ops)']
+2026-12-04 16:38:31,529 INFO   guard[heavy_100x] round 2: banned ['data_sessions(duration_s)', 'data_sessions(rat, termination_cause, started_at)'] -> ['call_records(started_at)', 'recharges(recharged_at)', 'data_sessions(cell_id, started_at)', 'subscribers(msisdn text_pattern_ops)']
+2026-12-04 16:39:28,638 INFO   guard[heavy_100x] round 3: banned ['data_sessions(cell_id, started_at)'] -> ['call_records(started_at)', 'recharges(recharged_at)', 'subscribers(msisdn text_pattern_ops)', 'data_sessions(subscriber_id, started_at)']
+reports\stage-4-results\advisor-eval-generated-m-fk-20261204T101629Z.json

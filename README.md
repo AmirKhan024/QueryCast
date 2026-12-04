@@ -40,7 +40,9 @@ prediction is within 23% of the measured time.
 **What doesn't work yet (also measured):** the advisor's index sets made some queries slower
 — one became 66× slower — because PostgreSQL's planner picks those plans and the model follows
 the planner. A regression guard (ban an index that measurably slows a query it serves, then
-re-select) is being evaluated; see the [stage-4 report](reports/stage-4-advisor.md).
+re-select) removes those slowdowns on fresh test workloads (e.g. 222 → 1.4 ms lost per run) but
+costs 4–46 points of read-time cut, because a ban removes an index for every query it helps.
+So it is reported as a strict alternative, not the default; see the [stage-4 report](reports/stage-4-advisor.md#regression-guard-strict-option).
 
 ## How it works
 
