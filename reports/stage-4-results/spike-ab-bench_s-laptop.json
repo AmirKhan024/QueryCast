@@ -1,0 +1,138 @@
+{
+ "build_spike_cr_started_at": {
+  "s": 0.86,
+  "mb": 41.2
+ },
+ "build_spike_cr_other_party": {
+  "s": 3.04,
+  "mb": 31.0
+ },
+ "role_check": {
+  "user": "querycast_reader",
+  "read_only": "on",
+  "write_refused": "ReadOnlySqlTransaction",
+  "index_valid_after_rollback": true
+ },
+ "read_ab": {
+  "pairs(ms, plan, txn_s)": [
+   {
+    "with": [
+     0.097,
+     "Aggregate[spike_cr_started_at]",
+     0.006
+    ],
+    "without": [
+     60.429,
+     "Aggregate",
+     0.252
+    ]
+   },
+   {
+    "without": [
+     54.043,
+     "Aggregate",
+     0.233
+    ],
+    "with": [
+     0.106,
+     "Aggregate[spike_cr_started_at]",
+     0.007
+    ]
+   },
+   {
+    "with": [
+     0.104,
+     "Aggregate[spike_cr_started_at]",
+     0.009
+    ],
+    "without": [
+     57.837,
+     "Aggregate",
+     0.249
+    ]
+   },
+   {
+    "without": [
+     54.037,
+     "Aggregate",
+     0.251
+    ],
+    "with": [
+     0.108,
+     "Aggregate[spike_cr_started_at]",
+     0.007
+    ]
+   },
+   {
+    "with": [
+     0.103,
+     "Aggregate[spike_cr_started_at]",
+     0.006
+    ],
+    "without": [
+     65.957,
+     "Aggregate",
+     0.276
+    ]
+   }
+  ],
+  "speedup_median": 556.13,
+  "speedup_min_max": [
+   500.34,
+   640.36
+  ]
+ },
+ "batch_prep_s": 0.02,
+ "write_ab": {
+  "spike_cr_started_at": {
+   "with_ms": [
+    118.9,
+    62.7,
+    61.6,
+    60.6,
+    66.8
+   ],
+   "without_ms": [
+    63.7,
+    56.6,
+    64.5,
+    59.2,
+    59.1
+   ],
+   "overhead_us_per_row_median": 1.22,
+   "overhead_us_per_row_all": [
+    11.03,
+    1.22,
+    -0.59,
+    0.28,
+    1.54
+   ]
+  },
+  "spike_cr_other_party": {
+   "with_ms": [
+    83.1,
+    74.4,
+    76.4,
+    105.8,
+    74.1
+   ],
+   "without_ms": [
+    58.9,
+    67.7,
+    56.6,
+    59.4,
+    59.3
+   ],
+   "overhead_us_per_row_median": 3.95,
+   "overhead_us_per_row_all": [
+    4.84,
+    1.35,
+    3.95,
+    9.27,
+    2.97
+   ]
+  }
+ },
+ "vacuum_s_median": 0.01,
+ "rows_after": 2000000
+}
