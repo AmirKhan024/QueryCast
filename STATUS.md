@@ -6,8 +6,24 @@ _Last updated: 2026-12-04_
 
 **Stage 4, Index advisor: plan written, waiting for the user's review before any code.**
 Plan: [docs/stage-4-plan.md](docs/stage-4-plan.md) (Part A core + offline evaluation, Part B live
-advice, Part C live sandbox verification after a go/no-go check). Next step: Part A task 1 (spike:
-prove `DROP INDEX … ROLLBACK` A/B timing). Docker Desktop must be running.
+advice, Part C live sandbox verification after a go/no-go check). User approved the plan 2026-12-04.
+
+## Stage 4 progress
+
+- [x] **A1 spike** (`reports/stage-4-results/spike_ab.py` → `spike-ab-bench_s-laptop.json`, bench_s,
+      laptop): `BEGIN; DROP INDEX; …; ROLLBACK` works as A/B on one build. The "without" arm still
+      runs as `querycast_reader` in a READ ONLY transaction (`SET LOCAL ROLE` after the admin's
+      drop; a write was refused), and the index is valid after the rollback. Read speedup for a 6 h
+      `started_at` window: median 556× (500–640×) over 5 ABBA rounds (first run: 526×), stable.
+      Rolled-back 5,000-row insert batches: random-key index (`other_party`) ≈ 4 µs/row (two runs:
+      4.4, 3.95), append-only `started_at` ≈ 1 µs/row but within noise (single rounds up to 11 µs).
+      Builds 0.6 s / 2.9 s. **Consequences for the verifier:** 9 write rounds, bootstrap CI,
+      "below detection limit" when the CI includes 0; `VACUUM (INDEX_CLEANUP ON)` between rounds
+      (plain VACUUM took 0.01 s, so it skipped index cleanup); sample batch rows with BERNOULLI,
+      not SYSTEM (whole pages). Start configs are set by the harness (`apply_index_config`); the
+      live server's schemas get pinned in Part B.
+- [ ] A2 catalog + candidates · A3 screening + advisor role + hypopg revoke · A4 scoring ·
+      A5 verifier · A6 evaluation harness · A7 LLM explainer
 
 **Live demo: https://16-179-62-229.sslip.io** (EC2 `t3.small`, Sydney, ~$28/month).
 
