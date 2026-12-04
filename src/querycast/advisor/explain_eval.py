@@ -3,8 +3,9 @@
     querycast-advisor explain-eval reports/stage-4-results/advisor-eval-*.json
 
 Golden set: facts bundles built from saved evaluation results (`advisor-eval-*.json`): one per
-recommended index (its measured queries, write cost, break-even) and one per recommended set,
-plus the "nothing recommended" case. Real, measured numbers only; deduplicated by facts hash.
+index of every measured method (its measured queries that it helped, write cost; break-even for
+the advisor's), one per advisor set, plus the "nothing recommended" case. Real, measured
+numbers only; deduplicated by facts hash.
 
 For each bundle:
 1. the explainer model writes an explanation (raw, no fallback);
@@ -105,10 +106,9 @@ def golden_bundles(result: dict[str, Any], source: str) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     n_queries = result["workload"]["queries"]
     for method, m in result["methods"].items():
-        if not method.startswith("advisor"):
-            continue
+        advisor = method.startswith("advisor")
         labels = m.get("indexes", [])
-        if not labels:
+        if not labels and advisor:
             out.append(
                 {
                     "id": f"{source}:{method}:none",
@@ -126,7 +126,7 @@ def golden_bundles(result: dict[str, Any], source: str) -> list[dict[str, Any]]:
                     "facts": X.recommendation_facts([b], workload_queries=n_queries),
                 }
             )
-        if len(per_index) > 1:
+        if advisor and len(per_index) > 1:  # baselines: per-index bundles only
             out.append(
                 {
                     "id": f"{source}:{method}:set",
