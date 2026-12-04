@@ -58,6 +58,8 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         source=args.source,
         params=args.params,
         generated=args.generated,
+        gen_seed=args.gen_seed,
+        guard_min_loss_ms=args.guard_min_loss_ms,
         max_indexes=args.max_indexes,
         verify=VerifyConfig(rounds=args.rounds, write_rounds=args.write_rounds),
     )
@@ -104,6 +106,14 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("--source", default="handwritten", choices=["handwritten", "generated"])
     ev.add_argument("--params", type=int, default=3, help="parameter sets per template")
     ev.add_argument("--generated", type=int, default=60, help="templates when --source generated")
+    ev.add_argument(
+        "--gen-seed", type=int, default=EvalConfig.gen_seed,
+        help="generated-template seed (another seed = templates no model has seen)",
+    )  # fmt: skip
+    ev.add_argument(
+        "--guard-min-loss-ms", type=float, default=EvalConfig.guard_min_loss_ms,
+        help="a measured per-run regression at least this big bans an index (guarded advisor)",
+    )  # fmt: skip
     ev.add_argument("--max-indexes", type=int, default=5)
     ev.add_argument("--rounds", type=int, default=VerifyConfig.rounds)
     ev.add_argument("--write-rounds", type=int, default=VerifyConfig.write_rounds)

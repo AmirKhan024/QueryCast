@@ -45,6 +45,10 @@ def test_evaluation_run_produces_a_complete_report(settings, bench_schema, predi
     for profile in ("read_only", "data_rate", "heavy_100x"):
         assert f"advisor_screened:{profile}" in d["methods"]
         assert f"advisor_verified:{profile}" in d["methods"]
+        assert f"advisor_guarded:{profile}" in d["methods"]
+        g = d["guard"]["profiles"][profile]
+        assert g["rounds"] or not d["methods"][f"advisor_screened:{profile}"]["n_indexes"]
+        assert not set(g["final"]) & set(g["banned"])  # a banned index never comes back
     expert = d["methods"]["expert"]
     assert expert["n_indexes"] > 0 and expert["read_ms_per_hour_before"] > 0
     assert set(expert["profiles"]) == {"read_only", "data_rate", "heavy_100x"}
