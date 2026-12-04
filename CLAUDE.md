@@ -80,6 +80,7 @@ Keep this list current as new commands appear.
 | Evaluate + train the predictor (gate → champion) | `uv run querycast-model train data/datasets/<run_id>` (→ `artifacts/models/<id>/`, ~25 s) |
 | Evaluate only | `uv run querycast-model evaluate data/datasets/<run_id>` (→ `artifacts/evals/`) |
 | Web UI / predict API | http://127.0.0.1:8000/ · `POST /api/predict {"sql": "...", "scale": "l"}` (needs a champion model) |
+| Show / set a schema's index config | `uv run querycast-data indexes --scales s,m [--config fk]` |
 | Database server fingerprint (hardware + settings) | `uv run querycast-data fingerprint --full` |
 | CLI inside the container (server without Python) | `docker compose --profile tools run --rm tools querycast-data ...` (or `querycast-model ...`) |
 | Train with a reference-server label | `uv run querycast-model train latest --reference-label "AWS m7i-flex.large"` |

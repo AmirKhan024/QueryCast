@@ -6,6 +6,7 @@
     querycast-data templates                       # list the query templates
     querycast-data summarize data/datasets/<run_id> # write summary.json for a dataset
     querycast-data fingerprint                     # hardware_id of the database server
+    querycast-data indexes --scales s,m [--config fk]  # show / set a schema's index config
 
 Only ever point this at a database you own: it drops and recreates `bench_*` schemas and executes
 the workload queries.
@@ -22,7 +23,7 @@ import psycopg
 from querycast.config import Settings
 from querycast.data import spec as S
 from querycast.data.load import generate_scale
-from querycast.data.schema import INDEX_CONFIGS
+from querycast.data.schema import INDEX_CONFIGS, MANAGED_PREFIX, apply_index_config, index_name
 from querycast.workload.fingerprint import collect_fingerprint
 from querycast.workload.generated import DEFAULT_GEN_SEED, generate_templates
 from querycast.workload.runner import CollectConfig, collect
@@ -69,6 +70,32 @@ def _collect(args: argparse.Namespace, settings: Settings) -> None:
     print(f"summary:  {run_dir / 'summary.json'}")
 
 
+def current_index_config(conn, schema: str) -> str | None:
+    """The index config whose managed indexes exactly match the schema's, or None."""
+    existing = {
+        row[0]
+        for row in conn.execute(
+            "SELECT indexname FROM pg_indexes WHERE schemaname = %s AND indexname LIKE %s",
+            (schema, MANAGED_PREFIX.replace("_", r"\_") + "%"),
+        )
+    }
+    for name, indexes in INDEX_CONFIGS.items():
+        if existing == {index_name(t, cols) for t, cols in indexes}:
+            return name
+    return None
+
+
+def _indexes(args: argparse.Namespace, settings: Settings) -> None:
+    with psycopg.connect(**settings.admin_conninfo(), autocommit=True) as conn:
+        for name in args.scales:
+            schema = S.get_scale(name).schema
+            before = current_index_config(conn, schema)
+            if args.config and args.config != before:
+                apply_index_config(conn, schema, args.config)
+            after = current_index_config(conn, schema)
+            print(json.dumps({"schema": schema, "before": before, "now": after}))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="querycast-data", description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -102,6 +129,9 @@ def main(argv: list[str] | None = None) -> int:
     p_sum.add_argument("run_dir", type=Path)
     p_fp = sub.add_parser("fingerprint", help="print the database server's hardware_id")
     p_fp.add_argument("--full", action="store_true", help="print the whole fingerprint as JSON")
+    p_ix = sub.add_parser("indexes", help="show or set the index config of benchmark schemas")
+    p_ix.add_argument("--scales", type=_csv, default=["xs"], help=f"from {', '.join(S.SCALES)}")
+    p_ix.add_argument("--config", choices=list(INDEX_CONFIGS), help="set this config (else show)")
 
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -122,6 +152,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     for name in args.scales:
         S.get_scale(name)  # fail fast on typos
+    if args.command == "indexes":
+        _indexes(args, Settings())
+        return 0
     if args.command != "generate" and (
         args.params < 1 or args.runs < 1 or args.generated < 0 or args.per_generated < 1
     ):
