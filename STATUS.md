@@ -22,8 +22,17 @@ advice, Part C live sandbox verification after a go/no-go check). User approved 
       (plain VACUUM took 0.01 s, so it skipped index cleanup); sample batch rows with BERNOULLI,
       not SYSTEM (whole pages). Start configs are set by the harness (`apply_index_config`); the
       live server's schemas get pinned in Part B.
-- [ ] A2 catalog + candidates · A3 screening + advisor role + hypopg revoke · A4 scoring ·
-      A5 verifier · A6 evaluation harness · A7 LLM explainer
+- [x] **A2 catalog + candidates** (`src/querycast/advisor/catalog.py`, `candidates.py`). Candidates
+      come from the EXPLAIN (VERBOSE) plan, not the SQL text: aliases/CTEs/subqueries are already
+      resolved there. Condition strings parsed with pglast; every column checked against the
+      catalog; `(InitPlan 1).col1`-style output becomes a parameter. LIKE 'prefix%' gets a
+      `text_pattern_ops` candidate (database collation is `en_US.utf8`, so a plain B-tree can't
+      serve it). On the 41 hand-written plans (bench_s, `fk`): 46 workload candidates, and every
+      index of the hand-made `tuned` config that `fk` lacks is among them. All 241 real plans
+      (hand-written + 200 generated) parse with nothing unreadable (integration test).
+      Tests: `tests/unit/test_advisor_candidates.py` (34), `tests/integration/test_advisor_catalog.py`.
+- [ ] A3 screening + advisor role + hypopg revoke · A4 scoring · A5 verifier ·
+      A6 evaluation harness · A7 LLM explainer
 
 **Live demo: https://16-179-62-229.sslip.io** (EC2 `t3.small`, Sydney, ~$28/month).
 
