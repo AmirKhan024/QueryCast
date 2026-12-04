@@ -220,6 +220,7 @@ class AdviceService:
                     size_mb=size / 2**20 if size else None,
                     queries=[
                         {
+                            "query": q["id"],
                             "ms_before": q["predicted_ms_before"],
                             "ms_after": q["predicted_ms_after"],
                             "operators_before": q["operators_before"],
