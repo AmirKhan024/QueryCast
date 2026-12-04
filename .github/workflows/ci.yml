@@ -40,10 +40,13 @@ jobs:
       - name: Generate throwaway database passwords
         run: |
           pw1=$(openssl rand -hex 24); pw2=$(openssl rand -hex 24); pw3=$(openssl rand -hex 24)
+          pw4=$(openssl rand -hex 24)
           echo "::add-mask::$pw1"; echo "::add-mask::$pw2"; echo "::add-mask::$pw3"
+          echo "::add-mask::$pw4"
           echo "POSTGRES_PASSWORD=$pw1" >> "$GITHUB_ENV"
           echo "QC_READER_PASSWORD=$pw2" >> "$GITHUB_ENV"
           echo "QC_API_PASSWORD=$pw3" >> "$GITHUB_ENV"
+          echo "QC_ADVISOR_PASSWORD=$pw4" >> "$GITHUB_ENV"
       - name: Start containers
         run: |
           # Created by the runner user first, so training can write the models the API mounts.

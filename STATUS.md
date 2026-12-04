@@ -31,8 +31,20 @@ advice, Part C live sandbox verification after a go/no-go check). User approved 
       index of the hand-made `tuned` config that `fk` lacks is among them. All 241 real plans
       (hand-written + 200 generated) parse with nothing unreadable (integration test).
       Tests: `tests/unit/test_advisor_candidates.py` (34), `tests/integration/test_advisor_catalog.py`.
-- [ ] A3 screening + advisor role + hypopg revoke · A4 scoring · A5 verifier ·
-      A6 evaluation harness · A7 LLM explainer
+- [x] **A3 screening + advisor role** (`src/querycast/advisor/screen.py`,
+      `docker/postgres/initdb/40-advisor-role.sh`). New role `querycast_advisor` (SELECT on
+      benchmark schemas, read-only, timeouts, 5 connections, password `QC_ADVISOR_PASSWORD`,
+      optional: without it the role isn't created and advice is disabled). EXECUTE on every
+      HypoPG function revoked from PUBLIC (closes the gap found while planning); a Stage 0 test
+      that expected the reader role to use HypoPG now asserts the opposite. `Screener`: one
+      READ ONLY rolled-back transaction, savepoint per HypoPG call, `hypopg_reset()` on entry/exit
+      and as the pool's reset hook (hypothetical indexes belong to the session, so a rollback
+      doesn't remove them), plan relations checked, Stage 2 model predicts ms on hypothetical
+      plans. Tests: `tests/integration/test_advisor_screen.py`, `evals/security/test_advisor_role.py`
+      (only the advisor may execute HypoPG, API role refused by the database itself, no leak
+      across pooled connections, cleanup after errors), 6 HypoPG attacks added to the guard suite.
+      Full suite: 450 passed. **The server needs the role + password in Part B.**
+- [ ] A4 scoring · A5 verifier · A6 evaluation harness · A7 LLM explainer
 
 **Live demo: https://16-179-62-229.sslip.io** (EC2 `t3.small`, Sydney, ~$28/month).
 

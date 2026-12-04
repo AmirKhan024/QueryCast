@@ -44,7 +44,7 @@ def _generate(args: argparse.Namespace, settings: Settings) -> None:
                 S.get_scale(name),
                 args.seed,
                 settings.db_reader_user,
-                extra_roles=(settings.db_api_user,),
+                extra_roles=settings.extra_read_roles,
             )
             print(json.dumps({k: info[k] for k in ("schema", "rows", "size", "timings")}))
 
