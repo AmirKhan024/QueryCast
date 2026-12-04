@@ -5,6 +5,7 @@
 /api/info      model and data facts the UI shows
 /api/examples  example queries
 /api/predict   POST {sql, scale} -> predicted latency, range, verdict, risks, plan
+/api/advise    POST {queries, scale, ...} -> recommended indexes (predicted), explanation
 /              the web UI (static files, no framework)
 """
 
@@ -27,10 +28,12 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from querycast import __version__
+from querycast.advisor.explain import Explainer
 from querycast.api.examples import EXAMPLES
 from querycast.config import Settings, get_settings
 from querycast.data import spec as S
 from querycast.predictor.model import load_champion
+from querycast.service.advise import MAX_INDEXES, MAX_QUERIES, AdviceService, AdvisorPool
 from querycast.service.guard import MAX_SQL_CHARS
 from querycast.service.predict import PostgresExplainer, PredictionService, ServiceError
 
@@ -130,22 +133,45 @@ def build_service(settings: Settings) -> tuple[PredictionService, Callable[[], N
     return PredictionService(explainer, predictor), explainer.close
 
 
+def build_advisor(
+    settings: Settings, service: PredictionService
+) -> tuple[AdviceService | None, Callable[[], None]]:
+    """The index advisor, if this deployment has the advisor role's password configured."""
+    if settings.db_advisor_password is None:
+        logger.info("advisor disabled: QC_ADVISOR_PASSWORD is not set")
+        return None, lambda: None
+    pool = AdvisorPool(settings)
+    explainer = Explainer(settings.llm_api_key, settings.llm_model)
+    advisor = AdviceService(
+        pool.connection, service.predictor, explainer, settings.explain_timeout_ms
+    )
+    return advisor, pool.close
+
+
 # Swapped out by tests.
 service_factory: Callable[[Settings], tuple[PredictionService, Callable[[], None]]]
 service_factory = build_service
+advisor_factory: Callable[
+    [Settings, PredictionService], tuple[AdviceService | None, Callable[[], None]]
+]
+advisor_factory = build_advisor
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     service, close = service_factory(settings)
+    advisor, close_advisor = advisor_factory(settings, service)
     app.state.service = service
+    app.state.advisor = advisor
     app.state.limiter = RateLimiter(settings.rate_limit_per_min)
+    app.state.advise_limiter = RateLimiter(settings.advise_rate_limit_per_min)
     app.state.schemas = []
     app.state.schemas_at = 0.0
     try:
         yield
     finally:
+        close_advisor()
         close()
 
 
@@ -247,7 +273,14 @@ def info(request: Request) -> dict[str, Any]:
         scales = _scales(_schemas(request))
     except Exception:
         scales = []
-    return {**_service(request).info(), "scales": scales, "version": __version__}
+    advisor = request.app.state.advisor
+    return {
+        **_service(request).info(),
+        "scales": scales,
+        "version": __version__,
+        "advisor": advisor is not None,
+        "llm_explanations": bool(advisor and advisor.explainer and advisor.explainer.enabled),
+    }
 
 
 @app.get("/api/examples")
@@ -270,6 +303,43 @@ def predict(body: PredictRequest, request: Request) -> dict[str, Any]:
     except Exception:
         raise ServiceError(503, "database_unavailable", "database unavailable") from None
     return _service(request).predict(body.sql, body.scale, schemas)
+
+
+class AdviseQuery(BaseModel):
+    sql: str = Field(min_length=1, max_length=MAX_SQL_CHARS)
+    per_hour: float = Field(default=1.0, gt=0, le=1_000_000)
+
+
+class AdviseRequest(BaseModel):
+    queries: list[AdviseQuery] = Field(min_length=1, max_length=MAX_QUERIES)
+    scale: str = Field(default="l", max_length=8)
+    inserts_per_hour: dict[str, float] = Field(default_factory=dict, max_length=10)
+    max_indexes: int = Field(default=3, ge=1, le=MAX_INDEXES)
+    explain: bool = True
+
+
+@app.post("/api/advise")
+def advise(body: AdviseRequest, request: Request) -> dict[str, Any]:
+    client = request.client.host if request.client else "unknown"
+    if not request.app.state.advise_limiter.allow(client_key(client)):
+        raise ServiceError(429, "rate_limited", "too many advice requests; wait a minute")
+    advisor: AdviceService | None = request.app.state.advisor
+    if advisor is None:
+        raise ServiceError(503, "advisor_unavailable", "the index advisor is not enabled here")
+    if any(not 0 <= v <= 10_000_000 for v in body.inserts_per_hour.values()):
+        raise ServiceError(422, "invalid_request", "inserts_per_hour: 0 to 10,000,000 per table")
+    try:
+        schemas = _schemas(request)
+    except Exception:
+        raise ServiceError(503, "database_unavailable", "database unavailable") from None
+    return advisor.advise(
+        [(q.sql, q.per_hour) for q in body.queries],
+        body.scale,
+        schemas,
+        body.inserts_per_hour,
+        body.max_indexes,
+        body.explain,
+    )
 
 
 @app.get("/favicon.ico", include_in_schema=False)

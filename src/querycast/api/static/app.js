@@ -128,8 +128,88 @@ async function predict() {
   }
 }
 
+// Queries end with ";" at the end of a line (the server checks each one on its own).
+function splitQueries(text) {
+  return text.split(/;[ \t]*(?:\r?\n|$)/).map((q) => q.trim()).filter((q) => q);
+}
+
+function showAdviceError(message) {
+  $("advice").hidden = false;
+  $("advice-answer").hidden = true;
+  $("advice-error").hidden = false;
+  $("advice-error").textContent = message;
+}
+
+function renderAdvice(r) {
+  $("advice").hidden = false;
+  $("advice-error").hidden = true;
+  $("advice-answer").hidden = false;
+  const w = r.workload;
+  $("advice-summary").textContent = r.recommended.length
+    ? `${r.recommended.length} index(es) from ${r.candidates_considered} candidates. ` +
+      `Read time per hour ${fmtMs(w.read_ms_per_hour_before)} → ${fmtMs(w.read_ms_per_hour_after)}` +
+      (w.write_ms_per_hour ? `, plus ${fmtMs(w.write_ms_per_hour)} of extra write work.` : ".")
+    : `No index is worth it for this workload (${r.candidates_considered} candidates tried).`;
+  const box = $("advice-indexes");
+  box.replaceChildren();
+  for (const ix of r.recommended) {
+    const card = el("div", "index-card");
+    card.appendChild(el("strong", null, ix.index));
+    const bits = [`used by ${ix.queries.join(", ") || "no query"}`];
+    if (ix.size_mb) bits.push(`${ix.size_mb} MB`);
+    if (ix.break_even_inserts_per_hour) {
+      bits.push(`worth it below ${Number(ix.break_even_inserts_per_hour).toLocaleString()} inserts/hour`);
+    }
+    card.appendChild(el("div", "muted", bits.join(" · ")));
+    card.appendChild(el("pre", null, ix.statement + ";"));
+    box.appendChild(card);
+  }
+  const ex = r.explanation;
+  $("advice-explanation").textContent = ex ? ex.text : "";
+  $("advice-source").textContent = !ex ? "" : ex.source === "llm"
+    ? `Written by ${ex.model}, then checked: every number, name and plan operator matches the facts above.`
+    : "Template explanation (the language model was unavailable or its answer failed the fact check).";
+  const body = $("advice-queries");
+  body.replaceChildren();
+  for (const q of r.queries) {
+    const row = el("tr");
+    row.appendChild(el("td", null, q.id));
+    row.appendChild(el("td", null, q.predicted_ms_before == null ? "–" : fmtMs(q.predicted_ms_before)));
+    row.appendChild(el("td", null, q.predicted_ms_after == null ? "–" : fmtMs(q.predicted_ms_after)));
+    const before = q.operators_before.join(" > "), after = q.operators_after.join(" > ");
+    row.appendChild(el("td", "muted", before === after ? "unchanged" : `${before}  →  ${after}`));
+    body.appendChild(row);
+  }
+  $("advice-note").textContent = r.note;
+}
+
+async function advise() {
+  const button = $("advise");
+  const queries = splitQueries($("sql").value);
+  if (!queries.length) {
+    showAdviceError("Type one or more SELECT queries first.");
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "Trying indexes…";
+  try {
+    const r = await getJson("/api/advise", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ queries: queries.map((sql) => ({ sql })), scale: $("scale").value }),
+    });
+    renderAdvice(r);
+  } catch (err) {
+    showAdviceError(err.code && err.code !== "http_error" ? `Refused (${err.code}): ${err.message}` : err.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Recommend indexes";
+  }
+}
+
 async function init() {
   $("go").addEventListener("click", predict);
+  $("advise").addEventListener("click", advise);
   $("sql").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) predict();
   });
@@ -159,6 +239,10 @@ async function init() {
     if (info.trained_at) parts.push(`trained ${info.trained_at.slice(0, 10)} on ${Number(info.train_rows).toLocaleString()} measured queries`);
     if (info.headline_q_error) {
       parts.push(`median error ${info.headline_q_error.p50}× on unseen query templates`);
+    }
+    if (info.advisor) {
+      $("advise").hidden = false;
+      $("advise-hint").hidden = false;
     }
     parts.push(`v${info.version}`);
     $("about").textContent = parts.join(" · ");

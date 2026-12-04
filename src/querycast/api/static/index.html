@@ -27,12 +27,17 @@
         <label for="scale">Data size</label>
         <select id="scale"></select>
         <button id="go" type="button">Predict latency</button>
+        <button id="advise" type="button" class="secondary" hidden>Recommend indexes</button>
       </div>
       <p class="hint">
         Tables: <code>subscribers</code>, <code>plans</code>, <code>devices</code>,
         <code>cell_towers</code>, <code>call_records</code>, <code>data_sessions</code>,
         <code>recharges</code> (synthetic telecom data). Your query is never executed:
         QueryCast only asks PostgreSQL for its plan (<code>EXPLAIN</code>) and predicts from that.
+      </p>
+      <p class="hint" id="advise-hint" hidden>
+        Index advice: up to 10 queries, each ending with <code>;</code> at the end of a line.
+        Indexes are tried as hypothetical ones (HypoPG): nothing is built or run.
       </p>
     </section>
 
@@ -53,6 +58,25 @@
           <summary>Query plan the prediction is based on</summary>
           <div id="plan" class="plan"></div>
         </details>
+      </div>
+    </section>
+    <section class="panel" id="advice" aria-live="polite" hidden>
+      <h2>Index advice <span class="badge predicted">predicted</span></h2>
+      <div id="advice-error" class="error" hidden></div>
+      <div id="advice-answer" hidden>
+        <p id="advice-summary"></p>
+        <div id="advice-indexes"></div>
+        <h3>Explanation</h3>
+        <p id="advice-explanation"></p>
+        <p id="advice-source" class="muted"></p>
+        <details>
+          <summary>Per query, before and after</summary>
+          <table class="advice-table">
+            <thead><tr><th>Query</th><th>Before</th><th>After</th><th>Plan change</th></tr></thead>
+            <tbody id="advice-queries"></tbody>
+          </table>
+        </details>
+        <p id="advice-note" class="muted"></p>
       </div>
     </section>
   </main>
