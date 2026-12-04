@@ -49,6 +49,8 @@ class Settings(BaseSettings):
     pool_size: int = Field(default=4, alias="QC_POOL_SIZE")  # also caps concurrent EXPLAINs
     pool_timeout_s: float = Field(default=3.0, alias="QC_POOL_TIMEOUT_S")
     rate_limit_per_min: int = Field(default=30, alias="QC_RATE_LIMIT_PER_MIN")  # per client IP
+    # /api/advise runs hundreds of EXPLAINs per request: a separate, stricter limit
+    advise_rate_limit_per_min: int = Field(default=6, alias="QC_ADVISE_RATE_LIMIT_PER_MIN")
 
     # LLM (Groq). The key's env var is named COFFEE by project convention.
     llm_api_key: SecretStr | None = Field(default=None, alias="COFFEE")

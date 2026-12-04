@@ -83,6 +83,8 @@ button {
   cursor: pointer;
 }
 button:disabled { opacity: 0.6; cursor: wait; }
+button.secondary { margin-left: 0; background: var(--panel); color: var(--accent); }
+button[hidden] { display: none; }
 
 .hint, .muted { color: var(--muted); font-size: 0.88rem; }
 code { font-family: var(--mono); font-size: 0.85em; }
@@ -147,5 +149,12 @@ details summary { cursor: pointer; color: var(--accent); margin-top: 0.6rem; }
 .plan-op { font-weight: 600; }
 .plan-rel { color: var(--accent); }
 .plan-est { color: var(--muted); }
+
+h3 { font-size: 1rem; margin: 1rem 0 0.3rem; }
+.badge.predicted { color: var(--muted); font-size: 0.7rem; vertical-align: middle; }
+.index-card { border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.8rem; margin: 0.5rem 0; }
+.index-card pre { font: 13px/1.5 var(--mono); white-space: pre-wrap; word-break: break-all; margin: 0.3rem 0 0; }
+.advice-table { border-collapse: collapse; margin-top: 0.5rem; font-size: 0.9rem; }
+.advice-table th, .advice-table td { text-align: left; padding: 0.25rem 0.8rem 0.25rem 0; }
 
 footer { padding-bottom: 2rem; }
