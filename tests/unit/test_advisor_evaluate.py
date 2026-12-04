@@ -1,0 +1,106 @@
+"""Evaluation harness helpers: index sets, scenario, scoring arithmetic (no database)."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from querycast.advisor import evaluate as E
+from querycast.advisor.candidates import Candidate
+from querycast.advisor.verify import ABResult, WriteResult
+from querycast.data.schema import INDEX_CONFIGS
+from tests.unit.test_advisor_candidates import catalog
+
+FIXTURE = Path(__file__).parent / "fixtures" / "advisor_plans_bench_s_fk.json"
+PLANS = {k: v["plan"] for k, v in json.loads(FIXTURE.read_text())["plans"].items()}
+T = Candidate("call_records", ("started_at",))
+H = Candidate("subscribers", ("home_region", "status"))
+
+
+def test_naive_set_is_single_columns_on_filtered_columns():
+    naive = E.naive_set(PLANS, catalog("fk"))
+    labels = {c.label for c in naive}
+    assert "call_records(started_at)" in labels
+    assert "subscribers(home_region)" in labels and "subscribers(status)" in labels
+    assert all(len(c.columns) == 1 and c.opclass is None for c in naive)
+    assert "call_records(subscriber_id)" not in labels  # fk already has it
+
+
+def test_expert_set_is_tuned_minus_start():
+    expert = E.expert_set("fk")
+    assert Candidate("call_records", ("subscriber_id", "started_at")) in expert
+    assert Candidate("devices", ("subscriber_id",)) not in expert  # in both fk and tuned
+    assert len(E.expert_set("pk_only")) == len(INDEX_CONFIGS["tuned"])
+
+
+def test_write_profiles():
+    p = E.write_profiles({"call_records": 10.0})
+    assert p["read_only"] == {}
+    assert p["data_rate"] == {"call_records": 10.0}
+    assert p["heavy_100x"] == {"call_records": 1000.0}
+
+
+def test_workload_frequencies_split_over_parameter_sets():
+    cfg = E.EvalConfig(scale="xs", params=4)
+    workload, info = E.build_workload(cfg, {"seed": "42"})
+    by_template: dict[str, float] = {}
+    for q in workload:
+        tid = q.qid.split("#")[0]
+        by_template[tid] = by_template.get(tid, 0.0) + q.per_hour
+    assert by_template["sub_by_msisdn"] == pytest.approx(E.FAMILY_PER_HOUR["lookup"])
+    assert by_template["top_talkers"] == pytest.approx(E.FAMILY_PER_HOUR["top_n"])
+    assert info["templates"] == 41 and info["queries"] == len(workload)
+
+
+def test_every_family_has_a_frequency():
+    from querycast.workload.generated import generate_templates
+    from querycast.workload.templates import TEMPLATES
+
+    families = {t.family for t in TEMPLATES} | {t.family for t in generate_templates(200)}
+    assert families <= set(E.FAMILY_PER_HOUR)
+
+
+def _ab(with_ms, without_ms, used=()):
+    return ABResult(list(with_ms), list(without_ms), list(used), "", "")
+
+
+def _measurement():
+    reads = {
+        "q1": _ab([1.0] * 3, [11.0] * 3, [T.name]),  # T saves 10 ms
+        "q2": _ab([2.0] * 3, [2.0] * 3),  # untouched
+        "q3": _ab([5.0] * 3, [4.0] * 3, [H.name]),  # H makes it 1 ms slower
+    }
+    m = E.SetMeasurement([T, H], reads, {T: 2**20, H: 2**20}, {T: 0.5, H: 0.25})
+    m.loo = {T: {"q1": reads["q1"]}, H: {"q3": reads["q3"]}}
+    return m
+
+
+FREQ = {"q1": 100.0, "q2": 10.0, "q3": 50.0}
+WRITES = {
+    T: WriteResult("call_records", T.name, 1000, [2.0] * 3, [1.0] * 3),  # 1 us/row
+    H: WriteResult("subscribers", H.name, 1000, [3.0] * 3, [1.0] * 3),  # 2 us/row
+}
+
+
+def test_summary_arithmetic():
+    profiles = {"read_only": {}, "busy": {"call_records": 100_000.0}}
+    s = E.summarize(_measurement(), FREQ, profiles, WRITES)
+    assert s["read_ms_per_hour_before"] == pytest.approx(100 * 11 + 10 * 2 + 50 * 4)
+    assert s["read_ms_per_hour_after"] == pytest.approx(100 * 1 + 10 * 2 + 50 * 5)
+    assert s["profiles"]["read_only"]["net_ms_per_hour"] == pytest.approx(1000 - 50)
+    # 100,000 inserts/h * 1 us = 100 ms/h of write work for T (none for H's table)
+    assert s["profiles"]["busy"]["net_ms_per_hour"] == pytest.approx(950 - 100)
+    # q3: 4 -> 5 ms is 0.8x (below 1/1.2) and 1 ms lost (over the 0.05 ms floor): a regression
+    assert s["queries_helped"] == 1 and s["queries_regressed"] == 1
+    assert set(s["regressed"]) == {"q3"}
+    assert s["storage_mb"] == 2.0 and s["build_s"] == 0.75
+
+
+def test_precision_and_break_even():
+    m = _measurement()
+    p = E.precision(m, FREQ, {}, WRITES)
+    assert p["indexes"][T.label]["useful"] and not p["indexes"][H.label]["useful"]
+    assert p["precision"] == 0.5
+    be = E.break_even(m, FREQ, WRITES)
+    assert be[T.label] == pytest.approx(1000 / 0.001)  # 1000 ms/h gain / 0.001 ms per row
+    assert be[H.label] is None  # no gain: never worth it

@@ -24,8 +24,9 @@ showed no bias (15 rounds: plain 13.5 µs, after a DROP INDEX in the same transa
 
 Writes: a batch of rows sampled from the table (BERNOULLI, so not whole pages), with new keys
 and timestamps after the newest row, inserted inside a transaction that is rolled back, with
-and without the index (same DROP INDEX trick), `VACUUM (INDEX_CLEANUP ON)` after each round so
-dead entries from rolled-back inserts don't pile up. Overhead per row = (with − without) / rows.
+and without the index (same DROP INDEX trick), a plain `VACUUM` after each round (removes the
+dead heap rows of the rolled-back batch; ABBA order cancels what's left), and a full
+`VACUUM (INDEX_CLEANUP ON)` at the end. Overhead per row = (with − without) / rows.
 """
 
 import statistics
@@ -332,8 +333,11 @@ class Sandbox:
 
     # ------------------------------------------------------------------ writes
 
-    def _prepare_batch(self, table: str) -> str:
-        """An unlogged copy of `batch_rows` sampled rows with new keys and later timestamps."""
+    def _prepare_batch(self, table: str) -> tuple[str, int]:
+        """An unlogged copy of up to `batch_rows` sampled rows with new keys and later timestamps.
+
+        Small tables (dimension tables at small scales) give a smaller batch: all their rows.
+        """
         cols = [
             r[0]
             for r in self.conn.execute(
@@ -365,7 +369,8 @@ class Sandbox:
             "SELECT reltuples FROM pg_class WHERE oid = to_regclass(%s)",
             (sql.Identifier(self.schema, table).as_string(self.conn),),
         ).fetchone()[0]
-        pct = min(100.0, 100.0 * self.cfg.batch_rows * 3 / max(float(rows), 1.0))
+        k = max(1, min(self.cfg.batch_rows, int(rows)))
+        pct = min(100.0, 100.0 * k * 3 / max(float(rows), 1.0))
         self.conn.execute(sql.SQL("DROP TABLE IF EXISTS {}").format(sql.Identifier(batch)))
         self.conn.execute(
             sql.SQL(
@@ -377,13 +382,14 @@ class Sandbox:
                 t=sql.Identifier(table),
                 pct=sql.Literal(pct),
                 seed=sql.Literal(self.cfg.seed),
-                k=sql.Literal(self.cfg.batch_rows),
+                k=sql.Literal(k),
             )
         )
         got = self.conn.execute(sql.SQL("SELECT count(*) FROM {}").format(sql.Identifier(batch)))
-        if got.fetchone()[0] < self.cfg.batch_rows:
-            raise SandboxError(f"could not sample {self.cfg.batch_rows} rows from {table}")
-        return batch
+        n = got.fetchone()[0]
+        if n < k:
+            raise SandboxError(f"could not sample {k} rows from {table} (got {n})")
+        return batch, n
 
     def _keys(self, table: str) -> tuple[str | None, set[str]]:
         rows = self.conn.execute(
@@ -423,8 +429,9 @@ class Sandbox:
 
     def measure_writes(self, cand: Candidate) -> WriteResult:
         built = self.build(cand)
-        batch = self._prepare_batch(cand.table)
-        vacuum = sql.SQL("VACUUM (INDEX_CLEANUP ON) {}").format(sql.Identifier(cand.table))
+        batch, n_rows = self._prepare_batch(cand.table)
+        vacuum = sql.SQL("VACUUM {}").format(sql.Identifier(cand.table))
+        full = sql.SQL("VACUUM (INDEX_CLEANUP ON) {}").format(sql.Identifier(cand.table))
         with_ms: list[float] = []
         without_ms: list[float] = []
         try:
@@ -439,7 +446,8 @@ class Sandbox:
                 self.conn.execute(vacuum)
         finally:
             self.conn.execute(sql.SQL("DROP TABLE IF EXISTS {}").format(sql.Identifier(batch)))
-        return WriteResult(cand.table, built.name, self.cfg.batch_rows, with_ms, without_ms)
+            self.conn.execute(full)
+        return WriteResult(cand.table, built.name, n_rows, with_ms, without_ms)
 
 
 @dataclass
