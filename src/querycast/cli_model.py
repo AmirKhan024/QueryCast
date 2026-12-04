@@ -103,8 +103,18 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
 def cmd_train(args: argparse.Namespace) -> int:
     run, results, oof = _evaluate(args)
     df = pl.read_parquet(run / "workload.parquet")
+    if args.train_source != "all":
+        # A hold-out model: e.g. trained on generated templates only, so an evaluation on the
+        # hand-written ones (the advisor's) uses a model that never saw those queries.
+        df = df.filter(pl.col("source") == args.train_source)
+        if df.is_empty():
+            raise ValueError(f"no rows with source {args.train_source!r}")
     p = prepare(df)
-    log.info("training the final model on all %d labelled rows", int(p.ok.sum()))
+    log.info(
+        "training the final model on %d labelled rows (source: %s)",
+        int(p.ok.sum()),
+        args.train_source,
+    )
     model = GbmModel().fit(p.x[p.ok], p.ms[p.ok])
     baseline = CostBaseline().fit(p.cost[p.ok], p.ms[p.ok])
     # 90% range from grouped out-of-fold errors: error on templates the model hadn't seen.
@@ -116,6 +126,7 @@ def cmd_train(args: argparse.Namespace) -> int:
         "dataset": results["dataset"],
         "code": results["code"],
         "train_rows": int(p.ok.sum()),
+        "train_source": args.train_source,
         "gate": results["gate"],
         # Evaluation numbers come from models trained per split (e.g. generated-only for the
         # headline); this saved model is then trained on all labelled rows.
@@ -135,7 +146,9 @@ def cmd_train(args: argparse.Namespace) -> int:
     _write(out, results)
     print(to_markdown(results))
     print(f"model: {out}")
-    if results["gate"]["passed"]:
+    if args.no_promote:
+        print("not promoted (--no-promote): the champion is unchanged")
+    elif results["gate"]["passed"]:
         champion = {"model_id": model_id, "promoted_at": meta["trained_at"]}
         (Path(args.models) / "champion.json").write_text(json.dumps(champion), encoding="utf-8")
         print(f"promoted {model_id} to champion")
@@ -169,6 +182,13 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help='name of the measurement server, e.g. "AWS m7i-flex.large"',
     )
+    tr.add_argument(
+        "--train-source",
+        choices=["all", "generated", "handwritten"],
+        default="all",
+        help="rows the saved model is trained on (default all; evaluation always uses all)",
+    )
+    tr.add_argument("--no-promote", action="store_true", help="save, but never make it champion")
     tr.set_defaults(func=cmd_train)
 
     args = parser.parse_args(argv)

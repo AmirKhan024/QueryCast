@@ -2,6 +2,7 @@
 
     querycast-advisor sandbox --enable          # flag this (our own) database as a sandbox
     querycast-advisor evaluate --scale s        # measured evaluation -> reports/stage-4-results/
+    querycast-advisor explain-eval <results.json>...   # live LLM explainer eval (needs COFFEE)
 
 Evaluation executes queries and builds indexes, so it only runs on a database flagged as a
 sandbox: one we own, holding generated data (never a target database).
@@ -20,7 +21,7 @@ from querycast.advisor.verify import SANDBOX_SETTING, VerifyConfig
 from querycast.config import get_settings
 from querycast.data import spec as S
 from querycast.data.schema import INDEX_CONFIGS
-from querycast.predictor.model import load_champion
+from querycast.predictor.model import load, load_champion
 
 RESULTS = Path("reports/stage-4-results")
 log = logging.getLogger("querycast.advisor")
@@ -48,7 +49,9 @@ def cmd_sandbox(args: argparse.Namespace) -> int:
 
 def cmd_evaluate(args: argparse.Namespace) -> int:
     settings = get_settings()
-    predictor = load_champion(Path(settings.models_dir))
+    root = Path(settings.models_dir)
+    # --model: e.g. a hold-out model trained without the templates being evaluated
+    predictor = load(root, args.model) if args.model else load_champion(root)
     cfg = EvalConfig(
         scale=args.scale,
         start=args.start,
@@ -59,6 +62,27 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         verify=VerifyConfig(rounds=args.rounds, write_rounds=args.write_rounds),
     )
     path = run(settings, cfg, predictor, Path(args.out))
+    print(path)
+    return 0
+
+
+def cmd_explain_eval(args: argparse.Namespace) -> int:
+    from querycast.advisor import explain_eval
+    from querycast.advisor.explain import DEFAULT_MODEL
+
+    settings = get_settings()
+    if settings.llm_api_key is None or not settings.llm_api_key.get_secret_value():
+        log.error("COFFEE (the Groq API key) is not set in .env")
+        return 1
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    path = explain_eval.run(
+        [Path(p) for p in args.results],
+        settings.llm_api_key,
+        Path(args.out),
+        model=args.model or settings.llm_model or DEFAULT_MODEL,
+        judge_model=args.judge_model,
+        limit=args.limit,
+    )
     print(path)
     return 0
 
@@ -83,8 +107,19 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("--max-indexes", type=int, default=5)
     ev.add_argument("--rounds", type=int, default=VerifyConfig.rounds)
     ev.add_argument("--write-rounds", type=int, default=VerifyConfig.write_rounds)
+    ev.add_argument("--model", default=None, help="model id to screen with (default: champion)")
     ev.add_argument("--out", default=str(RESULTS))
     ev.set_defaults(func=cmd_evaluate)
+
+    ex = sub.add_parser("explain-eval", help="live LLM explainer evaluation (Groq, key COFFEE)")
+    ex.add_argument("results", nargs="+", help="advisor-eval-*.json files (the golden set source)")
+    ex.add_argument(
+        "--model", default=None, help="explainer model (default: LLM_MODEL or built-in)"
+    )
+    ex.add_argument("--judge-model", default="qwen/qwen3.8-27b")
+    ex.add_argument("--limit", type=int, default=None, help="at most this many bundles")
+    ex.add_argument("--out", default=str(RESULTS))
+    ex.set_defaults(func=cmd_explain_eval)
 
     args = parser.parse_args(argv)
     try:

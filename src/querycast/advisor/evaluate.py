@@ -360,6 +360,7 @@ def run(settings: Settings, cfg: EvalConfig, predictor: TrainedPredictor, out_di
         "run_id": run_id,
         "config": {**asdict(cfg), "verify": asdict(cfg.verify)},
         "model_id": predictor.meta.get("model_id"),
+        "model_train_source": predictor.meta.get("train_source", "all"),
         "scenario_note": "read frequencies (FAMILY_PER_HOUR) and write profiles are scenario "
         "inputs; data_rate = rows / hours of history measured from the data",
         "family_per_hour": FAMILY_PER_HOUR,
@@ -497,6 +498,11 @@ def run(settings: Settings, cfg: EvalConfig, predictor: TrainedPredictor, out_di
             methods[name] = summary
         result["methods"] = methods
         result["writes"] = {c.label: w.to_dict() for c, w in writes.items()}
+        result["index_sizes_mb"] = {
+            c.label: round(size / 2**20, 2)
+            for m in measured.values()
+            for c, size in m.sizes.items()
+        }
         result["queries"] = {
             "|".join(sorted(c.label for c in key)): {qid: r.to_dict() for qid, r in m.reads.items()}
             for key, m in measured.items()
