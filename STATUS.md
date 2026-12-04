@@ -53,7 +53,17 @@ advice, Part C live sandbox verification after a go/no-go check). User approved 
       model, no writes): 89 candidates, 7,242 EXPLAINs in 36 s; picks `data_sessions(started_at)`,
       `call_records(started_at)`, `recharges(channel, recharged_at)`; predicted read time
       2,499 → 1,900 ms/h, 86 MB. Hand-written templates not looked at (final test set, D8).
-- [ ] A5 verifier · A6 evaluation harness · A7 LLM explainer
+- [x] **A5 verifier** (`src/querycast/advisor/verify.py`): builds real `qca_*` indexes, A/B per
+      query by transactional `DROP INDEX … ROLLBACK` in ABBA rounds (query runs as the reader role,
+      READ ONLY), fewer rounds for slow queries, timeouts recorded as censored; per-index
+      leave-one-out on the queries that used it; insert overhead from rolled-back batches of
+      BERNOULLI-sampled rows (new keys, later timestamps, unique text columns suffixed),
+      `VACUUM (INDEX_CLEANUP ON)` per round. Refuses a database not flagged `qc.sandbox = on`, and
+      any index without the `qca_` prefix. **Found by a test:** a 20 µs query unrelated to the index
+      was rated "1.4× faster" (3 rounds of noise). Checked the method for bias first (15 rounds:
+      13.5 µs plain vs 14.0 µs after a DROP INDEX in the same transaction: none), then added an
+      absolute floor (≥ 0.05 ms saved). Tests: 9 unit + 9 integration, stable over 3 repeats.
+- [ ] A6 evaluation harness · A7 LLM explainer
 
 **Live demo: https://16-179-62-229.sslip.io** (EC2 `t3.small`, Sydney, ~$28/month).
 
@@ -248,6 +258,8 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
 | 2026-12-04 | Job queue: Postgres table with `SKIP LOCKED`, not Redis | One worker on a 2 GB box; durable; one fewer service. Redis/RQ when several workers are needed |
 | 2026-12-04 | Sandbox = separate Postgres container regenerated from the same seed, on a network the API isn't on | Identical data without copying; isolation from the target and from the internet-facing service |
 | 2026-12-04 | Advisor thresholds tuned on generated templates; hand-written templates are the one-time final test; `tuned` config is the expert baseline | Same no-leakage rule as Stage 2 |
+| 2026-12-04 | The local dev database is flagged as a sandbox (`ALTER DATABASE querycast SET qc.sandbox = 'on'`) for the offline evaluation; the live server's database never is | It's ours, holds only generated data, and is where Stage 1 measured; the flag stops the verifier being pointed at a target by mistake |
+| 2026-12-04 | "Helped"/"regressed" also need ≥ 0.05 ms saved/lost per execution (median), besides ≥ 1.2× and the CI | A test showed microsecond noise passing the ratio rules on a 20 µs query; the method itself showed no bias. Fixed before any evaluation results |
 
 ## Open questions
 
