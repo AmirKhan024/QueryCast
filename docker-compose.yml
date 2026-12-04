@@ -53,6 +53,7 @@ services:
       QC_MODELS_DIR: /app/artifacts/models
       # Requests per minute per client IP (raise only for load tests).
       QC_RATE_LIMIT_PER_MIN: ${QC_RATE_LIMIT_PER_MIN:-30}
+      QC_ADVISE_RATE_LIMIT_PER_MIN: ${QC_ADVISE_RATE_LIMIT_PER_MIN:-6}
       # LightGBM (OpenMP) otherwise starts one thread per CPU for every single-row prediction.
       OMP_NUM_THREADS: ${QC_API_THREADS:-2}
     ports:

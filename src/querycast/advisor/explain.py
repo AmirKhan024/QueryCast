@@ -75,7 +75,9 @@ SYSTEM_PROMPT = (
     "the index statement, copy it exactly from the facts. Explain: what the index is, how the "
     "plan changes (operators before and after), the measured or predicted time change, and the "
     "trade-off (extra work per inserted row, disk space, break-even insert rate). Say whether the "
-    "numbers are measured (verified) or predicted. At most 120 words, plain text, no headings."
+    "numbers are measured (verified) or predicted. Describe the plan change with "
+    "operators_removed and operators_added. percent_less_time is how much less time a query "
+    "takes: write 'X% less time', never 'X% faster'. At most 120 words, plain text, no headings."
 )
 
 
@@ -132,6 +134,8 @@ def index_facts(
     qs = []
     for i, q in enumerate(queries, 1):
         before, after = float(q["ms_before"]), float(q["ms_after"])
+        ops_before = operators(q.get("operators_before", ()))
+        ops_after = operators(q.get("operators_after", ()))
         qs.append(
             {
                 "query": f"Q{i}",
@@ -139,8 +143,11 @@ def index_facts(
                 "ms_after": _sig(after),
                 "times_faster": _sig(before / after) if after > 0 else None,
                 "percent_less_time": _sig(100 * (1 - after / before)) if before > 0 else None,
-                "operators_before": operators(q.get("operators_before", ())),
-                "operators_after": operators(q.get("operators_after", ())),
+                "operators_before": ops_before,
+                "operators_after": ops_after,
+                # what the index changed: plan lists are top-down, so their ends say nothing
+                "operators_removed": [o for o in ops_before if o not in ops_after],
+                "operators_added": [o for o in ops_after if o not in ops_before],
             }
         )
     write_ms = (
@@ -193,6 +200,10 @@ def normalize(text: str) -> str:
     text = unicodedata.normalize("NFKC", text)
     for dash in "‐‑‒–—―−":
         text = text.replace(dash, "-")
+    for quote in "“”„‟":  # curly double quotes (models quote DDL with them)
+        text = text.replace(quote, '"')
+    for quote in "‘’":
+        text = text.replace(quote, "'")
     return text.replace("×", "x").replace("μ", "u")
 
 
@@ -343,8 +354,10 @@ def template(facts: dict[str, Any]) -> str:
             line += f" {kind}: {best['query']} {best['ms_before']} ms -> {best['ms_after']} ms"
             if best.get("times_faster") is not None:
                 line += f" ({best['times_faster']}x faster)"
-            if best["operators_before"] and best["operators_after"]:
-                line += f", plan {best['operators_before'][-1]} -> {best['operators_after'][-1]}"
+            removed, added = best.get("operators_removed"), best.get("operators_added")
+            if removed or added:
+                line += f"; plan drops {', '.join(removed) or 'nothing'}"
+                line += f", adds {', '.join(added) or 'nothing'}"
             line += "."
         if ix.get("extra_work_per_inserted_row_us") is not None:
             line += f" Each inserted row costs about {ix['extra_work_per_inserted_row_us']} us more"

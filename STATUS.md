@@ -4,9 +4,11 @@ _Last updated: 2026-12-04_
 
 ## Current stage
 
-**Stage 4, Index advisor: plan written, waiting for the user's review before any code.**
+**Stage 4, Index advisor: Part A complete (final measured test + LLM eval done); Part B endpoint +
+UI built and tested locally, not deployed.** Report (partial): [reports/stage-4-advisor.md](reports/stage-4-advisor.md).
 Plan: [docs/stage-4-plan.md](docs/stage-4-plan.md) (Part A core + offline evaluation, Part B live
 advice, Part C live sandbox verification after a go/no-go check). User approved the plan 2026-12-04.
+Nothing pushed since c255568: deploying Part B needs the user's OK (push + server `.env` changes).
 
 ## Stage 4 progress
 
@@ -63,7 +65,65 @@ advice, Part C live sandbox verification after a go/no-go check). User approved 
       was rated "1.4× faster" (3 rounds of noise). Checked the method for bias first (15 rounds:
       13.5 µs plain vs 14.0 µs after a DROP INDEX in the same transaction: none), then added an
       absolute floor (≥ 0.05 ms saved). Tests: 9 unit + 9 integration, stable over 3 repeats.
-- [ ] A6 evaluation harness · A7 LLM explainer
+- [x] **A6 evaluation harness** (`src/querycast/advisor/evaluate.py`, `querycast-advisor evaluate`):
+      workload = templates × 3 parameter sets with scenario frequencies per family; write
+      profiles read_only / data_rate (rows ÷ hours of history, measured from the data) /
+      heavy_100x; methods naive (single column on every filtered/joined column), expert (`tuned`
+      minus the start config), advisor screened + verified per profile; every set built for real
+      and measured A/B. **Dev run** (60 *generated* templates × 3, bench_s, `fk`, champion model;
+      `reports/stage-4-results/advisor-eval-generated-s-fk-20261204T062621Z.json`, 875 s):
+      advisor 5 indexes / 93.8 MB, read time −53.3%, 84 queries helped, 3 regressed, precision
+      1.0; naive 30 / 241 MB / −55.3% (6 regressed); expert 10 / 281 MB / −45.4%. Predicted vs
+      measured read gain 47,306 vs 46,066 ms/h, Spearman 0.89 on per-query speedups. The 3
+      regressions are BitmapAnd plans (planner ANDs the new index with an existing one; 0.05–0.14
+      ms lost on already-fast queries). Write cost never changed a choice: measured insert
+      overhead 0.4–2 µs/row, so even heavy_100x (92,593 rows/h into call_records) is ~65 ms/h
+      against ~46,000 ms/h saved; break-even rates 0.36–14.7 M inserts/h. HypoPG overestimates
+      sizes, badly for low-cardinality leading columns (35.5 vs 8.1 MB: no B-tree deduplication
+      in its estimate). **Caveat found:** these screening numbers are optimistic because the
+      champion was trained on all rows, generated templates included → added hold-out training
+      (next bullet).
+- [x] **Hold-out model for the final runs:** `querycast-model train <dataset> --train-source
+      generated --no-promote` → `gbm_20261204T064532Z` (9,452 generated rows, champion unchanged),
+      used with `querycast-advisor evaluate --model`. The final runs screen hand-written queries
+      with a model that never saw them (same split as the Stage 2 headline).
+- [x] **A7 LLM explainer** (`src/querycast/advisor/explain.py`): facts = catalog-checked labels
+      and DDL, whitelisted plan node types, our numbers (3 significant figures); never user SQL.
+      Checker: numbers within the rounding they're written with, names/indexes/operators must be
+      in the facts (longest node name matched first, so "Bitmap Index Scan" isn't read as
+      "Index Scan"), no SQL except the given DDL; NFKC + dash/× normalisation (gpt-oss writes
+      U+2011, U+202F). Template fallback on no key / timeout / API error / failed check; errors
+      not cached. Model `openai/gpt-oss-20b` (reasoning low, reasoning text excluded); judge
+      `qwen/qwen3.8-27b`. Live smoke: both test answers accepted, every number quoted from the
+      facts. Tests: 35 unit (fake transport, injection, key never logged), security
+      `evals/security/test_llm_prompt.py` (payloads in comments, literals, aliases, CTE names
+      reach EXPLAIN output but not the prompt). Live eval harness `querycast-advisor
+      explain-eval` (golden set from measured results; rubric judge also grades rejected answers
+      and the template).
+- [x] **B1 `/api/advise` + UI panel** (`src/querycast/service/advise.py`): up to 10 guarded
+      queries → advisor-role screening → greedy (≤ 30 candidates, ≤ 5 indexes, 15 s budget) →
+      checked explanation; every number labelled *predicted*. Own pool (reset hook), own rate
+      limit (`QC_ADVISE_RATE_LIMIT_PER_MIN`, 6), 503 unless `QC_ADVISOR_PASSWORD` is set. Tests:
+      14 API unit, 7 integration. Full suite 548 passed.
+- [x] **Final test, hand-written templates (one-time), hold-out model** — report
+      [reports/stage-4-advisor.md](reports/stage-4-advisor.md), tables
+      `reports/stage-4-results/advisor-summary.md`. Read-time cut / indexes / MB / net ms/h:
+      s: advisor 69.0% / 5 / 139 / 16,050 vs naive 62.1% / 18 / 159 / 14,309 vs expert 60.3% /
+      10 / 281 / 13,652; m: advisor 75.7% / 5 / 321 / 85,679 vs naive 72.6% / 18 / 605 / 78,951
+      vs expert 67.4% / 10 / 1,095 / 72,959. Precision 1.0. Screening Spearman 0.91 (s) / 0.96
+      (m); predicted gain +38% (s) / −21% (m) off measured. **Weak spot: regressions** — 4 (s)
+      and 8 (m) queries slower, some large (`latest_sessions_on_cell` 66× at s; at m the
+      `daily_active_callers` BitmapAnd regression is shared with the expert set). Not tuned on
+      the test set; regression-aware verification is the next improvement (develop on generated).
+- [x] `/api/advise` write costs = measured per-table calibration from the final runs (max of s, m).
+- [x] **Live LLM eval:** v1 (49 hand-written bundles) checker accepted 91.8%, judge
+      faithfulness 4.73/5; found a misleading template plan-change line, curly-quote false
+      rejections and "% faster" wording → fixed; v2 on an unseen golden set (32 generated
+      bundles) accepted 96.9%, template flagged 1/32 (was 18/49). Residual: answers can pass
+      the checker with wrong reasoning (4/31 misstate the plan change). Report section
+      "LLM explainer".
+- [ ] B2 deploy (needs approval: push + server `.env` + role script + pin schemas to `fk`) ·
+      regression-aware verification · C go/no-go
 
 **Live demo: https://16-179-62-229.sslip.io** (EC2 `t3.small`, Sydney, ~$28/month).
 
@@ -260,6 +320,11 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
 | 2026-12-04 | Advisor thresholds tuned on generated templates; hand-written templates are the one-time final test; `tuned` config is the expert baseline | Same no-leakage rule as Stage 2 |
 | 2026-12-04 | The local dev database is flagged as a sandbox (`ALTER DATABASE querycast SET qc.sandbox = 'on'`) for the offline evaluation; the live server's database never is | It's ours, holds only generated data, and is where Stage 1 measured; the flag stops the verifier being pointed at a target by mistake |
 | 2026-12-04 | "Helped"/"regressed" also need ≥ 0.05 ms saved/lost per execution (median), besides ≥ 1.2× and the CI | A test showed microsecond noise passing the ratio rules on a 20 µs query; the method itself showed no bias. Fixed before any evaluation results |
+| 2026-12-04 | Final advisor runs screen with a hold-out model trained on generated templates only (`--train-source generated --no-promote`) | The champion trains on all rows, so it has seen the hand-written queries; the dev run's 3% predicted-vs-measured gap was partly that |
+| 2026-12-04 | LLM eval uses our own rubric judge (different Groq model), not DeepEval | The deterministic checker does the faithfulness work; DeepEval would add a large dependency tree for a 1-call rubric |
+| 2026-12-04 | Explainer `openai/gpt-oss-20b` (reasoning low), judge `qwen/qwen3.8-27b` (reasoning off) | Chosen from Groq's current list by test calls; judge differs from the explainer (no self-grading) |
+| 2026-12-04 | `/api/advise` returns predictions only (HypoPG + latency model), labelled as such; measured verification stays offline | A target database is never written to; live sandbox verification is Part C's go/no-go |
+| 2026-12-04 | The checker allows half a unit of the last written digit ("11 ms" for 11.2) and 0.6% relative | Faithful rounding shouldn't fail; invented numbers still do (tests) |
 
 ## Open questions
 

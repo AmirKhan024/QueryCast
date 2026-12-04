@@ -1,0 +1,81 @@
+2026-12-04 12:59:02,740 INFO 1/32 generated-s:naive:call_records(charge): accepted
+2026-12-04 12:59:10,057 INFO 2/32 generated-s:naive:call_records(duration_s): accepted
+2026-12-04 12:59:17,422 INFO 3/32 generated-s:naive:call_records(started_at): accepted
+2026-12-04 12:59:24,590 INFO 4/32 generated-s:naive:cell_towers(city): accepted
+2026-12-04 12:59:32,085 INFO 5/32 generated-s:naive:data_sessions(bytes_down): accepted
+2026-12-04 12:59:38,969 INFO rate limited, waiting 3s
+2026-12-04 12:59:44,488 INFO 6/32 generated-s:naive:data_sessions(bytes_up): accepted
+2026-12-04 12:59:50,045 INFO rate limited, waiting 3s
+2026-12-04 12:59:57,762 INFO rate limited, waiting 5s
+2026-12-04 13:00:05,608 INFO 7/32 generated-s:naive:data_sessions(duration_s): accepted
+2026-12-04 13:00:10,192 INFO rate limited, waiting 4s
+2026-12-04 13:00:18,829 INFO rate limited, waiting 6s
+2026-12-04 13:00:27,197 INFO 8/32 generated-s:naive:data_sessions(started_at): accepted
+2026-12-04 13:00:34,357 INFO rate limited, waiting 3s
+2026-12-04 13:00:39,719 INFO 9/32 generated-s:naive:data_sessions(termination_cause): accepted
+2026-12-04 13:00:44,872 INFO rate limited, waiting 2s
+2026-12-04 13:00:51,222 INFO rate limited, waiting 4s
+2026-12-04 13:00:57,570 INFO 10/32 generated-s:naive:devices(brand): accepted
+2026-12-04 13:01:02,433 INFO rate limited, waiting 2s
+2026-12-04 13:01:09,063 INFO rate limited, waiting 2s
+2026-12-04 13:01:13,535 INFO 11/32 generated-s:naive:devices(first_seen_at): accepted
+2026-12-04 13:01:18,232 INFO rate limited, waiting 1s
+2026-12-04 13:01:23,630 INFO rate limited, waiting 2s
+2026-12-04 13:01:28,044 INFO 12/32 generated-s:naive:devices(os): accepted
+2026-12-04 13:01:33,020 INFO rate limited, waiting 1s
+2026-12-04 13:01:38,366 INFO rate limited, waiting 2s
+2026-12-04 13:01:42,660 INFO 13/32 generated-s:naive:recharges(amount): accepted
+2026-12-04 13:01:47,211 INFO rate limited, waiting 4s
+2026-12-04 13:01:55,987 INFO rate limited, waiting 5s
+2026-12-04 13:02:03,440 INFO 14/32 generated-s:naive:recharges(recharged_at): accepted
+2026-12-04 13:02:10,880 INFO rate limited, waiting 1s
+2026-12-04 13:02:14,253 INFO 15/32 generated-s:naive:recharges(status): accepted
+2026-12-04 13:02:19,222 INFO rate limited, waiting 4s
+2026-12-04 13:02:27,750 INFO rate limited, waiting 5s
+2026-12-04 13:02:35,096 INFO 16/32 generated-s:naive:subscribers(activated_at): accepted
+2026-12-04 13:02:42,295 INFO rate limited, waiting 3s
+2026-12-04 13:02:47,557 INFO 17/32 generated-s:naive:subscribers(home_region): accepted
+2026-12-04 13:02:54,686 INFO rate limited, waiting 4s
+2026-12-04 13:03:01,164 INFO 18/32 generated-s:naive:subscribers(segment): accepted
+2026-12-04 13:03:05,608 INFO rate limited, waiting 2s
+2026-12-04 13:03:12,752 INFO rate limited, waiting 2s
+2026-12-04 13:03:17,105 INFO 19/32 generated-s:naive:subscribers(status): accepted
+2026-12-04 13:03:21,916 INFO rate limited, waiting 5s
+2026-12-04 13:03:31,451 INFO rate limited, waiting 5s
+2026-12-04 13:03:40,305 INFO 20/32 generated-s:expert:subscribers(home_region, status): accepted
+2026-12-04 13:03:47,605 INFO rate limited, waiting 4s
+2026-12-04 13:03:54,362 INFO 21/32 generated-s:expert:call_records(subscriber_id, started_at): accepted
+2026-12-04 13:03:59,121 INFO rate limited, waiting 4s
+2026-12-04 13:04:08,066 INFO rate limited, waiting 5s
+2026-12-04 13:04:15,786 INFO 22/32 generated-s:expert:call_records(cell_id, started_at): accepted
+2026-12-04 13:04:20,819 INFO rate limited, waiting 3s
+2026-12-04 13:04:28,254 INFO rate limited, waiting 5s
+2026-12-04 13:04:35,615 INFO 23/32 generated-s:expert:call_records(started_at): accepted
+2026-12-04 13:04:40,452 INFO rate limited, waiting 2s
+2026-12-04 13:04:46,989 INFO rate limited, waiting 4s
+2026-12-04 13:04:53,583 INFO 24/32 generated-s:expert:data_sessions(cell_id, started_at): accepted
+2026-12-04 13:04:58,601 INFO rate limited, waiting 4s
+2026-12-04 13:05:08,150 INFO rate limited, waiting 5s
+2026-12-04 13:05:15,567 INFO 25/32 generated-s:expert:data_sessions(started_at): accepted
+2026-12-04 13:05:20,544 INFO rate limited, waiting 4s
+2026-12-04 13:05:29,669 INFO rate limited, waiting 4s
+2026-12-04 13:05:36,007 INFO 26/32 generated-s:expert:recharges(recharged_at): accepted
+2026-12-04 13:05:40,700 INFO rate limited, waiting 6s
+2026-12-04 13:05:51,074 INFO rate limited, waiting 6s
+2026-12-04 13:05:59,739 INFO 27/32 generated-s:advisor_screened:read_only:data_sessions(termination_cause, started_at): accepted
+2026-12-04 13:06:04,414 INFO rate limited, waiting 5s
+2026-12-04 13:06:13,851 INFO rate limited, waiting 5s
+2026-12-04 13:06:21,159 INFO 28/32 generated-s:advisor_screened:read_only:call_records(started_at): rejected
+2026-12-04 13:06:25,963 INFO rate limited, waiting 5s
+2026-12-04 13:06:35,639 INFO rate limited, waiting 5s
+2026-12-04 13:06:42,971 INFO 29/32 generated-s:advisor_screened:read_only:recharges(status, recharged_at): accepted
+2026-12-04 13:06:47,692 INFO rate limited, waiting 4s
+2026-12-04 13:06:56,077 INFO rate limited, waiting 5s
+2026-12-04 13:07:03,485 INFO 30/32 generated-s:advisor_screened:read_only:subscribers(plan_id, segment, activated_at): accepted
+2026-12-04 13:07:08,185 INFO rate limited, waiting 6s
+2026-12-04 13:07:18,566 INFO rate limited, waiting 7s
+2026-12-04 13:07:27,922 INFO 31/32 generated-s:advisor_screened:read_only:data_sessions(termination_cause, duration_s): accepted
+2026-12-04 13:07:32,873 INFO rate limited, waiting 35s
+2026-12-04 13:08:12,615 INFO rate limited, waiting 39s
+2026-12-04 13:08:54,225 INFO 32/32 generated-s:advisor_screened:read_only:set: accepted
+reports\stage-4-results\llm-eval-20261204T073854Z.json

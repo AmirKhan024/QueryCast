@@ -280,3 +280,16 @@ def test_non_reasoning_model_gets_no_reasoning_options():
 
     _explainer(handler, model="llama-3.1-8b-instant").explain(facts())
     assert "reasoning_effort" not in seen[0]
+
+
+def test_plan_change_is_explicit_in_facts_and_template():
+    f = facts()
+    q1 = f["recommended"][0]["queries"][0]
+    assert q1["operators_removed"] == ["Sort", "Seq Scan"]
+    assert q1["operators_added"] == ["Limit", "Index Scan"]
+    assert "plan drops Sort, Seq Scan, adds Limit, Index Scan" in X.template(f)
+
+
+def test_curly_quoted_ddl_is_the_given_ddl():
+    curly = DDL_T.replace('"', "“", 1).replace('"', "”")
+    assert X.check("Run " + curly, facts()) == []
