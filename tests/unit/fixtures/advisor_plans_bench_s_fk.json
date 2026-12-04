@@ -1,0 +1,4134 @@
+{
+ "about": "EXPLAIN (VERBOSE, FORMAT JSON) of each hand-written template (param set 0), bench_s, index config fk, PostgreSQL 18. Regenerate: see tests/unit/test_advisor_candidates.py docstring.",
+ "plans": {
+  "sub_by_msisdn": {
+   "sql": "SELECT subscriber_id, msisdn, plan_id, home_region, status FROM subscribers WHERE msisdn = '916764107253'",
+   "plan": {
+    "Plan": {
+     "Node Type": "Index Scan",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Scan Direction": "Forward",
+     "Index Name": "subscribers_msisdn_key",
+     "Relation Name": "subscribers",
+     "Schema": "bench_s",
+     "Alias": "subscribers",
+     "Startup Cost": 0.29,
+     "Total Cost": 8.31,
+     "Plan Rows": 1,
+     "Plan Width": 41,
+     "Disabled": false,
+     "Output": [
+      "subscriber_id",
+      "msisdn",
+      "plan_id",
+      "home_region",
+      "status"
+     ],
+     "Index Cond": "(subscribers.msisdn = '916764107253'::text)"
+    },
+    "Query Identifier": -7565927886107638926
+   }
+  },
+  "sub_profile": {
+   "sql": "SELECT s.subscriber_id, s.msisdn, s.status, p.name AS plan_name, p.monthly_fee FROM subscribers s JOIN plans p ON p.plan_id = s.plan_id WHERE s.subscriber_id = 40918",
+   "plan": {
+    "Plan": {
+     "Node Type": "Hash Join",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Join Type": "Inner",
+     "Startup Cost": 8.32,
+     "Total Cost": 9.84,
+     "Plan Rows": 1,
+     "Plan Width": 56,
+     "Disabled": false,
+     "Output": [
+      "s.subscriber_id",
+      "s.msisdn",
+      "s.status",
+      "p.name",
+      "p.monthly_fee"
+     ],
+     "Inner Unique": true,
+     "Hash Cond": "(p.plan_id = s.plan_id)",
+     "Plans": [
+      {
+       "Node Type": "Seq Scan",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Relation Name": "plans",
+       "Schema": "bench_s",
+       "Alias": "p",
+       "Startup Cost": 0.0,
+       "Total Cost": 1.4,
+       "Plan Rows": 40,
+       "Plan Width": 32,
+       "Disabled": false,
+       "Output": [
+        "p.plan_id",
+        "p.name",
+        "p.plan_type",
+        "p.monthly_fee",
+        "p.data_quota_mb",
+        "p.voice_minutes",
+        "p.sms_quota",
+        "p.launched_on",
+        "p.is_active"
+       ]
+      },
+      {
+       "Node Type": "Hash",
+       "Parent Relationship": "Inner",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 8.31,
+       "Total Cost": 8.31,
+       "Plan Rows": 1,
+       "Plan Width": 32,
+       "Disabled": false,
+       "Output": [
+        "s.subscriber_id",
+        "s.msisdn",
+        "s.status",
+        "s.plan_id"
+       ],
+       "Plans": [
+        {
+         "Node Type": "Index Scan",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Scan Direction": "Forward",
+         "Index Name": "subscribers_pkey",
+         "Relation Name": "subscribers",
+         "Schema": "bench_s",
+         "Alias": "s",
+         "Startup Cost": 0.29,
+         "Total Cost": 8.31,
+         "Plan Rows": 1,
+         "Plan Width": 32,
+         "Disabled": false,
+         "Output": [
+          "s.subscriber_id",
+          "s.msisdn",
+          "s.status",
+          "s.plan_id"
+         ],
+         "Index Cond": "(s.subscriber_id = 40918)"
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": 7120668673493501575
+   }
+  },
+  "device_by_imei": {
+   "sql": "SELECT d.device_id, d.brand, d.model, s.msisdn FROM devices d JOIN subscribers s ON s.subscriber_id = d.subscriber_id WHERE d.imei = '354258000169806'",
+   "plan": {
+    "Plan": {
+     "Node Type": "Nested Loop",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Join Type": "Inner",
+     "Startup Cost": 0.71,
+     "Total Cost": 16.74,
+     "Plan Rows": 1,
+     "Plan Width": 35,
+     "Disabled": false,
+     "Output": [
+      "d.device_id",
+      "d.brand",
+      "d.model",
+      "s.msisdn"
+     ],
+     "Inner Unique": true,
+     "Plans": [
+      {
+       "Node Type": "Index Scan",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Scan Direction": "Forward",
+       "Index Name": "devices_imei_key",
+       "Relation Name": "devices",
+       "Schema": "bench_s",
+       "Alias": "d",
+       "Startup Cost": 0.42,
+       "Total Cost": 8.44,
+       "Plan Rows": 1,
+       "Plan Width": 30,
+       "Disabled": false,
+       "Output": [
+        "d.device_id",
+        "d.subscriber_id",
+        "d.imei",
+        "d.brand",
+        "d.model",
+        "d.os",
+        "d.supports_5g",
+        "d.first_seen_at"
+       ],
+       "Index Cond": "(d.imei = '354258000169806'::text)"
+      },
+      {
+       "Node Type": "Index Scan",
+       "Parent Relationship": "Inner",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Scan Direction": "Forward",
+       "Index Name": "subscribers_pkey",
+       "Relation Name": "subscribers",
+       "Schema": "bench_s",
+       "Alias": "s",
+       "Startup Cost": 0.29,
+       "Total Cost": 8.31,
+       "Plan Rows": 1,
+       "Plan Width": 21,
+       "Disabled": false,
+       "Output": [
+        "s.subscriber_id",
+        "s.msisdn",
+        "s.plan_id",
+        "s.home_region",
+        "s.segment",
+        "s.status",
+        "s.activated_at",
+        "s.churned_at"
+       ],
+       "Index Cond": "(s.subscriber_id = d.subscriber_id)"
+      }
+     ]
+    },
+    "Query Identifier": -3187002444284435380
+   }
+  },
+  "devices_of_subscriber": {
+   "sql": "SELECT device_id, imei, brand, model, supports_5g FROM devices WHERE subscriber_id = 22480",
+   "plan": {
+    "Plan": {
+     "Node Type": "Index Scan",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Scan Direction": "Forward",
+     "Index Name": "qcx_devices__subscriber_id",
+     "Relation Name": "devices",
+     "Schema": "bench_s",
+     "Alias": "devices",
+     "Startup Cost": 0.29,
+     "Total Cost": 8.31,
+     "Plan Rows": 1,
+     "Plan Width": 39,
+     "Disabled": false,
+     "Output": [
+      "device_id",
+      "imei",
+      "brand",
+      "model",
+      "supports_5g"
+     ],
+     "Index Cond": "(devices.subscriber_id = 22480)"
+    },
+    "Query Identifier": -4363159111448116413
+   }
+  },
+  "recharges_of_subscriber": {
+   "sql": "SELECT recharge_id, amount, channel, status, recharged_at FROM recharges WHERE subscriber_id = 33109 ORDER BY recharged_at DESC",
+   "plan": {
+    "Plan": {
+     "Node Type": "Sort",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 27.33,
+     "Total Cost": 27.34,
+     "Plan Rows": 6,
+     "Plan Width": 32,
+     "Disabled": false,
+     "Output": [
+      "recharge_id",
+      "amount",
+      "channel",
+      "status",
+      "recharged_at"
+     ],
+     "Sort Key": [
+      "recharges.recharged_at DESC"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Bitmap Heap Scan",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Relation Name": "recharges",
+       "Schema": "bench_s",
+       "Alias": "recharges",
+       "Startup Cost": 4.34,
+       "Total Cost": 27.25,
+       "Plan Rows": 6,
+       "Plan Width": 32,
+       "Disabled": false,
+       "Output": [
+        "recharge_id",
+        "amount",
+        "channel",
+        "status",
+        "recharged_at"
+       ],
+       "Recheck Cond": "(recharges.subscriber_id = 33109)",
+       "Plans": [
+        {
+         "Node Type": "Bitmap Index Scan",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Index Name": "qcx_recharges__subscriber_id",
+         "Startup Cost": 0.0,
+         "Total Cost": 4.34,
+         "Plan Rows": 6,
+         "Plan Width": 0,
+         "Disabled": false,
+         "Index Cond": "(recharges.subscriber_id = 33109)"
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": -7534462310237864946
+   }
+  },
+  "calls_of_subscriber_window": {
+   "sql": "SELECT cdr_id, started_at, call_type, other_party, duration_s, charge FROM call_records WHERE subscriber_id = 10731 AND started_at >= '2026-06-08 21:48:00+00:00'::timestamptz AND started_at < '2026-08-15 05:14:44+00:00'::timestamptz ORDER BY started_at",
+   "plan": {
+    "Plan": {
+     "Node Type": "Sort",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 284.21,
+     "Total Cost": 284.34,
+     "Plan Rows": 53,
+     "Plan Width": 42,
+     "Disabled": false,
+     "Output": [
+      "cdr_id",
+      "started_at",
+      "call_type",
+      "other_party",
+      "duration_s",
+      "charge"
+     ],
+     "Sort Key": [
+      "call_records.started_at"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Bitmap Heap Scan",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Relation Name": "call_records",
+       "Schema": "bench_s",
+       "Alias": "call_records",
+       "Startup Cost": 4.98,
+       "Total Cost": 282.69,
+       "Plan Rows": 53,
+       "Plan Width": 42,
+       "Disabled": false,
+       "Output": [
+        "cdr_id",
+        "started_at",
+        "call_type",
+        "other_party",
+        "duration_s",
+        "charge"
+       ],
+       "Recheck Cond": "(call_records.subscriber_id = 10731)",
+       "Filter": "((call_records.started_at >= '2026-06-08 21:48:00+00'::timestamp with time zone) AND (call_records.started_at < '2026-08-15 05:14:44+00'::timestamp with time zone))",
+       "Plans": [
+        {
+         "Node Type": "Bitmap Index Scan",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Index Name": "qcx_call_records__subscriber_id",
+         "Startup Cost": 0.0,
+         "Total Cost": 4.97,
+         "Plan Rows": 72,
+         "Plan Width": 0,
+         "Disabled": false,
+         "Index Cond": "(call_records.subscriber_id = 10731)"
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": 3233964773356170471
+   }
+  },
+  "last_calls_of_subscriber": {
+   "sql": "SELECT cdr_id, started_at, call_type, duration_s FROM call_records WHERE subscriber_id = 38630 ORDER BY started_at DESC LIMIT 500",
+   "plan": {
+    "Plan": {
+     "Node Type": "Limit",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 284.56,
+     "Total Cost": 284.74,
+     "Plan Rows": 72,
+     "Plan Width": 25,
+     "Disabled": false,
+     "Output": [
+      "cdr_id",
+      "started_at",
+      "call_type",
+      "duration_s"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Sort",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 284.56,
+       "Total Cost": 284.74,
+       "Plan Rows": 72,
+       "Plan Width": 25,
+       "Disabled": false,
+       "Output": [
+        "cdr_id",
+        "started_at",
+        "call_type",
+        "duration_s"
+       ],
+       "Sort Key": [
+        "call_records.started_at DESC"
+       ],
+       "Plans": [
+        {
+         "Node Type": "Bitmap Heap Scan",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Relation Name": "call_records",
+         "Schema": "bench_s",
+         "Alias": "call_records",
+         "Startup Cost": 4.99,
+         "Total Cost": 282.34,
+         "Plan Rows": 72,
+         "Plan Width": 25,
+         "Disabled": false,
+         "Output": [
+          "cdr_id",
+          "started_at",
+          "call_type",
+          "duration_s"
+         ],
+         "Recheck Cond": "(call_records.subscriber_id = 38630)",
+         "Plans": [
+          {
+           "Node Type": "Bitmap Index Scan",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Index Name": "qcx_call_records__subscriber_id",
+           "Startup Cost": 0.0,
+           "Total Cost": 4.97,
+           "Plan Rows": 72,
+           "Plan Width": 0,
+           "Disabled": false,
+           "Index Cond": "(call_records.subscriber_id = 38630)"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": 8914612150723286986
+   }
+  },
+  "sessions_of_device_window": {
+   "sql": "SELECT session_id, started_at, duration_s, bytes_down, rat FROM data_sessions WHERE device_id = 27872 AND started_at >= '2026-06-21 10:45:00+00:00'::timestamptz AND started_at < '2026-06-21 16:54:55+00:00'::timestamptz",
+   "plan": {
+    "Plan": {
+     "Node Type": "Bitmap Heap Scan",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Relation Name": "data_sessions",
+     "Schema": "bench_s",
+     "Alias": "data_sessions",
+     "Startup Cost": 4.64,
+     "Total Cost": 117.35,
+     "Plan Rows": 1,
+     "Plan Width": 31,
+     "Disabled": false,
+     "Output": [
+      "session_id",
+      "started_at",
+      "duration_s",
+      "bytes_down",
+      "rat"
+     ],
+     "Recheck Cond": "(data_sessions.device_id = 27872)",
+     "Filter": "((data_sessions.started_at >= '2026-06-21 10:45:00+00'::timestamp with time zone) AND (data_sessions.started_at < '2026-06-21 16:54:55+00'::timestamp with time zone))",
+     "Plans": [
+      {
+       "Node Type": "Bitmap Index Scan",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Index Name": "qcx_data_sessions__device_id",
+       "Startup Cost": 0.0,
+       "Total Cost": 4.64,
+       "Plan Rows": 29,
+       "Plan Width": 0,
+       "Disabled": false,
+       "Index Cond": "(data_sessions.device_id = 27872)"
+      }
+     ]
+    },
+    "Query Identifier": -6263310961537363060
+   }
+  },
+  "subscriber_usage_summary": {
+   "sql": "SELECT call_type, count(*) AS calls, sum(duration_s) AS seconds, sum(charge) AS charged FROM call_records WHERE subscriber_id = 49561 AND started_at >= '2026-08-29 17:43:00+00:00'::timestamptz GROUP BY call_type",
+   "plan": {
+    "Plan": {
+     "Node Type": "Aggregate",
+     "Strategy": "Sorted",
+     "Partial Mode": "Simple",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 282.51,
+     "Total Cost": 282.54,
+     "Plan Rows": 1,
+     "Plan Width": 53,
+     "Disabled": false,
+     "Output": [
+      "call_type",
+      "count(*)",
+      "sum(duration_s)",
+      "sum(charge)"
+     ],
+     "Group Key": [
+      "call_records.call_type"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Sort",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 282.51,
+       "Total Cost": 282.51,
+       "Plan Rows": 1,
+       "Plan Width": 13,
+       "Disabled": false,
+       "Output": [
+        "call_type",
+        "duration_s",
+        "charge"
+       ],
+       "Sort Key": [
+        "call_records.call_type"
+       ],
+       "Plans": [
+        {
+         "Node Type": "Bitmap Heap Scan",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Relation Name": "call_records",
+         "Schema": "bench_s",
+         "Alias": "call_records",
+         "Startup Cost": 4.97,
+         "Total Cost": 282.5,
+         "Plan Rows": 1,
+         "Plan Width": 13,
+         "Disabled": false,
+         "Output": [
+          "call_type",
+          "duration_s",
+          "charge"
+         ],
+         "Recheck Cond": "(call_records.subscriber_id = 49561)",
+         "Filter": "(call_records.started_at >= '2026-08-29 17:43:00+00'::timestamp with time zone)",
+         "Plans": [
+          {
+           "Node Type": "Bitmap Index Scan",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Index Name": "qcx_call_records__subscriber_id",
+           "Startup Cost": 0.0,
+           "Total Cost": 4.97,
+           "Plan Rows": 72,
+           "Plan Width": 0,
+           "Disabled": false,
+           "Index Cond": "(call_records.subscriber_id = 49561)"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": 3356495786075147037
+   }
+  },
+  "calls_for_subscriber_list": {
+   "sql": "SELECT subscriber_id, count(*) AS calls FROM call_records WHERE subscriber_id = ANY(ARRAY[919, 4184, 5761, 5799, 6147, 6253, 6706, 6823, 7457, 10445, 10765, 11076, 13524, 14389, 15442, 16572, 16584, 16800, 16910, 17643, 18024, 18279, 21730, 22141, 22161, 25573, 25994, 26407, 30118, 30575, 30847, 31558, 31953, 33276, 33418, 34511, 36391, 36740, 37296, 38222, 38842, 39176, 40874, 41541, 42041, 42441, 44139, 45241, 45672, 45728, 46429, 46525, 46557, 49252]::bigint[]) AND started_at >= '2026-06-10 22:57:00+00:00'::timestamptz AND started_at < '2026-07-10 01:30:07+00:00'::timestamptz GROUP BY subscriber_id",
+   "plan": {
+    "Plan": {
+     "Node Type": "Aggregate",
+     "Strategy": "Sorted",
+     "Partial Mode": "Simple",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 10702.89,
+     "Total Cost": 10724.06,
+     "Plan Rows": 1197,
+     "Plan Width": 16,
+     "Disabled": false,
+     "Output": [
+      "subscriber_id",
+      "count(*)"
+     ],
+     "Group Key": [
+      "call_records.subscriber_id"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Sort",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 10702.89,
+       "Total Cost": 10705.96,
+       "Plan Rows": 1226,
+       "Plan Width": 8,
+       "Disabled": false,
+       "Output": [
+        "subscriber_id"
+       ],
+       "Sort Key": [
+        "call_records.subscriber_id"
+       ],
+       "Plans": [
+        {
+         "Node Type": "Bitmap Heap Scan",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Relation Name": "call_records",
+         "Schema": "bench_s",
+         "Alias": "call_records",
+         "Startup Cost": 268.69,
+         "Total Cost": 10640.0,
+         "Plan Rows": 1226,
+         "Plan Width": 8,
+         "Disabled": false,
+         "Output": [
+          "subscriber_id"
+         ],
+         "Recheck Cond": "(call_records.subscriber_id = ANY ('{919,4184,5761,5799,6147,6253,6706,6823,7457,10445,10765,11076,13524,14389,15442,16572,16584,16800,16910,17643,18024,18279,21730,22141,22161,25573,25994,26407,30118,30575,30847,31558,31953,33276,33418,34511,36391,36740,37296,38222,38842,39176,40874,41541,42041,42441,44139,45241,45672,45728,46429,46525,46557,49252}'::bigint[]))",
+         "Filter": "((call_records.started_at >= '2026-06-10 22:57:00+00'::timestamp with time zone) AND (call_records.started_at < '2026-07-10 01:30:07+00'::timestamp with time zone))",
+         "Plans": [
+          {
+           "Node Type": "Bitmap Index Scan",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Index Name": "qcx_call_records__subscriber_id",
+           "Startup Cost": 0.0,
+           "Total Cost": 268.25,
+           "Plan Rows": 3865,
+           "Plan Width": 0,
+           "Disabled": false,
+           "Index Cond": "(call_records.subscriber_id = ANY ('{919,4184,5761,5799,6147,6253,6706,6823,7457,10445,10765,11076,13524,14389,15442,16572,16584,16800,16910,17643,18024,18279,21730,22141,22161,25573,25994,26407,30118,30575,30847,31558,31953,33276,33418,34511,36391,36740,37296,38222,38842,39176,40874,41541,42041,42441,44139,45241,45672,45728,46429,46525,46557,49252}'::bigint[]))"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": -1252952677319978725
+   }
+  },
+  "calls_in_window_count": {
+   "sql": "SELECT count(*) FROM call_records WHERE started_at >= '2026-08-21 05:26:00+00:00'::timestamptz AND started_at < '2026-08-21 06:30:36+00:00'::timestamptz",
+   "plan": {
+    "Plan": {
+     "Node Type": "Aggregate",
+     "Strategy": "Plain",
+     "Partial Mode": "Finalize",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 38148.52,
+     "Total Cost": 38148.53,
+     "Plan Rows": 1,
+     "Plan Width": 8,
+     "Disabled": false,
+     "Output": [
+      "count(*)"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Gather",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 38148.3,
+       "Total Cost": 38148.51,
+       "Plan Rows": 2,
+       "Plan Width": 8,
+       "Disabled": false,
+       "Output": [
+        "(PARTIAL count(*))"
+       ],
+       "Workers Planned": 2,
+       "Single Copy": false,
+       "Plans": [
+        {
+         "Node Type": "Aggregate",
+         "Strategy": "Plain",
+         "Partial Mode": "Partial",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Startup Cost": 37148.3,
+         "Total Cost": 37148.31,
+         "Plan Rows": 1,
+         "Plan Width": 8,
+         "Disabled": false,
+         "Output": [
+          "PARTIAL count(*)"
+         ],
+         "Plans": [
+          {
+           "Node Type": "Seq Scan",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": true,
+           "Async Capable": false,
+           "Relation Name": "call_records",
+           "Schema": "bench_s",
+           "Alias": "call_records",
+           "Startup Cost": 0.0,
+           "Total Cost": 37147.33,
+           "Plan Rows": 389,
+           "Plan Width": 0,
+           "Disabled": false,
+           "Output": [
+            "cdr_id",
+            "subscriber_id",
+            "other_party",
+            "call_type",
+            "direction",
+            "started_at",
+            "duration_s",
+            "cell_id",
+            "result",
+            "charge"
+           ],
+           "Filter": "((call_records.started_at >= '2026-08-21 05:26:00+00'::timestamp with time zone) AND (call_records.started_at < '2026-08-21 06:30:36+00'::timestamp with time zone))"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": 6624855939245066283
+   }
+  },
+  "calls_at_cell_window": {
+   "sql": "SELECT cdr_id, subscriber_id, call_type, duration_s, result FROM call_records WHERE cell_id = 421 AND started_at >= '2026-07-14 10:31:00+00:00'::timestamptz AND started_at < '2026-07-17 05:17:02+00:00'::timestamptz",
+   "plan": {
+    "Plan": {
+     "Node Type": "Bitmap Heap Scan",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Relation Name": "call_records",
+     "Schema": "bench_s",
+     "Alias": "call_records",
+     "Startup Cost": 65.13,
+     "Total Cost": 13268.32,
+     "Plan Rows": 166,
+     "Plan Width": 33,
+     "Disabled": false,
+     "Output": [
+      "cdr_id",
+      "subscriber_id",
+      "call_type",
+      "duration_s",
+      "result"
+     ],
+     "Recheck Cond": "(call_records.cell_id = 421)",
+     "Filter": "((call_records.started_at >= '2026-07-14 10:31:00+00'::timestamp with time zone) AND (call_records.started_at < '2026-07-17 05:17:02+00'::timestamp with time zone))",
+     "Plans": [
+      {
+       "Node Type": "Bitmap Index Scan",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Index Name": "qcx_call_records__cell_id",
+       "Startup Cost": 0.0,
+       "Total Cost": 65.09,
+       "Plan Rows": 5422,
+       "Plan Width": 0,
+       "Disabled": false,
+       "Index Cond": "(call_records.cell_id = 421)"
+      }
+     ]
+    },
+    "Query Identifier": -5693927263817260865
+   }
+  },
+  "long_voice_calls": {
+   "sql": "SELECT cdr_id, subscriber_id, duration_s FROM call_records WHERE call_type = 'voice' AND duration_s > 1019 ORDER BY duration_s DESC LIMIT 100",
+   "plan": {
+    "Plan": {
+     "Node Type": "Limit",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 38280.52,
+     "Total Cost": 38292.16,
+     "Plan Rows": 100,
+     "Plan Width": 20,
+     "Disabled": false,
+     "Output": [
+      "cdr_id",
+      "subscriber_id",
+      "duration_s"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Gather Merge",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 38280.52,
+       "Total Cost": 38944.26,
+       "Plan Rows": 5699,
+       "Plan Width": 20,
+       "Disabled": false,
+       "Output": [
+        "cdr_id",
+        "subscriber_id",
+        "duration_s"
+       ],
+       "Workers Planned": 2,
+       "Plans": [
+        {
+         "Node Type": "Sort",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Startup Cost": 37280.49,
+         "Total Cost": 37286.43,
+         "Plan Rows": 2375,
+         "Plan Width": 20,
+         "Disabled": false,
+         "Output": [
+          "cdr_id",
+          "subscriber_id",
+          "duration_s"
+         ],
+         "Sort Key": [
+          "call_records.duration_s DESC"
+         ],
+         "Plans": [
+          {
+           "Node Type": "Seq Scan",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": true,
+           "Async Capable": false,
+           "Relation Name": "call_records",
+           "Schema": "bench_s",
+           "Alias": "call_records",
+           "Startup Cost": 0.0,
+           "Total Cost": 37147.33,
+           "Plan Rows": 2375,
+           "Plan Width": 20,
+           "Disabled": false,
+           "Output": [
+            "cdr_id",
+            "subscriber_id",
+            "duration_s"
+           ],
+           "Filter": "((call_records.duration_s > 1019) AND (call_records.call_type = 'voice'::text))"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": -1946016422846669690
+   }
+  },
+  "heavy_data_sessions": {
+   "sql": "SELECT session_id, subscriber_id, bytes_down FROM data_sessions WHERE bytes_down > 1367741372 AND started_at >= '2026-08-09 12:28:00+00:00'::timestamptz AND started_at < '2026-08-09 15:09:41+00:00'::timestamptz",
+   "plan": {
+    "Plan": {
+     "Node Type": "Gather",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 1000.0,
+     "Total Cost": 23492.57,
+     "Plan Rows": 9,
+     "Plan Width": 24,
+     "Disabled": false,
+     "Output": [
+      "session_id",
+      "subscriber_id",
+      "bytes_down"
+     ],
+     "Workers Planned": 2,
+     "Single Copy": false,
+     "Plans": [
+      {
+       "Node Type": "Seq Scan",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": true,
+       "Async Capable": false,
+       "Relation Name": "data_sessions",
+       "Schema": "bench_s",
+       "Alias": "data_sessions",
+       "Startup Cost": 0.0,
+       "Total Cost": 22491.67,
+       "Plan Rows": 4,
+       "Plan Width": 24,
+       "Disabled": false,
+       "Output": [
+        "session_id",
+        "subscriber_id",
+        "bytes_down"
+       ],
+       "Filter": "((data_sessions.bytes_down > 1367741372) AND (data_sessions.started_at >= '2026-08-09 12:28:00+00'::timestamp with time zone) AND (data_sessions.started_at < '2026-08-09 15:09:41+00'::timestamp with time zone))"
+      }
+     ]
+    },
+    "Query Identifier": -2824870006988947393
+   }
+  },
+  "recharges_by_status_window": {
+   "sql": "SELECT recharge_id, subscriber_id, amount, channel FROM recharges WHERE status = 'success' AND recharged_at >= '2026-08-14 04:26:00+00:00'::timestamptz AND recharged_at < '2026-08-22 09:38:20+00:00'::timestamptz",
+   "plan": {
+    "Plan": {
+     "Node Type": "Seq Scan",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Relation Name": "recharges",
+     "Schema": "bench_s",
+     "Alias": "recharges",
+     "Startup Cost": 0.0,
+     "Total Cost": 4049.0,
+     "Plan Rows": 13470,
+     "Plan Width": 25,
+     "Disabled": false,
+     "Output": [
+      "recharge_id",
+      "subscriber_id",
+      "amount",
+      "channel"
+     ],
+     "Filter": "((recharges.recharged_at >= '2026-08-14 04:26:00+00'::timestamp with time zone) AND (recharges.recharged_at < '2026-08-22 09:38:20+00'::timestamp with time zone) AND (recharges.status = 'success'::text))"
+    },
+    "Query Identifier": 1833811547470503108
+   }
+  },
+  "subscribers_by_region_status": {
+   "sql": "SELECT subscriber_id, msisdn, activated_at FROM subscribers WHERE home_region = 'Kerala' AND status = 'churned'",
+   "plan": {
+    "Plan": {
+     "Node Type": "Seq Scan",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Relation Name": "subscribers",
+     "Schema": "bench_s",
+     "Alias": "subscribers",
+     "Startup Cost": 0.0,
+     "Total Cost": 1358.0,
+     "Plan Rows": 394,
+     "Plan Width": 29,
+     "Disabled": false,
+     "Output": [
+      "subscriber_id",
+      "msisdn",
+      "activated_at"
+     ],
+     "Filter": "((subscribers.home_region = 'Kerala'::text) AND (subscribers.status = 'churned'::text))"
+    },
+    "Query Identifier": 6471197262526589767
+   }
+  },
+  "msisdn_prefix_search": {
+   "sql": "SELECT subscriber_id, msisdn FROM subscribers WHERE msisdn LIKE '916616092%'",
+   "plan": {
+    "Plan": {
+     "Node Type": "Seq Scan",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Relation Name": "subscribers",
+     "Schema": "bench_s",
+     "Alias": "subscribers",
+     "Startup Cost": 0.0,
+     "Total Cost": 1233.0,
+     "Plan Rows": 5,
+     "Plan Width": 21,
+     "Disabled": false,
+     "Output": [
+      "subscriber_id",
+      "msisdn"
+     ],
+     "Filter": "(subscribers.msisdn ~~ '916616092%'::text)"
+    },
+    "Query Identifier": 4338932417383408850
+   }
+  },
+  "hourly_call_traffic": {
+   "sql": "SELECT date_trunc('hour', started_at) AS hour, count(*) AS calls, sum(duration_s) AS seconds FROM call_records WHERE started_at >= '2026-07-27 19:59:00+00:00'::timestamptz AND started_at < '2026-08-09 00:34:01+00:00'::timestamptz GROUP BY 1 ORDER BY 1",
+   "plan": {
+    "Plan": {
+     "Node Type": "Aggregate",
+     "Strategy": "Sorted",
+     "Partial Mode": "Simple",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 49812.27,
+     "Total Cost": 86619.46,
+     "Plan Rows": 262674,
+     "Plan Width": 24,
+     "Disabled": false,
+     "Output": [
+      "(date_trunc('hour'::text, started_at))",
+      "count(*)",
+      "sum(duration_s)"
+     ],
+     "Group Key": [
+      "(date_trunc('hour'::text, call_records.started_at))"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Gather Merge",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 49812.27,
+       "Total Cost": 81307.84,
+       "Plan Rows": 270426,
+       "Plan Width": 12,
+       "Disabled": false,
+       "Output": [
+        "(date_trunc('hour'::text, started_at))",
+        "duration_s"
+       ],
+       "Workers Planned": 2,
+       "Plans": [
+        {
+         "Node Type": "Sort",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Startup Cost": 48812.25,
+         "Total Cost": 49093.95,
+         "Plan Rows": 112678,
+         "Plan Width": 12,
+         "Disabled": false,
+         "Output": [
+          "(date_trunc('hour'::text, started_at))",
+          "duration_s"
+         ],
+         "Sort Key": [
+          "(date_trunc('hour'::text, call_records.started_at))"
+         ],
+         "Plans": [
+          {
+           "Node Type": "Seq Scan",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": true,
+           "Async Capable": false,
+           "Relation Name": "call_records",
+           "Schema": "bench_s",
+           "Alias": "call_records",
+           "Startup Cost": 0.0,
+           "Total Cost": 37429.03,
+           "Plan Rows": 112678,
+           "Plan Width": 12,
+           "Disabled": false,
+           "Output": [
+            "date_trunc('hour'::text, started_at)",
+            "duration_s"
+           ],
+           "Filter": "((call_records.started_at >= '2026-07-27 19:59:00+00'::timestamp with time zone) AND (call_records.started_at < '2026-08-09 00:34:01+00'::timestamp with time zone))"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": 2420478137415191418
+   }
+  },
+  "failed_calls_by_cell": {
+   "sql": "SELECT cell_id, count(*) AS failures FROM call_records WHERE result <> 'answered' AND started_at >= '2026-06-22 13:44:00+00:00'::timestamptz AND started_at < '2026-06-27 01:51:10+00:00'::timestamptz GROUP BY cell_id ORDER BY failures DESC LIMIT 20",
+   "plan": {
+    "Plan": {
+     "Node Type": "Limit",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 40668.94,
+     "Total Cost": 40668.99,
+     "Plan Rows": 20,
+     "Plan Width": 12,
+     "Disabled": false,
+     "Output": [
+      "cell_id",
+      "(count(*))"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Sort",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 40668.94,
+       "Total Cost": 40670.94,
+       "Plan Rows": 800,
+       "Plan Width": 12,
+       "Disabled": false,
+       "Output": [
+        "cell_id",
+        "(count(*))"
+       ],
+       "Sort Key": [
+        "(count(*)) DESC"
+       ],
+       "Plans": [
+        {
+         "Node Type": "Aggregate",
+         "Strategy": "Sorted",
+         "Partial Mode": "Finalize",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Startup Cost": 40371.39,
+         "Total Cost": 40647.66,
+         "Plan Rows": 800,
+         "Plan Width": 12,
+         "Disabled": false,
+         "Output": [
+          "cell_id",
+          "count(*)"
+         ],
+         "Group Key": [
+          "call_records.cell_id"
+         ],
+         "Plans": [
+          {
+           "Node Type": "Gather Merge",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Startup Cost": 40371.39,
+           "Total Cost": 40630.06,
+           "Plan Rows": 1920,
+           "Plan Width": 12,
+           "Disabled": false,
+           "Output": [
+            "cell_id",
+            "(PARTIAL count(*))"
+           ],
+           "Workers Planned": 2,
+           "Plans": [
+            {
+             "Node Type": "Aggregate",
+             "Strategy": "Sorted",
+             "Partial Mode": "Partial",
+             "Parent Relationship": "Outer",
+             "Parallel Aware": false,
+             "Async Capable": false,
+             "Startup Cost": 39371.37,
+             "Total Cost": 39408.42,
+             "Plan Rows": 800,
+             "Plan Width": 12,
+             "Disabled": false,
+             "Output": [
+              "cell_id",
+              "PARTIAL count(*)"
+             ],
+             "Group Key": [
+              "call_records.cell_id"
+             ],
+             "Plans": [
+              {
+               "Node Type": "Sort",
+               "Parent Relationship": "Outer",
+               "Parallel Aware": false,
+               "Async Capable": false,
+               "Startup Cost": 39371.37,
+               "Total Cost": 39381.05,
+               "Plan Rows": 3873,
+               "Plan Width": 4,
+               "Disabled": false,
+               "Output": [
+                "cell_id"
+               ],
+               "Sort Key": [
+                "call_records.cell_id"
+               ],
+               "Plans": [
+                {
+                 "Node Type": "Seq Scan",
+                 "Parent Relationship": "Outer",
+                 "Parallel Aware": true,
+                 "Async Capable": false,
+                 "Relation Name": "call_records",
+                 "Schema": "bench_s",
+                 "Alias": "call_records",
+                 "Startup Cost": 0.0,
+                 "Total Cost": 39140.55,
+                 "Plan Rows": 3873,
+                 "Plan Width": 4,
+                 "Disabled": false,
+                 "Output": [
+                  "cell_id"
+                 ],
+                 "Filter": "((call_records.result <> 'answered'::text) AND (call_records.started_at >= '2026-06-22 13:44:00+00'::timestamp with time zone) AND (call_records.started_at < '2026-06-27 01:51:10+00'::timestamp with time zone))"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": -1878072560999511074
+   }
+  },
+  "data_by_apn_rat": {
+   "sql": "SELECT apn, rat, count(*) AS sessions, sum(bytes_down) AS bytes_down FROM data_sessions WHERE started_at >= '2026-06-13 04:16:00+00:00'::timestamptz AND started_at < '2026-06-23 16:56:37+00:00'::timestamptz GROUP BY apn, rat",
+   "plan": {
+    "Plan": {
+     "Node Type": "Aggregate",
+     "Strategy": "Sorted",
+     "Partial Mode": "Finalize",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 22923.82,
+     "Total Cost": 22926.37,
+     "Plan Rows": 8,
+     "Plan Width": 51,
+     "Disabled": false,
+     "Output": [
+      "apn",
+      "rat",
+      "count(*)",
+      "sum(bytes_down)"
+     ],
+     "Group Key": [
+      "data_sessions.apn",
+      "data_sessions.rat"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Gather Merge",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 22923.82,
+       "Total Cost": 22926.04,
+       "Plan Rows": 19,
+       "Plan Width": 51,
+       "Disabled": false,
+       "Output": [
+        "apn",
+        "rat",
+        "(PARTIAL count(*))",
+        "(PARTIAL sum(bytes_down))"
+       ],
+       "Workers Planned": 2,
+       "Plans": [
+        {
+         "Node Type": "Sort",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Startup Cost": 21923.8,
+         "Total Cost": 21923.82,
+         "Plan Rows": 8,
+         "Plan Width": 51,
+         "Disabled": false,
+         "Output": [
+          "apn",
+          "rat",
+          "(PARTIAL count(*))",
+          "(PARTIAL sum(bytes_down))"
+         ],
+         "Sort Key": [
+          "data_sessions.apn",
+          "data_sessions.rat"
+         ],
+         "Plans": [
+          {
+           "Node Type": "Aggregate",
+           "Strategy": "Hashed",
+           "Partial Mode": "Partial",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Startup Cost": 21923.58,
+           "Total Cost": 21923.68,
+           "Plan Rows": 8,
+           "Plan Width": 51,
+           "Disabled": false,
+           "Output": [
+            "apn",
+            "rat",
+            "PARTIAL count(*)",
+            "PARTIAL sum(bytes_down)"
+           ],
+           "Group Key": [
+            "data_sessions.apn",
+            "data_sessions.rat"
+           ],
+           "Planned Partitions": 0,
+           "Plans": [
+            {
+             "Node Type": "Seq Scan",
+             "Parent Relationship": "Outer",
+             "Parallel Aware": true,
+             "Async Capable": false,
+             "Relation Name": "data_sessions",
+             "Schema": "bench_s",
+             "Alias": "data_sessions",
+             "Startup Cost": 0.0,
+             "Total Cost": 21450.0,
+             "Plan Rows": 47358,
+             "Plan Width": 19,
+             "Disabled": false,
+             "Output": [
+              "session_id",
+              "subscriber_id",
+              "device_id",
+              "cell_id",
+              "started_at",
+              "duration_s",
+              "bytes_up",
+              "bytes_down",
+              "apn",
+              "rat",
+              "termination_cause"
+             ],
+             "Filter": "((data_sessions.started_at >= '2026-06-13 04:16:00+00'::timestamp with time zone) AND (data_sessions.started_at < '2026-06-23 16:56:37+00'::timestamp with time zone))"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": -7136557588291920727
+   }
+  },
+  "recharge_revenue_by_plan": {
+   "sql": "SELECT p.name, count(*) AS recharges, sum(r.amount) AS revenue FROM recharges r JOIN subscribers s ON s.subscriber_id = r.subscriber_id JOIN plans p ON p.plan_id = s.plan_id WHERE r.status = 'success' AND r.recharged_at >= '2026-06-26 07:01:00+00:00'::timestamptz AND r.recharged_at < '2026-06-27 13:59:30+00:00'::timestamptz GROUP BY p.name ORDER BY revenue DESC",
+   "plan": {
+    "Plan": {
+     "Node Type": "Sort",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 5728.76,
+     "Total Cost": 5728.86,
+     "Plan Rows": 40,
+     "Plan Width": 63,
+     "Disabled": false,
+     "Output": [
+      "p.name",
+      "(count(*))",
+      "(sum(r.amount))"
+     ],
+     "Sort Key": [
+      "(sum(r.amount)) DESC"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Aggregate",
+       "Strategy": "Sorted",
+       "Partial Mode": "Finalize",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 5718.76,
+       "Total Cost": 5727.69,
+       "Plan Rows": 40,
+       "Plan Width": 63,
+       "Disabled": false,
+       "Output": [
+        "p.name",
+        "count(*)",
+        "sum(r.amount)"
+       ],
+       "Group Key": [
+        "p.name"
+       ],
+       "Plans": [
+        {
+         "Node Type": "Gather Merge",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Startup Cost": 5718.76,
+         "Total Cost": 5726.51,
+         "Plan Rows": 68,
+         "Plan Width": 63,
+         "Disabled": false,
+         "Output": [
+          "p.name",
+          "(PARTIAL count(*))",
+          "(PARTIAL sum(r.amount))"
+         ],
+         "Workers Planned": 1,
+         "Plans": [
+          {
+           "Node Type": "Sort",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Startup Cost": 4718.75,
+           "Total Cost": 4718.85,
+           "Plan Rows": 40,
+           "Plan Width": 63,
+           "Disabled": false,
+           "Output": [
+            "p.name",
+            "(PARTIAL count(*))",
+            "(PARTIAL sum(r.amount))"
+           ],
+           "Sort Key": [
+            "p.name"
+           ],
+           "Plans": [
+            {
+             "Node Type": "Aggregate",
+             "Strategy": "Hashed",
+             "Partial Mode": "Partial",
+             "Parent Relationship": "Outer",
+             "Parallel Aware": false,
+             "Async Capable": false,
+             "Startup Cost": 4717.19,
+             "Total Cost": 4717.69,
+             "Plan Rows": 40,
+             "Plan Width": 63,
+             "Disabled": false,
+             "Output": [
+              "p.name",
+              "PARTIAL count(*)",
+              "PARTIAL sum(r.amount)"
+             ],
+             "Group Key": [
+              "p.name"
+             ],
+             "Planned Partitions": 0,
+             "Plans": [
+              {
+               "Node Type": "Hash Join",
+               "Parent Relationship": "Outer",
+               "Parallel Aware": false,
+               "Async Capable": false,
+               "Join Type": "Inner",
+               "Startup Cost": 1734.9,
+               "Total Cost": 4709.03,
+               "Plan Rows": 1088,
+               "Plan Width": 28,
+               "Disabled": false,
+               "Output": [
+                "p.name",
+                "r.amount"
+               ],
+               "Inner Unique": true,
+               "Hash Cond": "(s.plan_id = p.plan_id)",
+               "Plans": [
+                {
+                 "Node Type": "Hash Join",
+                 "Parent Relationship": "Outer",
+                 "Parallel Aware": false,
+                 "Async Capable": false,
+                 "Join Type": "Inner",
+                 "Startup Cost": 1733.0,
+                 "Total Cost": 4703.97,
+                 "Plan Rows": 1088,
+                 "Plan Width": 9,
+                 "Disabled": false,
+                 "Output": [
+                  "r.amount",
+                  "s.plan_id"
+                 ],
+                 "Inner Unique": true,
+                 "Hash Cond": "(r.subscriber_id = s.subscriber_id)",
+                 "Plans": [
+                  {
+                   "Node Type": "Seq Scan",
+                   "Parent Relationship": "Outer",
+                   "Parallel Aware": true,
+                   "Async Capable": false,
+                   "Relation Name": "recharges",
+                   "Schema": "bench_s",
+                   "Alias": "r",
+                   "Startup Cost": 0.0,
+                   "Total Cost": 2968.12,
+                   "Plan Rows": 1088,
+                   "Plan Width": 13,
+                   "Disabled": false,
+                   "Output": [
+                    "r.recharge_id",
+                    "r.subscriber_id",
+                    "r.amount",
+                    "r.channel",
+                    "r.status",
+                    "r.recharged_at"
+                   ],
+                   "Filter": "((r.recharged_at >= '2026-06-26 07:01:00+00'::timestamp with time zone) AND (r.recharged_at < '2026-06-27 13:59:30+00'::timestamp with time zone) AND (r.status = 'success'::text))"
+                  },
+                  {
+                   "Node Type": "Hash",
+                   "Parent Relationship": "Inner",
+                   "Parallel Aware": false,
+                   "Async Capable": false,
+                   "Startup Cost": 1108.0,
+                   "Total Cost": 1108.0,
+                   "Plan Rows": 50000,
+                   "Plan Width": 12,
+                   "Disabled": false,
+                   "Output": [
+                    "s.subscriber_id",
+                    "s.plan_id"
+                   ],
+                   "Plans": [
+                    {
+                     "Node Type": "Seq Scan",
+                     "Parent Relationship": "Outer",
+                     "Parallel Aware": false,
+                     "Async Capable": false,
+                     "Relation Name": "subscribers",
+                     "Schema": "bench_s",
+                     "Alias": "s",
+                     "Startup Cost": 0.0,
+                     "Total Cost": 1108.0,
+                     "Plan Rows": 50000,
+                     "Plan Width": 12,
+                     "Disabled": false,
+                     "Output": [
+                      "s.subscriber_id",
+                      "s.plan_id"
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "Node Type": "Hash",
+                 "Parent Relationship": "Inner",
+                 "Parallel Aware": false,
+                 "Async Capable": false,
+                 "Startup Cost": 1.4,
+                 "Total Cost": 1.4,
+                 "Plan Rows": 40,
+                 "Plan Width": 27,
+                 "Disabled": false,
+                 "Output": [
+                  "p.name",
+                  "p.plan_id"
+                 ],
+                 "Plans": [
+                  {
+                   "Node Type": "Seq Scan",
+                   "Parent Relationship": "Outer",
+                   "Parallel Aware": false,
+                   "Async Capable": false,
+                   "Relation Name": "plans",
+                   "Schema": "bench_s",
+                   "Alias": "p",
+                   "Startup Cost": 0.0,
+                   "Total Cost": 1.4,
+                   "Plan Rows": 40,
+                   "Plan Width": 27,
+                   "Disabled": false,
+                   "Output": [
+                    "p.name",
+                    "p.plan_id"
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": 8436400476245066168
+   }
+  },
+  "usage_by_region": {
+   "sql": "SELECT s.home_region, count(*) AS calls, avg(c.duration_s) AS avg_duration FROM call_records c JOIN subscribers s ON s.subscriber_id = c.subscriber_id WHERE c.started_at >= '2026-07-29 13:44:00+00:00'::timestamptz AND c.started_at < '2026-07-29 15:49:53+00:00'::timestamptz AND c.call_type = 'video' GROUP BY s.home_region",
+   "plan": {
+    "Plan": {
+     "Node Type": "Aggregate",
+     "Strategy": "Sorted",
+     "Partial Mode": "Finalize",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 40492.51,
+     "Total Cost": 40496.21,
+     "Plan Rows": 10,
+     "Plan Width": 49,
+     "Disabled": false,
+     "Output": [
+      "s.home_region",
+      "count(*)",
+      "avg(c.duration_s)"
+     ],
+     "Group Key": [
+      "s.home_region"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Gather Merge",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 40492.51,
+       "Total Cost": 40495.9,
+       "Plan Rows": 24,
+       "Plan Width": 49,
+       "Disabled": false,
+       "Output": [
+        "s.home_region",
+        "(PARTIAL count(*))",
+        "(PARTIAL avg(c.duration_s))"
+       ],
+       "Workers Planned": 2,
+       "Plans": [
+        {
+         "Node Type": "Aggregate",
+         "Strategy": "Sorted",
+         "Partial Mode": "Partial",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Startup Cost": 39492.49,
+         "Total Cost": 39493.11,
+         "Plan Rows": 10,
+         "Plan Width": 49,
+         "Disabled": false,
+         "Output": [
+          "s.home_region",
+          "PARTIAL count(*)",
+          "PARTIAL avg(c.duration_s)"
+         ],
+         "Group Key": [
+          "s.home_region"
+         ],
+         "Plans": [
+          {
+           "Node Type": "Sort",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Startup Cost": 39492.49,
+           "Total Cost": 39492.62,
+           "Plan Rows": 52,
+           "Plan Width": 13,
+           "Disabled": false,
+           "Output": [
+            "s.home_region",
+            "c.duration_s"
+           ],
+           "Sort Key": [
+            "s.home_region"
+           ],
+           "Plans": [
+            {
+             "Node Type": "Nested Loop",
+             "Parent Relationship": "Outer",
+             "Parallel Aware": false,
+             "Async Capable": false,
+             "Join Type": "Inner",
+             "Startup Cost": 0.29,
+             "Total Cost": 39491.01,
+             "Plan Rows": 52,
+             "Plan Width": 13,
+             "Disabled": false,
+             "Output": [
+              "s.home_region",
+              "c.duration_s"
+             ],
+             "Inner Unique": true,
+             "Plans": [
+              {
+               "Node Type": "Seq Scan",
+               "Parent Relationship": "Outer",
+               "Parallel Aware": true,
+               "Async Capable": false,
+               "Relation Name": "call_records",
+               "Schema": "bench_s",
+               "Alias": "c",
+               "Startup Cost": 0.0,
+               "Total Cost": 39140.55,
+               "Plan Rows": 52,
+               "Plan Width": 12,
+               "Disabled": false,
+               "Output": [
+                "c.cdr_id",
+                "c.subscriber_id",
+                "c.other_party",
+                "c.call_type",
+                "c.direction",
+                "c.started_at",
+                "c.duration_s",
+                "c.cell_id",
+                "c.result",
+                "c.charge"
+               ],
+               "Filter": "((c.started_at >= '2026-07-29 13:44:00+00'::timestamp with time zone) AND (c.started_at < '2026-07-29 15:49:53+00'::timestamp with time zone) AND (c.call_type = 'video'::text))"
+              },
+              {
+               "Node Type": "Index Scan",
+               "Parent Relationship": "Inner",
+               "Parallel Aware": false,
+               "Async Capable": false,
+               "Scan Direction": "Forward",
+               "Index Name": "subscribers_pkey",
+               "Relation Name": "subscribers",
+               "Schema": "bench_s",
+               "Alias": "s",
+               "Startup Cost": 0.29,
+               "Total Cost": 6.74,
+               "Plan Rows": 1,
+               "Plan Width": 17,
+               "Disabled": false,
+               "Output": [
+                "s.subscriber_id",
+                "s.msisdn",
+                "s.plan_id",
+                "s.home_region",
+                "s.segment",
+                "s.status",
+                "s.activated_at",
+                "s.churned_at"
+               ],
+               "Index Cond": "(s.subscriber_id = c.subscriber_id)"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": 3003873691263431518
+   }
+  },
+  "recharge_channel_mix": {
+   "sql": "SELECT channel, status, count(*) AS recharges, sum(amount) AS total FROM recharges WHERE amount >= 99 GROUP BY channel, status",
+   "plan": {
+    "Plan": {
+     "Node Type": "Aggregate",
+     "Strategy": "Sorted",
+     "Partial Mode": "Finalize",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 4409.67,
+     "Total Cost": 4412.35,
+     "Plan Rows": 12,
+     "Plan Width": 51,
+     "Disabled": false,
+     "Output": [
+      "channel",
+      "status",
+      "count(*)",
+      "sum(amount)"
+     ],
+     "Group Key": [
+      "recharges.channel",
+      "recharges.status"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Gather Merge",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 4409.67,
+       "Total Cost": 4411.95,
+       "Plan Rows": 20,
+       "Plan Width": 51,
+       "Disabled": false,
+       "Output": [
+        "channel",
+        "status",
+        "(PARTIAL count(*))",
+        "(PARTIAL sum(amount))"
+       ],
+       "Workers Planned": 1,
+       "Plans": [
+        {
+         "Node Type": "Sort",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Startup Cost": 3409.66,
+         "Total Cost": 3409.69,
+         "Plan Rows": 12,
+         "Plan Width": 51,
+         "Disabled": false,
+         "Output": [
+          "channel",
+          "status",
+          "(PARTIAL count(*))",
+          "(PARTIAL sum(amount))"
+         ],
+         "Sort Key": [
+          "recharges.channel",
+          "recharges.status"
+         ],
+         "Plans": [
+          {
+           "Node Type": "Aggregate",
+           "Strategy": "Hashed",
+           "Partial Mode": "Partial",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Startup Cost": 3409.29,
+           "Total Cost": 3409.44,
+           "Plan Rows": 12,
+           "Plan Width": 51,
+           "Disabled": false,
+           "Output": [
+            "channel",
+            "status",
+            "PARTIAL count(*)",
+            "PARTIAL sum(amount)"
+           ],
+           "Group Key": [
+            "recharges.channel",
+            "recharges.status"
+           ],
+           "Planned Partitions": 0,
+           "Plans": [
+            {
+             "Node Type": "Seq Scan",
+             "Parent Relationship": "Outer",
+             "Parallel Aware": true,
+             "Async Capable": false,
+             "Relation Name": "recharges",
+             "Schema": "bench_s",
+             "Alias": "recharges",
+             "Startup Cost": 0.0,
+             "Total Cost": 2526.94,
+             "Plan Rows": 88235,
+             "Plan Width": 16,
+             "Disabled": false,
+             "Output": [
+              "recharge_id",
+              "subscriber_id",
+              "amount",
+              "channel",
+              "status",
+              "recharged_at"
+             ],
+             "Filter": "(recharges.amount >= '99'::numeric)"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": 5089985116404880444
+   }
+  },
+  "segment_plan_matrix": {
+   "sql": "SELECT s.segment, p.plan_type, s.status, count(*) AS subscribers FROM subscribers s JOIN plans p ON p.plan_id = s.plan_id WHERE s.activated_at >= '2024-12-08 00:00:00+00:00'::timestamptz GROUP BY 1, 2, 3",
+   "plan": {
+    "Plan": {
+     "Node Type": "Aggregate",
+     "Strategy": "Hashed",
+     "Partial Mode": "Simple",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 1553.22,
+     "Total Cost": 1553.34,
+     "Plan Rows": 12,
+     "Plan Width": 32,
+     "Disabled": false,
+     "Output": [
+      "s.segment",
+      "p.plan_type",
+      "s.status",
+      "count(*)"
+     ],
+     "Group Key": [
+      "s.segment",
+      "p.plan_type",
+      "s.status"
+     ],
+     "Planned Partitions": 0,
+     "Plans": [
+      {
+       "Node Type": "Hash Join",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Join Type": "Inner",
+       "Startup Cost": 1.9,
+       "Total Cost": 1306.52,
+       "Plan Rows": 24670,
+       "Plan Width": 24,
+       "Disabled": false,
+       "Output": [
+        "s.segment",
+        "p.plan_type",
+        "s.status"
+       ],
+       "Inner Unique": true,
+       "Hash Cond": "(s.plan_id = p.plan_id)",
+       "Plans": [
+        {
+         "Node Type": "Seq Scan",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Relation Name": "subscribers",
+         "Schema": "bench_s",
+         "Alias": "s",
+         "Startup Cost": 0.0,
+         "Total Cost": 1233.0,
+         "Plan Rows": 24670,
+         "Plan Width": 20,
+         "Disabled": false,
+         "Output": [
+          "s.subscriber_id",
+          "s.msisdn",
+          "s.plan_id",
+          "s.home_region",
+          "s.segment",
+          "s.status",
+          "s.activated_at",
+          "s.churned_at"
+         ],
+         "Filter": "(s.activated_at >= '2024-12-08 00:00:00+00'::timestamp with time zone)"
+        },
+        {
+         "Node Type": "Hash",
+         "Parent Relationship": "Inner",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Startup Cost": 1.4,
+         "Total Cost": 1.4,
+         "Plan Rows": 40,
+         "Plan Width": 12,
+         "Disabled": false,
+         "Output": [
+          "p.plan_type",
+          "p.plan_id"
+         ],
+         "Plans": [
+          {
+           "Node Type": "Seq Scan",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Relation Name": "plans",
+           "Schema": "bench_s",
+           "Alias": "p",
+           "Startup Cost": 0.0,
+           "Total Cost": 1.4,
+           "Plan Rows": 40,
+           "Plan Width": 12,
+           "Disabled": false,
+           "Output": [
+            "p.plan_type",
+            "p.plan_id"
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": -2090478105605879090
+   }
+  },
+  "tower_load_in_region": {
+   "sql": "SELECT t.cell_id, t.technology, count(*) AS sessions, sum(d.bytes_down) AS bytes_down FROM data_sessions d JOIN cell_towers t ON t.cell_id = d.cell_id WHERE t.region = 'Uttar Pradesh' AND d.started_at >= '2026-07-28 14:52:00+00:00'::timestamptz AND d.started_at < '2026-07-30 16:51:24+00:00'::timestamptz GROUP BY t.cell_id, t.technology",
+   "plan": {
+    "Plan": {
+     "Node Type": "Aggregate",
+     "Strategy": "Sorted",
+     "Partial Mode": "Finalize",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 22553.21,
+     "Total Cost": 22590.24,
+     "Plan Rows": 80,
+     "Plan Width": 47,
+     "Disabled": false,
+     "Output": [
+      "t.cell_id",
+      "t.technology",
+      "count(*)",
+      "sum(d.bytes_down)"
+     ],
+     "Group Key": [
+      "t.cell_id"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Gather Merge",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 22553.21,
+       "Total Cost": 22587.32,
+       "Plan Rows": 192,
+       "Plan Width": 47,
+       "Disabled": false,
+       "Output": [
+        "t.cell_id",
+        "t.technology",
+        "(PARTIAL count(*))",
+        "(PARTIAL sum(d.bytes_down))"
+       ],
+       "Workers Planned": 2,
+       "Plans": [
+        {
+         "Node Type": "Aggregate",
+         "Strategy": "Sorted",
+         "Partial Mode": "Partial",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Startup Cost": 21553.18,
+         "Total Cost": 21565.13,
+         "Plan Rows": 80,
+         "Plan Width": 47,
+         "Disabled": false,
+         "Output": [
+          "t.cell_id",
+          "t.technology",
+          "PARTIAL count(*)",
+          "PARTIAL sum(d.bytes_down)"
+         ],
+         "Group Key": [
+          "t.cell_id"
+         ],
+         "Plans": [
+          {
+           "Node Type": "Sort",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Startup Cost": 21553.18,
+           "Total Cost": 21555.92,
+           "Plan Rows": 1095,
+           "Plan Width": 15,
+           "Disabled": false,
+           "Output": [
+            "t.cell_id",
+            "t.technology",
+            "d.bytes_down"
+           ],
+           "Sort Key": [
+            "t.cell_id"
+           ],
+           "Plans": [
+            {
+             "Node Type": "Hash Join",
+             "Parent Relationship": "Outer",
+             "Parallel Aware": false,
+             "Async Capable": false,
+             "Join Type": "Inner",
+             "Startup Cost": 19.0,
+             "Total Cost": 21497.9,
+             "Plan Rows": 1095,
+             "Plan Width": 15,
+             "Disabled": false,
+             "Output": [
+              "t.cell_id",
+              "t.technology",
+              "d.bytes_down"
+             ],
+             "Inner Unique": true,
+             "Hash Cond": "(d.cell_id = t.cell_id)",
+             "Plans": [
+              {
+               "Node Type": "Seq Scan",
+               "Parent Relationship": "Outer",
+               "Parallel Aware": true,
+               "Async Capable": false,
+               "Relation Name": "data_sessions",
+               "Schema": "bench_s",
+               "Alias": "d",
+               "Startup Cost": 0.0,
+               "Total Cost": 21450.0,
+               "Plan Rows": 10951,
+               "Plan Width": 12,
+               "Disabled": false,
+               "Output": [
+                "d.session_id",
+                "d.subscriber_id",
+                "d.device_id",
+                "d.cell_id",
+                "d.started_at",
+                "d.duration_s",
+                "d.bytes_up",
+                "d.bytes_down",
+                "d.apn",
+                "d.rat",
+                "d.termination_cause"
+               ],
+               "Filter": "((d.started_at >= '2026-07-28 14:52:00+00'::timestamp with time zone) AND (d.started_at < '2026-07-30 16:51:24+00'::timestamp with time zone))"
+              },
+              {
+               "Node Type": "Hash",
+               "Parent Relationship": "Inner",
+               "Parallel Aware": false,
+               "Async Capable": false,
+               "Startup Cost": 18.0,
+               "Total Cost": 18.0,
+               "Plan Rows": 80,
+               "Plan Width": 7,
+               "Disabled": false,
+               "Output": [
+                "t.cell_id",
+                "t.technology"
+               ],
+               "Plans": [
+                {
+                 "Node Type": "Seq Scan",
+                 "Parent Relationship": "Outer",
+                 "Parallel Aware": false,
+                 "Async Capable": false,
+                 "Relation Name": "cell_towers",
+                 "Schema": "bench_s",
+                 "Alias": "t",
+                 "Startup Cost": 0.0,
+                 "Total Cost": 18.0,
+                 "Plan Rows": 80,
+                 "Plan Width": 7,
+                 "Disabled": false,
+                 "Output": [
+                  "t.cell_id",
+                  "t.technology"
+                 ],
+                 "Filter": "(t.region = 'Uttar Pradesh'::text)"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": 8744335220564296510
+   }
+  },
+  "daily_active_callers": {
+   "sql": "WITH daily AS (SELECT date_trunc('day', started_at) AS day, subscriber_id FROM call_records WHERE started_at >= '2026-07-23 08:17:00+00:00'::timestamptz AND started_at < '2026-07-25 18:54:46+00:00'::timestamptz) SELECT day, count(DISTINCT subscriber_id) AS active FROM daily GROUP BY day ORDER BY day",
+   "plan": {
+    "Plan": {
+     "Node Type": "Aggregate",
+     "Strategy": "Sorted",
+     "Partial Mode": "Simple",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 39740.9,
+     "Total Cost": 46621.36,
+     "Plan Rows": 51112,
+     "Plan Width": 16,
+     "Disabled": false,
+     "Output": [
+      "(date_trunc('day'::text, call_records.started_at))",
+      "count(DISTINCT call_records.subscriber_id)"
+     ],
+     "Group Key": [
+      "(date_trunc('day'::text, call_records.started_at))"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Gather Merge",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 39740.9,
+       "Total Cost": 45725.53,
+       "Plan Rows": 51385,
+       "Plan Width": 16,
+       "Disabled": false,
+       "Output": [
+        "(date_trunc('day'::text, call_records.started_at))",
+        "call_records.subscriber_id"
+       ],
+       "Workers Planned": 2,
+       "Plans": [
+        {
+         "Node Type": "Sort",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Startup Cost": 38740.88,
+         "Total Cost": 38794.4,
+         "Plan Rows": 21410,
+         "Plan Width": 16,
+         "Disabled": false,
+         "Output": [
+          "(date_trunc('day'::text, call_records.started_at))",
+          "call_records.subscriber_id"
+         ],
+         "Sort Key": [
+          "(date_trunc('day'::text, call_records.started_at))",
+          "call_records.subscriber_id"
+         ],
+         "Plans": [
+          {
+           "Node Type": "Seq Scan",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": true,
+           "Async Capable": false,
+           "Relation Name": "call_records",
+           "Schema": "bench_s",
+           "Alias": "call_records",
+           "Startup Cost": 0.0,
+           "Total Cost": 37200.86,
+           "Plan Rows": 21410,
+           "Plan Width": 16,
+           "Disabled": false,
+           "Output": [
+            "date_trunc('day'::text, call_records.started_at)",
+            "call_records.subscriber_id"
+           ],
+           "Filter": "((call_records.started_at >= '2026-07-23 08:17:00+00'::timestamp with time zone) AND (call_records.started_at < '2026-07-25 18:54:46+00'::timestamp with time zone))"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": 4098771283336180518
+   }
+  },
+  "call_duration_p95_at_cells": {
+   "sql": "SELECT call_type, percentile_cont(0.95) WITHIN GROUP (ORDER BY duration_s) AS p95 FROM call_records WHERE cell_id = ANY(ARRAY[4, 25, 36, 126, 137, 165, 269, 305, 422, 426, 548, 564, 593, 598, 655, 723, 745, 776]::bigint[]) AND started_at >= '2026-07-21 15:03:00+00:00'::timestamptz AND started_at < '2026-07-26 19:53:59+00:00'::timestamptz GROUP BY call_type",
+   "plan": {
+    "Plan": {
+     "Node Type": "Aggregate",
+     "Strategy": "Sorted",
+     "Partial Mode": "Simple",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 28408.73,
+     "Total Cost": 28431.57,
+     "Plan Rows": 3,
+     "Plan Width": 13,
+     "Disabled": false,
+     "Output": [
+      "call_type",
+      "percentile_cont('0.95'::double precision) WITHIN GROUP (ORDER BY ((duration_s)::double precision))"
+     ],
+     "Group Key": [
+      "call_records.call_type"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Sort",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 28408.73,
+       "Total Cost": 28414.43,
+       "Plan Rows": 2280,
+       "Plan Width": 9,
+       "Disabled": false,
+       "Output": [
+        "call_type",
+        "duration_s"
+       ],
+       "Sort Key": [
+        "call_records.call_type"
+       ],
+       "Plans": [
+        {
+         "Node Type": "Bitmap Heap Scan",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Relation Name": "call_records",
+         "Schema": "bench_s",
+         "Alias": "call_records",
+         "Startup Cost": 523.02,
+         "Total Cost": 28281.56,
+         "Plan Rows": 2280,
+         "Plan Width": 9,
+         "Disabled": false,
+         "Output": [
+          "call_type",
+          "duration_s"
+         ],
+         "Recheck Cond": "(call_records.cell_id = ANY ('{4,25,36,126,137,165,269,305,422,426,548,564,593,598,655,723,745,776}'::bigint[]))",
+         "Filter": "((call_records.started_at >= '2026-07-21 15:03:00+00'::timestamp with time zone) AND (call_records.started_at < '2026-07-26 19:53:59+00'::timestamp with time zone))",
+         "Plans": [
+          {
+           "Node Type": "Bitmap Index Scan",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Index Name": "qcx_call_records__cell_id",
+           "Startup Cost": 0.0,
+           "Total Cost": 522.45,
+           "Plan Rows": 39834,
+           "Plan Width": 0,
+           "Disabled": false,
+           "Index Cond": "(call_records.cell_id = ANY ('{4,25,36,126,137,165,269,305,422,426,548,564,593,598,655,723,745,776}'::bigint[]))"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": 5529245108765831005
+   }
+  },
+  "top_talkers": {
+   "sql": "SELECT subscriber_id, sum(duration_s) AS seconds FROM call_records WHERE call_type = 'voice' AND started_at >= '2026-06-15 19:41:00+00:00'::timestamptz AND started_at < '2026-06-17 01:29:00+00:00'::timestamptz GROUP BY subscriber_id ORDER BY seconds DESC LIMIT 10",
+   "plan": {
+    "Plan": {
+     "Node Type": "Limit",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 42214.92,
+     "Total Cost": 42214.94,
+     "Plan Rows": 10,
+     "Plan Width": 16,
+     "Disabled": false,
+     "Output": [
+      "subscriber_id",
+      "(sum(duration_s))"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Sort",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 42214.92,
+       "Total Cost": 42244.92,
+       "Plan Rows": 12001,
+       "Plan Width": 16,
+       "Disabled": false,
+       "Output": [
+        "subscriber_id",
+        "(sum(duration_s))"
+       ],
+       "Sort Key": [
+        "(sum(call_records.duration_s)) DESC"
+       ],
+       "Plans": [
+        {
+         "Node Type": "Aggregate",
+         "Strategy": "Hashed",
+         "Partial Mode": "Simple",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Startup Cost": 41835.57,
+         "Total Cost": 41955.58,
+         "Plan Rows": 12001,
+         "Plan Width": 16,
+         "Disabled": false,
+         "Output": [
+          "subscriber_id",
+          "sum(duration_s)"
+         ],
+         "Group Key": [
+          "call_records.subscriber_id"
+         ],
+         "Planned Partitions": 0,
+         "Plans": [
+          {
+           "Node Type": "Gather",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Startup Cost": 1000.0,
+           "Total Cost": 41754.85,
+           "Plan Rows": 16143,
+           "Plan Width": 12,
+           "Disabled": false,
+           "Output": [
+            "subscriber_id",
+            "duration_s"
+           ],
+           "Workers Planned": 2,
+           "Single Copy": false,
+           "Plans": [
+            {
+             "Node Type": "Seq Scan",
+             "Parent Relationship": "Outer",
+             "Parallel Aware": true,
+             "Async Capable": false,
+             "Relation Name": "call_records",
+             "Schema": "bench_s",
+             "Alias": "call_records",
+             "Startup Cost": 0.0,
+             "Total Cost": 39140.55,
+             "Plan Rows": 6726,
+             "Plan Width": 12,
+             "Disabled": false,
+             "Output": [
+              "subscriber_id",
+              "duration_s"
+             ],
+             "Filter": "((call_records.started_at >= '2026-06-15 19:41:00+00'::timestamp with time zone) AND (call_records.started_at < '2026-06-17 01:29:00+00'::timestamp with time zone) AND (call_records.call_type = 'voice'::text))"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": -4992128104763394490
+   }
+  },
+  "top_data_users_in_region": {
+   "sql": "SELECT s.subscriber_id, s.msisdn, sum(d.bytes_down) AS bytes_down FROM data_sessions d JOIN subscribers s ON s.subscriber_id = d.subscriber_id WHERE s.home_region = 'Kerala' AND d.started_at >= '2026-07-25 01:55:00+00:00'::timestamptz AND d.started_at < '2026-07-26 22:44:48+00:00'::timestamptz GROUP BY s.subscriber_id, s.msisdn ORDER BY bytes_down DESC LIMIT 100",
+   "plan": {
+    "Plan": {
+     "Node Type": "Limit",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 24021.64,
+     "Total Cost": 24021.89,
+     "Plan Rows": 100,
+     "Plan Width": 53,
+     "Disabled": false,
+     "Output": [
+      "s.subscriber_id",
+      "s.msisdn",
+      "(sum(d.bytes_down))"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Sort",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 24021.64,
+       "Total Cost": 24025.2,
+       "Plan Rows": 1424,
+       "Plan Width": 53,
+       "Disabled": false,
+       "Output": [
+        "s.subscriber_id",
+        "s.msisdn",
+        "(sum(d.bytes_down))"
+       ],
+       "Sort Key": [
+        "(sum(d.bytes_down)) DESC"
+       ],
+       "Plans": [
+        {
+         "Node Type": "Aggregate",
+         "Strategy": "Sorted",
+         "Partial Mode": "Simple",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Startup Cost": 23776.44,
+         "Total Cost": 23967.21,
+         "Plan Rows": 1424,
+         "Plan Width": 53,
+         "Disabled": false,
+         "Output": [
+          "s.subscriber_id",
+          "s.msisdn",
+          "sum(d.bytes_down)"
+         ],
+         "Group Key": [
+          "s.msisdn"
+         ],
+         "Plans": [
+          {
+           "Node Type": "Gather Merge",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Startup Cost": 23776.44,
+           "Total Cost": 23942.29,
+           "Plan Rows": 1424,
+           "Plan Width": 29,
+           "Disabled": false,
+           "Output": [
+            "s.msisdn",
+            "s.subscriber_id",
+            "d.bytes_down"
+           ],
+           "Workers Planned": 2,
+           "Plans": [
+            {
+             "Node Type": "Sort",
+             "Parent Relationship": "Outer",
+             "Parallel Aware": false,
+             "Async Capable": false,
+             "Startup Cost": 22776.42,
+             "Total Cost": 22777.9,
+             "Plan Rows": 593,
+             "Plan Width": 29,
+             "Disabled": false,
+             "Output": [
+              "s.msisdn",
+              "s.subscriber_id",
+              "d.bytes_down"
+             ],
+             "Sort Key": [
+              "s.msisdn"
+             ],
+             "Plans": [
+              {
+               "Node Type": "Hash Join",
+               "Parent Relationship": "Outer",
+               "Parallel Aware": false,
+               "Async Capable": false,
+               "Join Type": "Inner",
+               "Startup Cost": 1276.97,
+               "Total Cost": 22749.11,
+               "Plan Rows": 593,
+               "Plan Width": 29,
+               "Disabled": false,
+               "Output": [
+                "s.msisdn",
+                "s.subscriber_id",
+                "d.bytes_down"
+               ],
+               "Inner Unique": true,
+               "Hash Cond": "(d.subscriber_id = s.subscriber_id)",
+               "Plans": [
+                {
+                 "Node Type": "Seq Scan",
+                 "Parent Relationship": "Outer",
+                 "Parallel Aware": true,
+                 "Async Capable": false,
+                 "Relation Name": "data_sessions",
+                 "Schema": "bench_s",
+                 "Alias": "d",
+                 "Startup Cost": 0.0,
+                 "Total Cost": 21450.0,
+                 "Plan Rows": 8431,
+                 "Plan Width": 16,
+                 "Disabled": false,
+                 "Output": [
+                  "d.session_id",
+                  "d.subscriber_id",
+                  "d.device_id",
+                  "d.cell_id",
+                  "d.started_at",
+                  "d.duration_s",
+                  "d.bytes_up",
+                  "d.bytes_down",
+                  "d.apn",
+                  "d.rat",
+                  "d.termination_cause"
+                 ],
+                 "Filter": "((d.started_at >= '2026-07-25 01:55:00+00'::timestamp with time zone) AND (d.started_at < '2026-07-26 22:44:48+00'::timestamp with time zone))"
+                },
+                {
+                 "Node Type": "Hash",
+                 "Parent Relationship": "Inner",
+                 "Parallel Aware": false,
+                 "Async Capable": false,
+                 "Startup Cost": 1233.0,
+                 "Total Cost": 1233.0,
+                 "Plan Rows": 3518,
+                 "Plan Width": 21,
+                 "Disabled": false,
+                 "Output": [
+                  "s.subscriber_id",
+                  "s.msisdn"
+                 ],
+                 "Plans": [
+                  {
+                   "Node Type": "Seq Scan",
+                   "Parent Relationship": "Outer",
+                   "Parallel Aware": false,
+                   "Async Capable": false,
+                   "Relation Name": "subscribers",
+                   "Schema": "bench_s",
+                   "Alias": "s",
+                   "Startup Cost": 0.0,
+                   "Total Cost": 1233.0,
+                   "Plan Rows": 3518,
+                   "Plan Width": 21,
+                   "Disabled": false,
+                   "Output": [
+                    "s.subscriber_id",
+                    "s.msisdn"
+                   ],
+                   "Filter": "(s.home_region = 'Kerala'::text)"
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": 7438638017225954934
+   }
+  },
+  "latest_recharges_by_channel": {
+   "sql": "SELECT recharge_id, subscriber_id, amount, recharged_at FROM recharges WHERE channel = 'retail' ORDER BY recharged_at DESC LIMIT 100",
+   "plan": {
+    "Plan": {
+     "Node Type": "Limit",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 4368.23,
+     "Total Cost": 4379.63,
+     "Plan Rows": 100,
+     "Plan Width": 29,
+     "Disabled": false,
+     "Output": [
+      "recharge_id",
+      "subscriber_id",
+      "amount",
+      "recharged_at"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Gather Merge",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 4368.23,
+       "Total Cost": 8633.01,
+       "Plan Rows": 37420,
+       "Plan Width": 29,
+       "Disabled": false,
+       "Output": [
+        "recharge_id",
+        "subscriber_id",
+        "amount",
+        "recharged_at"
+       ],
+       "Workers Planned": 1,
+       "Plans": [
+        {
+         "Node Type": "Sort",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Startup Cost": 3368.22,
+         "Total Cost": 3423.25,
+         "Plan Rows": 22012,
+         "Plan Width": 29,
+         "Disabled": false,
+         "Output": [
+          "recharge_id",
+          "subscriber_id",
+          "amount",
+          "recharged_at"
+         ],
+         "Sort Key": [
+          "recharges.recharged_at DESC"
+         ],
+         "Plans": [
+          {
+           "Node Type": "Seq Scan",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": true,
+           "Async Capable": false,
+           "Relation Name": "recharges",
+           "Schema": "bench_s",
+           "Alias": "recharges",
+           "Startup Cost": 0.0,
+           "Total Cost": 2526.94,
+           "Plan Rows": 22012,
+           "Plan Width": 29,
+           "Disabled": false,
+           "Output": [
+            "recharge_id",
+            "subscriber_id",
+            "amount",
+            "recharged_at"
+           ],
+           "Filter": "(recharges.channel = 'retail'::text)"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": 7641719733151603581
+   }
+  },
+  "latest_sessions_on_cell": {
+   "sql": "SELECT session_id, subscriber_id, started_at, rat FROM data_sessions WHERE cell_id = 612 ORDER BY started_at DESC LIMIT 50",
+   "plan": {
+    "Plan": {
+     "Node Type": "Limit",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 3038.41,
+     "Total Cost": 3038.53,
+     "Plan Rows": 50,
+     "Plan Width": 27,
+     "Disabled": false,
+     "Output": [
+      "session_id",
+      "subscriber_id",
+      "started_at",
+      "rat"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Sort",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 3038.41,
+       "Total Cost": 3040.76,
+       "Plan Rows": 942,
+       "Plan Width": 27,
+       "Disabled": false,
+       "Output": [
+        "session_id",
+        "subscriber_id",
+        "started_at",
+        "rat"
+       ],
+       "Sort Key": [
+        "data_sessions.started_at DESC"
+       ],
+       "Plans": [
+        {
+         "Node Type": "Bitmap Heap Scan",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Relation Name": "data_sessions",
+         "Schema": "bench_s",
+         "Alias": "data_sessions",
+         "Startup Cost": 11.73,
+         "Total Cost": 3007.11,
+         "Plan Rows": 942,
+         "Plan Width": 27,
+         "Disabled": false,
+         "Output": [
+          "session_id",
+          "subscriber_id",
+          "started_at",
+          "rat"
+         ],
+         "Recheck Cond": "(data_sessions.cell_id = 612)",
+         "Plans": [
+          {
+           "Node Type": "Bitmap Index Scan",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Index Name": "qcx_data_sessions__cell_id",
+           "Startup Cost": 0.0,
+           "Total Cost": 11.49,
+           "Plan Rows": 942,
+           "Plan Width": 0,
+           "Disabled": false,
+           "Index Cond": "(data_sessions.cell_id = 612)"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": -3748089690094752846
+   }
+  },
+  "longest_sessions_by_rat": {
+   "sql": "SELECT session_id, subscriber_id, duration_s FROM data_sessions WHERE rat = '5G' AND started_at >= '2026-07-11 13:41:00+00:00'::timestamptz ORDER BY duration_s DESC LIMIT 50",
+   "plan": {
+    "Plan": {
+     "Node Type": "Limit",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 23919.25,
+     "Total Cost": 23925.07,
+     "Plan Rows": 50,
+     "Plan Width": 20,
+     "Disabled": false,
+     "Output": [
+      "session_id",
+      "subscriber_id",
+      "duration_s"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Gather Merge",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 23919.25,
+       "Total Cost": 36281.81,
+       "Plan Rows": 106147,
+       "Plan Width": 20,
+       "Disabled": false,
+       "Output": [
+        "session_id",
+        "subscriber_id",
+        "duration_s"
+       ],
+       "Workers Planned": 2,
+       "Plans": [
+        {
+         "Node Type": "Sort",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Startup Cost": 22919.22,
+         "Total Cost": 23029.79,
+         "Plan Rows": 44228,
+         "Plan Width": 20,
+         "Disabled": false,
+         "Output": [
+          "session_id",
+          "subscriber_id",
+          "duration_s"
+         ],
+         "Sort Key": [
+          "data_sessions.duration_s DESC"
+         ],
+         "Plans": [
+          {
+           "Node Type": "Seq Scan",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": true,
+           "Async Capable": false,
+           "Relation Name": "data_sessions",
+           "Schema": "bench_s",
+           "Alias": "data_sessions",
+           "Startup Cost": 0.0,
+           "Total Cost": 21450.0,
+           "Plan Rows": 44228,
+           "Plan Width": 20,
+           "Disabled": false,
+           "Output": [
+            "session_id",
+            "subscriber_id",
+            "duration_s"
+           ],
+           "Filter": "((data_sessions.started_at >= '2026-07-11 13:41:00+00'::timestamp with time zone) AND (data_sessions.rat = '5G'::text))"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": -8208155780734039281
+   }
+  },
+  "brand_5g_traffic": {
+   "sql": "SELECT d.brand, count(*) AS sessions, sum(ds.bytes_down) AS bytes_down FROM data_sessions ds JOIN devices d ON d.device_id = ds.device_id JOIN cell_towers t ON t.cell_id = ds.cell_id WHERE t.technology = '5G' AND d.brand = 'Apple' AND ds.started_at >= '2026-06-17 11:32:00+00:00'::timestamptz AND ds.started_at < '2026-06-18 18:56:40+00:00'::timestamptz GROUP BY d.brand",
+   "plan": {
+    "Plan": {
+     "Node Type": "Aggregate",
+     "Strategy": "Sorted",
+     "Partial Mode": "Finalize",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 1021.72,
+     "Total Cost": 23707.19,
+     "Plan Rows": 1,
+     "Plan Width": 46,
+     "Disabled": false,
+     "Output": [
+      "d.brand",
+      "count(*)",
+      "sum(ds.bytes_down)"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Gather",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 1021.72,
+       "Total Cost": 23707.16,
+       "Plan Rows": 2,
+       "Plan Width": 46,
+       "Disabled": false,
+       "Output": [
+        "d.brand",
+        "(PARTIAL count(*))",
+        "(PARTIAL sum(ds.bytes_down))"
+       ],
+       "Workers Planned": 2,
+       "Single Copy": false,
+       "Plans": [
+        {
+         "Node Type": "Aggregate",
+         "Strategy": "Sorted",
+         "Partial Mode": "Partial",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Startup Cost": 21.72,
+         "Total Cost": 22706.96,
+         "Plan Rows": 1,
+         "Plan Width": 46,
+         "Disabled": false,
+         "Output": [
+          "d.brand",
+          "PARTIAL count(*)",
+          "PARTIAL sum(ds.bytes_down)"
+         ],
+         "Plans": [
+          {
+           "Node Type": "Nested Loop",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Join Type": "Inner",
+           "Startup Cost": 21.72,
+           "Total Cost": 22705.89,
+           "Plan Rows": 211,
+           "Plan Width": 14,
+           "Disabled": false,
+           "Output": [
+            "d.brand",
+            "ds.bytes_down"
+           ],
+           "Inner Unique": true,
+           "Plans": [
+            {
+             "Node Type": "Hash Join",
+             "Parent Relationship": "Outer",
+             "Parallel Aware": false,
+             "Async Capable": false,
+             "Join Type": "Inner",
+             "Startup Cost": 21.43,
+             "Total Cost": 21487.62,
+             "Plan Rows": 2101,
+             "Plan Width": 16,
+             "Disabled": false,
+             "Output": [
+              "ds.bytes_down",
+              "ds.device_id"
+             ],
+             "Inner Unique": true,
+             "Hash Cond": "(ds.cell_id = t.cell_id)",
+             "Plans": [
+              {
+               "Node Type": "Seq Scan",
+               "Parent Relationship": "Outer",
+               "Parallel Aware": true,
+               "Async Capable": false,
+               "Relation Name": "data_sessions",
+               "Schema": "bench_s",
+               "Alias": "ds",
+               "Startup Cost": 0.0,
+               "Total Cost": 21450.0,
+               "Plan Rows": 6134,
+               "Plan Width": 20,
+               "Disabled": false,
+               "Output": [
+                "ds.session_id",
+                "ds.subscriber_id",
+                "ds.device_id",
+                "ds.cell_id",
+                "ds.started_at",
+                "ds.duration_s",
+                "ds.bytes_up",
+                "ds.bytes_down",
+                "ds.apn",
+                "ds.rat",
+                "ds.termination_cause"
+               ],
+               "Filter": "((ds.started_at >= '2026-06-17 11:32:00+00'::timestamp with time zone) AND (ds.started_at < '2026-06-18 18:56:40+00'::timestamp with time zone))"
+              },
+              {
+               "Node Type": "Hash",
+               "Parent Relationship": "Inner",
+               "Parallel Aware": false,
+               "Async Capable": false,
+               "Startup Cost": 18.0,
+               "Total Cost": 18.0,
+               "Plan Rows": 274,
+               "Plan Width": 4,
+               "Disabled": false,
+               "Output": [
+                "t.cell_id"
+               ],
+               "Plans": [
+                {
+                 "Node Type": "Seq Scan",
+                 "Parent Relationship": "Outer",
+                 "Parallel Aware": false,
+                 "Async Capable": false,
+                 "Relation Name": "cell_towers",
+                 "Schema": "bench_s",
+                 "Alias": "t",
+                 "Startup Cost": 0.0,
+                 "Total Cost": 18.0,
+                 "Plan Rows": 274,
+                 "Plan Width": 4,
+                 "Disabled": false,
+                 "Output": [
+                  "t.cell_id"
+                 ],
+                 "Filter": "(t.technology = '5G'::text)"
+                }
+               ]
+              }
+             ]
+            },
+            {
+             "Node Type": "Index Scan",
+             "Parent Relationship": "Inner",
+             "Parallel Aware": false,
+             "Async Capable": false,
+             "Scan Direction": "Forward",
+             "Index Name": "devices_pkey",
+             "Relation Name": "devices",
+             "Schema": "bench_s",
+             "Alias": "d",
+             "Startup Cost": 0.29,
+             "Total Cost": 0.58,
+             "Plan Rows": 1,
+             "Plan Width": 14,
+             "Disabled": false,
+             "Output": [
+              "d.device_id",
+              "d.subscriber_id",
+              "d.imei",
+              "d.brand",
+              "d.model",
+              "d.os",
+              "d.supports_5g",
+              "d.first_seen_at"
+             ],
+             "Index Cond": "(d.device_id = ds.device_id)",
+             "Filter": "(d.brand = 'Apple'::text)"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": 892607268112138494
+   }
+  },
+  "churned_but_active": {
+   "sql": "SELECT s.subscriber_id, s.msisdn FROM subscribers s WHERE s.status = 'churned' AND s.home_region = 'West Bengal' AND EXISTS (SELECT 1 FROM data_sessions d WHERE d.subscriber_id = s.subscriber_id AND d.started_at >= '2026-08-29 18:47:00+00:00'::timestamptz)",
+   "plan": {
+    "Plan": {
+     "Node Type": "Hash Join",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Join Type": "Right Semi",
+     "Startup Cost": 2363.68,
+     "Total Cost": 23052.17,
+     "Plan Rows": 25,
+     "Plan Width": 21,
+     "Disabled": false,
+     "Output": [
+      "s.subscriber_id",
+      "s.msisdn"
+     ],
+     "Inner Unique": true,
+     "Hash Cond": "(d.subscriber_id = s.subscriber_id)",
+     "Plans": [
+      {
+       "Node Type": "Gather",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 1000.0,
+       "Total Cost": 21679.73,
+       "Plan Rows": 2714,
+       "Plan Width": 8,
+       "Disabled": false,
+       "Output": [
+        "d.subscriber_id"
+       ],
+       "Workers Planned": 2,
+       "Single Copy": false,
+       "Plans": [
+        {
+         "Node Type": "Seq Scan",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": true,
+         "Async Capable": false,
+         "Relation Name": "data_sessions",
+         "Schema": "bench_s",
+         "Alias": "d",
+         "Startup Cost": 0.0,
+         "Total Cost": 20408.33,
+         "Plan Rows": 1131,
+         "Plan Width": 8,
+         "Disabled": false,
+         "Output": [
+          "d.subscriber_id"
+         ],
+         "Filter": "(d.started_at >= '2026-08-29 18:47:00+00'::timestamp with time zone)"
+        }
+       ]
+      },
+      {
+       "Node Type": "Hash",
+       "Parent Relationship": "Inner",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 1358.0,
+       "Total Cost": 1358.0,
+       "Plan Rows": 454,
+       "Plan Width": 21,
+       "Disabled": false,
+       "Output": [
+        "s.subscriber_id",
+        "s.msisdn"
+       ],
+       "Plans": [
+        {
+         "Node Type": "Seq Scan",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Relation Name": "subscribers",
+         "Schema": "bench_s",
+         "Alias": "s",
+         "Startup Cost": 0.0,
+         "Total Cost": 1358.0,
+         "Plan Rows": 454,
+         "Plan Width": 21,
+         "Disabled": false,
+         "Output": [
+          "s.subscriber_id",
+          "s.msisdn"
+         ],
+         "Filter": "((s.status = 'churned'::text) AND (s.home_region = 'West Bengal'::text))"
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": 8886946591890447062
+   }
+  },
+  "prepaid_without_recharge": {
+   "sql": "SELECT s.subscriber_id, s.msisdn FROM subscribers s JOIN plans p ON p.plan_id = s.plan_id WHERE p.plan_type = 'prepaid' AND s.status = 'active' AND s.home_region = 'Uttar Pradesh' AND NOT EXISTS (SELECT 1 FROM recharges r WHERE r.subscriber_id = s.subscriber_id AND r.recharged_at >= '2026-08-29 00:43:00+00:00'::timestamptz)",
+   "plan": {
+    "Plan": {
+     "Node Type": "Hash Join",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Join Type": "Right Anti",
+     "Startup Cost": 1408.26,
+     "Total Cost": 4716.1,
+     "Plan Rows": 2789,
+     "Plan Width": 21,
+     "Disabled": false,
+     "Output": [
+      "s.subscriber_id",
+      "s.msisdn"
+     ],
+     "Inner Unique": false,
+     "Hash Cond": "(r.subscriber_id = s.subscriber_id)",
+     "Plans": [
+      {
+       "Node Type": "Seq Scan",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Relation Name": "recharges",
+       "Schema": "bench_s",
+       "Alias": "r",
+       "Startup Cost": 0.0,
+       "Total Cost": 3299.0,
+       "Plan Rows": 2038,
+       "Plan Width": 8,
+       "Disabled": false,
+       "Output": [
+        "r.recharge_id",
+        "r.subscriber_id",
+        "r.amount",
+        "r.channel",
+        "r.status",
+        "r.recharged_at"
+       ],
+       "Filter": "(r.recharged_at >= '2026-08-29 00:43:00+00'::timestamp with time zone)"
+      },
+      {
+       "Node Type": "Hash",
+       "Parent Relationship": "Inner",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 1371.91,
+       "Total Cost": 1371.91,
+       "Plan Rows": 2908,
+       "Plan Width": 21,
+       "Disabled": false,
+       "Output": [
+        "s.subscriber_id",
+        "s.msisdn"
+       ],
+       "Plans": [
+        {
+         "Node Type": "Hash Join",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Join Type": "Inner",
+         "Startup Cost": 1.85,
+         "Total Cost": 1371.91,
+         "Plan Rows": 2908,
+         "Plan Width": 21,
+         "Disabled": false,
+         "Output": [
+          "s.subscriber_id",
+          "s.msisdn"
+         ],
+         "Inner Unique": true,
+         "Hash Cond": "(s.plan_id = p.plan_id)",
+         "Plans": [
+          {
+           "Node Type": "Seq Scan",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Relation Name": "subscribers",
+           "Schema": "bench_s",
+           "Alias": "s",
+           "Startup Cost": 0.0,
+           "Total Cost": 1358.0,
+           "Plan Rows": 4155,
+           "Plan Width": 25,
+           "Disabled": false,
+           "Output": [
+            "s.subscriber_id",
+            "s.msisdn",
+            "s.plan_id",
+            "s.home_region",
+            "s.segment",
+            "s.status",
+            "s.activated_at",
+            "s.churned_at"
+           ],
+           "Filter": "((s.status = 'active'::text) AND (s.home_region = 'Uttar Pradesh'::text))"
+          },
+          {
+           "Node Type": "Hash",
+           "Parent Relationship": "Inner",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Startup Cost": 1.5,
+           "Total Cost": 1.5,
+           "Plan Rows": 28,
+           "Plan Width": 4,
+           "Disabled": false,
+           "Output": [
+            "p.plan_id"
+           ],
+           "Plans": [
+            {
+             "Node Type": "Seq Scan",
+             "Parent Relationship": "Outer",
+             "Parallel Aware": false,
+             "Async Capable": false,
+             "Relation Name": "plans",
+             "Schema": "bench_s",
+             "Alias": "p",
+             "Startup Cost": 0.0,
+             "Total Cost": 1.5,
+             "Plan Rows": 28,
+             "Plan Width": 4,
+             "Disabled": false,
+             "Output": [
+              "p.plan_id"
+             ],
+             "Filter": "(p.plan_type = 'prepaid'::text)"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": 439710877205931347
+   }
+  },
+  "onnet_calls_into_region": {
+   "sql": "SELECT count(*) FROM call_records c JOIN subscribers callee ON callee.msisdn = c.other_party WHERE callee.home_region = 'Kerala' AND c.started_at >= '2026-06-24 03:58:00+00:00'::timestamptz AND c.started_at < '2026-06-27 01:30:28+00:00'::timestamptz",
+   "plan": {
+    "Plan": {
+     "Node Type": "Aggregate",
+     "Strategy": "Plain",
+     "Partial Mode": "Finalize",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 39493.71,
+     "Total Cost": 39493.72,
+     "Plan Rows": 1,
+     "Plan Width": 8,
+     "Disabled": false,
+     "Output": [
+      "count(*)"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Gather",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 39493.5,
+       "Total Cost": 39493.71,
+       "Plan Rows": 2,
+       "Plan Width": 8,
+       "Disabled": false,
+       "Output": [
+        "(PARTIAL count(*))"
+       ],
+       "Workers Planned": 2,
+       "Single Copy": false,
+       "Plans": [
+        {
+         "Node Type": "Aggregate",
+         "Strategy": "Plain",
+         "Partial Mode": "Partial",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Startup Cost": 38493.5,
+         "Total Cost": 38493.51,
+         "Plan Rows": 1,
+         "Plan Width": 8,
+         "Disabled": false,
+         "Output": [
+          "PARTIAL count(*)"
+         ],
+         "Plans": [
+          {
+           "Node Type": "Hash Join",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Join Type": "Inner",
+           "Startup Cost": 1276.97,
+           "Total Cost": 38490.0,
+           "Plan Rows": 1401,
+           "Plan Width": 0,
+           "Disabled": false,
+           "Inner Unique": true,
+           "Hash Cond": "(c.other_party = callee.msisdn)",
+           "Plans": [
+            {
+             "Node Type": "Seq Scan",
+             "Parent Relationship": "Outer",
+             "Parallel Aware": true,
+             "Async Capable": false,
+             "Relation Name": "call_records",
+             "Schema": "bench_s",
+             "Alias": "c",
+             "Startup Cost": 0.0,
+             "Total Cost": 37147.33,
+             "Plan Rows": 25025,
+             "Plan Width": 13,
+             "Disabled": false,
+             "Output": [
+              "c.cdr_id",
+              "c.subscriber_id",
+              "c.other_party",
+              "c.call_type",
+              "c.direction",
+              "c.started_at",
+              "c.duration_s",
+              "c.cell_id",
+              "c.result",
+              "c.charge"
+             ],
+             "Filter": "((c.started_at >= '2026-06-24 03:58:00+00'::timestamp with time zone) AND (c.started_at < '2026-06-27 01:30:28+00'::timestamp with time zone))"
+            },
+            {
+             "Node Type": "Hash",
+             "Parent Relationship": "Inner",
+             "Parallel Aware": false,
+             "Async Capable": false,
+             "Startup Cost": 1233.0,
+             "Total Cost": 1233.0,
+             "Plan Rows": 3518,
+             "Plan Width": 13,
+             "Disabled": false,
+             "Output": [
+              "callee.msisdn"
+             ],
+             "Plans": [
+              {
+               "Node Type": "Seq Scan",
+               "Parent Relationship": "Outer",
+               "Parallel Aware": false,
+               "Async Capable": false,
+               "Relation Name": "subscribers",
+               "Schema": "bench_s",
+               "Alias": "callee",
+               "Startup Cost": 0.0,
+               "Total Cost": 1233.0,
+               "Plan Rows": 3518,
+               "Plan Width": 13,
+               "Disabled": false,
+               "Output": [
+                "callee.msisdn"
+               ],
+               "Filter": "(callee.home_region = 'Kerala'::text)"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": -484404300165984145
+   }
+  },
+  "above_average_spenders": {
+   "sql": "SELECT r.subscriber_id, sum(r.amount) AS spent FROM recharges r WHERE r.status = 'success' AND r.recharged_at >= '2026-08-22 01:26:00+00:00'::timestamptz GROUP BY r.subscriber_id HAVING sum(r.amount) > 2 * (SELECT avg(amount) FROM recharges WHERE status = 'success' AND recharged_at >= '2026-08-22 01:26:00+00:00'::timestamptz)",
+   "plan": {
+    "Plan": {
+     "Node Type": "Aggregate",
+     "Strategy": "Hashed",
+     "Partial Mode": "Simple",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 7449.51,
+     "Total Cost": 7638.84,
+     "Plan Rows": 3606,
+     "Plan Width": 40,
+     "Disabled": false,
+     "Output": [
+      "r.subscriber_id",
+      "sum(r.amount)"
+     ],
+     "Group Key": [
+      "r.subscriber_id"
+     ],
+     "Filter": "(sum(r.amount) > ('2'::numeric * (InitPlan 1).col1))",
+     "Planned Partitions": 0,
+     "Plans": [
+      {
+       "Node Type": "Aggregate",
+       "Strategy": "Plain",
+       "Partial Mode": "Simple",
+       "Parent Relationship": "InitPlan",
+       "Subplan Name": "InitPlan 1",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 3707.84,
+       "Total Cost": 3707.85,
+       "Plan Rows": 1,
+       "Plan Width": 32,
+       "Disabled": false,
+       "Output": [
+        "avg(recharges.amount)"
+       ],
+       "Plans": [
+        {
+         "Node Type": "Seq Scan",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Relation Name": "recharges",
+         "Schema": "bench_s",
+         "Alias": "recharges",
+         "Startup Cost": 0.0,
+         "Total Cost": 3674.0,
+         "Plan Rows": 13533,
+         "Plan Width": 5,
+         "Disabled": false,
+         "Output": [
+          "recharges.recharge_id",
+          "recharges.subscriber_id",
+          "recharges.amount",
+          "recharges.channel",
+          "recharges.status",
+          "recharges.recharged_at"
+         ],
+         "Filter": "((recharges.recharged_at >= '2026-08-22 01:26:00+00'::timestamp with time zone) AND (recharges.status = 'success'::text))"
+        }
+       ]
+      },
+      {
+       "Node Type": "Seq Scan",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Relation Name": "recharges",
+       "Schema": "bench_s",
+       "Alias": "r",
+       "Startup Cost": 0.0,
+       "Total Cost": 3674.0,
+       "Plan Rows": 13533,
+       "Plan Width": 13,
+       "Disabled": false,
+       "Output": [
+        "r.recharge_id",
+        "r.subscriber_id",
+        "r.amount",
+        "r.channel",
+        "r.status",
+        "r.recharged_at"
+       ],
+       "Filter": "((r.recharged_at >= '2026-08-22 01:26:00+00'::timestamp with time zone) AND (r.status = 'success'::text))"
+      }
+     ]
+    },
+    "Query Identifier": 5497815699811564119
+   }
+  },
+  "subscriber_360": {
+   "sql": "SELECT s.subscriber_id, s.msisdn, p.name AS plan_name, (SELECT count(*) FROM devices d WHERE d.subscriber_id = s.subscriber_id) AS devices, (SELECT count(*) FROM call_records c WHERE c.subscriber_id = s.subscriber_id AND c.started_at >= '2026-08-29 06:38:00+00:00'::timestamptz) AS recent_calls, (SELECT max(r.recharged_at) FROM recharges r WHERE r.subscriber_id = s.subscriber_id) AS last_recharge FROM subscribers s JOIN plans p ON p.plan_id = s.plan_id WHERE s.subscriber_id = ANY(ARRAY[25842]::bigint[])",
+   "plan": {
+    "Plan": {
+     "Node Type": "Hash Join",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Join Type": "Inner",
+     "Startup Cost": 8.32,
+     "Total Cost": 335.33,
+     "Plan Rows": 1,
+     "Plan Width": 68,
+     "Disabled": false,
+     "Output": [
+      "s.subscriber_id",
+      "s.msisdn",
+      "p.name",
+      "(SubPlan 1)",
+      "(SubPlan 2)",
+      "(SubPlan 3)"
+     ],
+     "Inner Unique": false,
+     "Hash Cond": "(p.plan_id = s.plan_id)",
+     "Plans": [
+      {
+       "Node Type": "Seq Scan",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Relation Name": "plans",
+       "Schema": "bench_s",
+       "Alias": "p",
+       "Startup Cost": 0.0,
+       "Total Cost": 1.4,
+       "Plan Rows": 40,
+       "Plan Width": 27,
+       "Disabled": false,
+       "Output": [
+        "p.plan_id",
+        "p.name",
+        "p.plan_type",
+        "p.monthly_fee",
+        "p.data_quota_mb",
+        "p.voice_minutes",
+        "p.sms_quota",
+        "p.launched_on",
+        "p.is_active"
+       ]
+      },
+      {
+       "Node Type": "Hash",
+       "Parent Relationship": "Inner",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 8.31,
+       "Total Cost": 8.31,
+       "Plan Rows": 1,
+       "Plan Width": 25,
+       "Disabled": false,
+       "Output": [
+        "s.subscriber_id",
+        "s.msisdn",
+        "s.plan_id"
+       ],
+       "Plans": [
+        {
+         "Node Type": "Index Scan",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Scan Direction": "Forward",
+         "Index Name": "subscribers_pkey",
+         "Relation Name": "subscribers",
+         "Schema": "bench_s",
+         "Alias": "s",
+         "Startup Cost": 0.29,
+         "Total Cost": 8.31,
+         "Plan Rows": 1,
+         "Plan Width": 25,
+         "Disabled": false,
+         "Output": [
+          "s.subscriber_id",
+          "s.msisdn",
+          "s.plan_id"
+         ],
+         "Index Cond": "(s.subscriber_id = ANY ('{25842}'::bigint[]))"
+        }
+       ]
+      },
+      {
+       "Node Type": "Aggregate",
+       "Strategy": "Plain",
+       "Partial Mode": "Simple",
+       "Parent Relationship": "SubPlan",
+       "Subplan Name": "SubPlan 1",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 4.31,
+       "Total Cost": 4.32,
+       "Plan Rows": 1,
+       "Plan Width": 8,
+       "Disabled": false,
+       "Output": [
+        "count(*)"
+       ],
+       "Plans": [
+        {
+         "Node Type": "Index Only Scan",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Scan Direction": "Forward",
+         "Index Name": "qcx_devices__subscriber_id",
+         "Relation Name": "devices",
+         "Schema": "bench_s",
+         "Alias": "d",
+         "Startup Cost": 0.29,
+         "Total Cost": 4.31,
+         "Plan Rows": 1,
+         "Plan Width": 0,
+         "Disabled": false,
+         "Output": [
+          "d.subscriber_id"
+         ],
+         "Index Cond": "(d.subscriber_id = s.subscriber_id)"
+        }
+       ]
+      },
+      {
+       "Node Type": "Aggregate",
+       "Strategy": "Plain",
+       "Partial Mode": "Simple",
+       "Parent Relationship": "SubPlan",
+       "Subplan Name": "SubPlan 2",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 293.84,
+       "Total Cost": 293.85,
+       "Plan Rows": 1,
+       "Plan Width": 8,
+       "Disabled": false,
+       "Output": [
+        "count(*)"
+       ],
+       "Plans": [
+        {
+         "Node Type": "Bitmap Heap Scan",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Relation Name": "call_records",
+         "Schema": "bench_s",
+         "Alias": "c",
+         "Startup Cost": 4.99,
+         "Total Cost": 293.84,
+         "Plan Rows": 1,
+         "Plan Width": 0,
+         "Disabled": false,
+         "Recheck Cond": "(c.subscriber_id = s.subscriber_id)",
+         "Filter": "(c.started_at >= '2026-08-29 06:38:00+00'::timestamp with time zone)",
+         "Plans": [
+          {
+           "Node Type": "Bitmap Index Scan",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Index Name": "qcx_call_records__subscriber_id",
+           "Startup Cost": 0.0,
+           "Total Cost": 4.99,
+           "Plan Rows": 75,
+           "Plan Width": 0,
+           "Disabled": false,
+           "Index Cond": "(c.subscriber_id = s.subscriber_id)"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "Node Type": "Aggregate",
+       "Strategy": "Plain",
+       "Partial Mode": "Simple",
+       "Parent Relationship": "SubPlan",
+       "Subplan Name": "SubPlan 3",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 27.26,
+       "Total Cost": 27.27,
+       "Plan Rows": 1,
+       "Plan Width": 8,
+       "Disabled": false,
+       "Output": [
+        "max(r.recharged_at)"
+       ],
+       "Plans": [
+        {
+         "Node Type": "Bitmap Heap Scan",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Relation Name": "recharges",
+         "Schema": "bench_s",
+         "Alias": "r",
+         "Startup Cost": 4.34,
+         "Total Cost": 27.25,
+         "Plan Rows": 6,
+         "Plan Width": 8,
+         "Disabled": false,
+         "Output": [
+          "r.recharge_id",
+          "r.subscriber_id",
+          "r.amount",
+          "r.channel",
+          "r.status",
+          "r.recharged_at"
+         ],
+         "Recheck Cond": "(r.subscriber_id = s.subscriber_id)",
+         "Plans": [
+          {
+           "Node Type": "Bitmap Index Scan",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Index Name": "qcx_recharges__subscriber_id",
+           "Startup Cost": 0.0,
+           "Total Cost": 4.34,
+           "Plan Rows": 6,
+           "Plan Width": 0,
+           "Disabled": false,
+           "Index Cond": "(r.subscriber_id = s.subscriber_id)"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": 882248124316482426
+   }
+  },
+  "dormant_devices": {
+   "sql": "SELECT d.device_id, d.brand, d.model FROM devices d WHERE d.brand = 'Vivo' AND NOT EXISTS (SELECT 1 FROM data_sessions ds WHERE ds.device_id = d.device_id AND ds.started_at >= '2026-08-29 22:37:00+00:00'::timestamptz) ORDER BY d.device_id LIMIT 10",
+   "plan": {
+    "Plan": {
+     "Node Type": "Limit",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 0.72,
+     "Total Cost": 80.02,
+     "Plan Rows": 10,
+     "Plan Width": 22,
+     "Disabled": false,
+     "Output": [
+      "d.device_id",
+      "d.brand",
+      "d.model"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Nested Loop",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Join Type": "Anti",
+       "Startup Cost": 0.72,
+       "Total Cost": 77731.95,
+       "Plan Rows": 9802,
+       "Plan Width": 22,
+       "Disabled": false,
+       "Output": [
+        "d.device_id",
+        "d.brand",
+        "d.model"
+       ],
+       "Inner Unique": false,
+       "Plans": [
+        {
+         "Node Type": "Index Scan",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Scan Direction": "Forward",
+         "Index Name": "devices_pkey",
+         "Relation Name": "devices",
+         "Schema": "bench_s",
+         "Alias": "d",
+         "Startup Cost": 0.29,
+         "Total Cost": 2728.26,
+         "Plan Rows": 9907,
+         "Plan Width": 22,
+         "Disabled": false,
+         "Output": [
+          "d.device_id",
+          "d.subscriber_id",
+          "d.imei",
+          "d.brand",
+          "d.model",
+          "d.os",
+          "d.supports_5g",
+          "d.first_seen_at"
+         ],
+         "Filter": "(d.brand = 'Vivo'::text)"
+        },
+        {
+         "Node Type": "Index Scan",
+         "Parent Relationship": "Inner",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Scan Direction": "Forward",
+         "Index Name": "qcx_data_sessions__device_id",
+         "Relation Name": "data_sessions",
+         "Schema": "bench_s",
+         "Alias": "ds",
+         "Startup Cost": 0.42,
+         "Total Cost": 7.57,
+         "Plan Rows": 1,
+         "Plan Width": 8,
+         "Disabled": false,
+         "Output": [
+          "ds.session_id",
+          "ds.subscriber_id",
+          "ds.device_id",
+          "ds.cell_id",
+          "ds.started_at",
+          "ds.duration_s",
+          "ds.bytes_up",
+          "ds.bytes_down",
+          "ds.apn",
+          "ds.rat",
+          "ds.termination_cause"
+         ],
+         "Index Cond": "(ds.device_id = d.device_id)",
+         "Filter": "(ds.started_at >= '2026-08-29 22:37:00+00'::timestamp with time zone)"
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": 2400176652471569905
+   }
+  },
+  "recharge_running_total": {
+   "sql": "SELECT subscriber_id, recharged_at, amount, sum(amount) OVER (PARTITION BY subscriber_id ORDER BY recharged_at) AS running_total FROM recharges WHERE subscriber_id = ANY(ARRAY[416, 1361, 1712, 1793, 1904, 1924, 1952, 2012, 2361, 2883, 3015, 3995, 4324, 4629, 4656, 4657, 4679, 5151, 5394, 6000, 6284, 6484, 7732, 7987, 8412, 8537, 8589, 9464, 10079, 10123, 10353, 10667, 10835, 11047, 11376, 11745, 12959, 13247, 14078, 14218, 14230, 15055, 15106, 15318, 15813, 15959, 16248, 16354, 16939, 16944, 17307, 18189, 18238, 18624, 18683, 18992, 19015, 19278, 19871, 20184, 20337, 20559, 20585, 20718, 20926, 20940, 21306, 21644, 21945, 22154, 22296, 22428, 22435, 23122, 23555, 23698, 24247, 24587, 24714, 25097, 25345, 26268, 26636, 26699, 26992, 27671, 27842, 27973, 28034, 28374, 28720, 28882, 29437, 29647, 29854, 30124, 30654, 31063, 31225, 31245, 31337, 31479, 31534, 31652, 32190, 32729, 32910, 33504, 33514, 33706, 33822, 34028, 34275, 34606, 34717, 35874, 35986, 36083, 36178, 36188, 36493, 37152, 37189, 37239, 37443, 37525, 37749, 37809, 38195, 38622, 38862, 39144, 39306, 40510, 40993, 41105, 41190, 41588, 41845, 42453, 42903, 43123, 43257, 43937, 44012, 44415, 44589, 44807, 46011, 46045, 46149, 46294, 46585, 47093, 47508, 47620, 48135, 48244, 48402, 48459, 49117, 49165, 49418, 49586, 49626, 49767, 49856, 49895]::bigint[]) AND status = 'success'",
+   "plan": {
+    "Plan": {
+     "Node Type": "WindowAgg",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 1707.54,
+     "Total Cost": 1726.54,
+     "Plan Rows": 950,
+     "Plan Width": 53,
+     "Disabled": false,
+     "Output": [
+      "subscriber_id",
+      "recharged_at",
+      "amount",
+      "sum(amount) OVER w1"
+     ],
+     "Window": "w1 AS (PARTITION BY recharges.subscriber_id ORDER BY recharges.recharged_at)",
+     "Plans": [
+      {
+       "Node Type": "Sort",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 1707.54,
+       "Total Cost": 1709.92,
+       "Plan Rows": 950,
+       "Plan Width": 21,
+       "Disabled": false,
+       "Output": [
+        "subscriber_id",
+        "recharged_at",
+        "amount"
+       ],
+       "Sort Key": [
+        "recharges.subscriber_id",
+        "recharges.recharged_at"
+       ],
+       "Plans": [
+        {
+         "Node Type": "Bitmap Heap Scan",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Relation Name": "recharges",
+         "Schema": "bench_s",
+         "Alias": "recharges",
+         "Startup Cost": 281.86,
+         "Total Cost": 1660.55,
+         "Plan Rows": 950,
+         "Plan Width": 21,
+         "Disabled": false,
+         "Output": [
+          "subscriber_id",
+          "recharged_at",
+          "amount"
+         ],
+         "Recheck Cond": "(recharges.subscriber_id = ANY ('{416,1361,1712,1793,1904,1924,1952,2012,2361,2883,3015,3995,4324,4629,4656,4657,4679,5151,5394,6000,6284,6484,7732,7987,8412,8537,8589,9464,10079,10123,10353,10667,10835,11047,11376,11745,12959,13247,14078,14218,14230,15055,15106,15318,15813,15959,16248,16354,16939,16944,17307,18189,18238,18624,18683,18992,19015,19278,19871,20184,20337,20559,20585,20718,20926,20940,21306,21644,21945,22154,22296,22428,22435,23122,23555,23698,24247,24587,24714,25097,25345,26268,26636,26699,26992,27671,27842,27973,28034,28374,28720,28882,29437,29647,29854,30124,30654,31063,31225,31245,31337,31479,31534,31652,32190,32729,32910,33504,33514,33706,33822,34028,34275,34606,34717,35874,35986,36083,36178,36188,36493,37152,37189,37239,37443,37525,37749,37809,38195,38622,38862,39144,39306,40510,40993,41105,41190,41588,41845,42453,42903,43123,43257,43937,44012,44415,44589,44807,46011,46045,46149,46294,46585,47093,47508,47620,48135,48244,48402,48459,49117,49165,49418,49586,49626,49767,49856,49895}'::bigint[]))",
+         "Filter": "(recharges.status = 'success'::text)",
+         "Plans": [
+          {
+           "Node Type": "Bitmap Index Scan",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Index Name": "qcx_recharges__subscriber_id",
+           "Startup Cost": 0.0,
+           "Total Cost": 281.2,
+           "Plan Rows": 1002,
+           "Plan Width": 0,
+           "Disabled": false,
+           "Index Cond": "(recharges.subscriber_id = ANY ('{416,1361,1712,1793,1904,1924,1952,2012,2361,2883,3015,3995,4324,4629,4656,4657,4679,5151,5394,6000,6284,6484,7732,7987,8412,8537,8589,9464,10079,10123,10353,10667,10835,11047,11376,11745,12959,13247,14078,14218,14230,15055,15106,15318,15813,15959,16248,16354,16939,16944,17307,18189,18238,18624,18683,18992,19015,19278,19871,20184,20337,20559,20585,20718,20926,20940,21306,21644,21945,22154,22296,22428,22435,23122,23555,23698,24247,24587,24714,25097,25345,26268,26636,26699,26992,27671,27842,27973,28034,28374,28720,28882,29437,29647,29854,30124,30654,31063,31225,31245,31337,31479,31534,31652,32190,32729,32910,33504,33514,33706,33822,34028,34275,34606,34717,35874,35986,36083,36178,36188,36493,37152,37189,37239,37443,37525,37749,37809,38195,38622,38862,39144,39306,40510,40993,41105,41190,41588,41845,42453,42903,43123,43257,43937,44012,44415,44589,44807,46011,46045,46149,46294,46585,47093,47508,47620,48135,48244,48402,48459,49117,49165,49418,49586,49626,49767,49856,49895}'::bigint[]))"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": -509325728001893082
+   }
+  },
+  "first_call_per_subscriber_on_plan": {
+   "sql": "SELECT DISTINCT ON (c.subscriber_id) c.subscriber_id, c.started_at, c.call_type FROM call_records c JOIN subscribers s ON s.subscriber_id = c.subscriber_id WHERE s.plan_id = 12 AND c.started_at >= '2026-07-25 00:45:00+00:00'::timestamptz AND c.started_at < '2026-07-26 03:23:09+00:00'::timestamptz ORDER BY c.subscriber_id, c.started_at",
+   "plan": {
+    "Plan": {
+     "Node Type": "Unique",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Startup Cost": 38946.3,
+     "Total Cost": 39135.58,
+     "Plan Rows": 1591,
+     "Plan Width": 21,
+     "Disabled": false,
+     "Output": [
+      "c.subscriber_id",
+      "c.started_at",
+      "c.call_type"
+     ],
+     "Plans": [
+      {
+       "Node Type": "Gather Merge",
+       "Parent Relationship": "Outer",
+       "Parallel Aware": false,
+       "Async Capable": false,
+       "Startup Cost": 38946.3,
+       "Total Cost": 39131.6,
+       "Plan Rows": 1591,
+       "Plan Width": 21,
+       "Disabled": false,
+       "Output": [
+        "c.subscriber_id",
+        "c.started_at",
+        "c.call_type"
+       ],
+       "Workers Planned": 2,
+       "Plans": [
+        {
+         "Node Type": "Sort",
+         "Parent Relationship": "Outer",
+         "Parallel Aware": false,
+         "Async Capable": false,
+         "Startup Cost": 37946.28,
+         "Total Cost": 37947.93,
+         "Plan Rows": 663,
+         "Plan Width": 21,
+         "Disabled": false,
+         "Output": [
+          "c.subscriber_id",
+          "c.started_at",
+          "c.call_type"
+         ],
+         "Sort Key": [
+          "c.subscriber_id",
+          "c.started_at"
+         ],
+         "Plans": [
+          {
+           "Node Type": "Hash Join",
+           "Parent Relationship": "Outer",
+           "Parallel Aware": false,
+           "Async Capable": false,
+           "Join Type": "Inner",
+           "Startup Cost": 744.09,
+           "Total Cost": 37915.21,
+           "Plan Rows": 663,
+           "Plan Width": 21,
+           "Disabled": false,
+           "Output": [
+            "c.subscriber_id",
+            "c.started_at",
+            "c.call_type"
+           ],
+           "Inner Unique": true,
+           "Hash Cond": "(c.subscriber_id = s.subscriber_id)",
+           "Plans": [
+            {
+             "Node Type": "Seq Scan",
+             "Parent Relationship": "Outer",
+             "Parallel Aware": true,
+             "Async Capable": false,
+             "Relation Name": "call_records",
+             "Schema": "bench_s",
+             "Alias": "c",
+             "Startup Cost": 0.0,
+             "Total Cost": 37147.33,
+             "Plan Rows": 9061,
+             "Plan Width": 21,
+             "Disabled": false,
+             "Output": [
+              "c.cdr_id",
+              "c.subscriber_id",
+              "c.other_party",
+              "c.call_type",
+              "c.direction",
+              "c.started_at",
+              "c.duration_s",
+              "c.cell_id",
+              "c.result",
+              "c.charge"
+             ],
+             "Filter": "((c.started_at >= '2026-07-25 00:45:00+00'::timestamp with time zone) AND (c.started_at < '2026-07-26 03:23:09+00'::timestamp with time zone))"
+            },
+            {
+             "Node Type": "Hash",
+             "Parent Relationship": "Inner",
+             "Parallel Aware": false,
+             "Async Capable": false,
+             "Startup Cost": 698.36,
+             "Total Cost": 698.36,
+             "Plan Rows": 3658,
+             "Plan Width": 8,
+             "Disabled": false,
+             "Output": [
+              "s.subscriber_id"
+             ],
+             "Plans": [
+              {
+               "Node Type": "Bitmap Heap Scan",
+               "Parent Relationship": "Outer",
+               "Parallel Aware": false,
+               "Async Capable": false,
+               "Relation Name": "subscribers",
+               "Schema": "bench_s",
+               "Alias": "s",
+               "Startup Cost": 44.64,
+               "Total Cost": 698.36,
+               "Plan Rows": 3658,
+               "Plan Width": 8,
+               "Disabled": false,
+               "Output": [
+                "s.subscriber_id"
+               ],
+               "Recheck Cond": "(s.plan_id = 12)",
+               "Plans": [
+                {
+                 "Node Type": "Bitmap Index Scan",
+                 "Parent Relationship": "Outer",
+                 "Parallel Aware": false,
+                 "Async Capable": false,
+                 "Index Name": "qcx_subscribers__plan_id",
+                 "Startup Cost": 0.0,
+                 "Total Cost": 43.73,
+                 "Plan Rows": 3658,
+                 "Plan Width": 0,
+                 "Disabled": false,
+                 "Index Cond": "(s.plan_id = 12)"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "Query Identifier": 2480285393801377414
+   }
+  }
+ }
+}
