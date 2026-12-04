@@ -489,3 +489,14 @@ cd /opt/querycast && sudo docker compose -f docker-compose.yml -f docker-compose
 ```
 `/api/info` then shows `"llm_explanations": true`. The advise endpoint is limited to 6 requests
 per minute per IP and explanations are cached, which bounds Groq usage.
+
+## Step 18 – Stop for a few weeks (Claude, 2026-12-04, at the user's request)
+
+```
+17:15Z  aws ec2 stop-instances --instance-ids i-06532610c18901528   → running → stopping → stopped
+```
+Before stopping: everything pushed (HEAD `cb0c24b`), CI green, the server running that commit.
+Checked what else could cost money: one 30 GB gp3 disk (`vol-09a006351504f204c`), the Elastic IP,
+no snapshots, no other instances. While stopped, only the disk (~$5.76/month) and the Elastic IP
+(~$3.60/month) cost money: **about $9/month instead of ~$28**. The site is offline. Start again
+with Step 15's commands (the address, sslip.io name and certificate stay the same).
