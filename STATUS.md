@@ -142,6 +142,8 @@ you are the brain"; pushed and deployed (AWS log Step 17).
       lost per run, advisor → guarded): seed-777 s 80.5% / 2.4 → 76.2% / 0.1; seed-777 m 83.7% /
       221.8 → 67.6% / 1.4; hand-written s 67.7% / 45.5 → 32.7% / 0.8; m 73.7% / 576 → 28.0% / 0.
       Tables: `reports/stage-4-results/guard-summary.md`. 557 tests pass.
+- [x] Live-demo fix (8add7a3): advice explanations name the workload query (Q3, not a per-index
+      Q1), "1 workload query", "4,790,000 inserts per hour"; redeployed 17:08Z, 563 tests pass.
 - [ ] `COFFEE` on the server (the user adds it via Session Manager, AWS log Step 17) · C go/no-go
 
 **Live demo: https://16-179-62-229.sslip.io** (EC2 `t3.small`, Sydney, ~$28/month).
