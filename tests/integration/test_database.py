@@ -22,16 +22,16 @@ def test_pg_stat_statements_is_collecting(reader_conn):
     assert count > 0
 
 
-def test_reader_can_explain_and_use_hypothetical_indexes(reader_conn, sample_table):
+def test_reader_can_explain_but_not_use_hypopg(reader_conn, sample_table):
+    import psycopg
+
     query = f"SELECT * FROM {sample_table} WHERE category = 7"  # noqa: S608 (test constant)
     before = reader_conn.execute(f"EXPLAIN (FORMAT JSON) {query}").fetchone()[0]
     assert before[0]["Plan"]["Node Type"] == "Seq Scan"
 
-    # HypoPG works for the read-only role: hypothetical indexes live only in session memory.
-    reader_conn.execute(
-        f"SELECT * FROM hypopg_create_index('CREATE INDEX ON {sample_table} (category)')"  # noqa: S608
-    )
-    after = reader_conn.execute(f"EXPLAIN (FORMAT JSON) {query}").fetchone()[0]
-    assert "hypopg" in str(after) or "Index" in str(after)
-    assert after[0]["Plan"]["Node Type"] != "Seq Scan"
-    reader_conn.execute("SELECT hypopg_reset()")
+    # Since Stage 4 only the advisor role may use HypoPG (40-advisor-role.sh); hypothetical
+    # indexes with the advisor role are tested in tests/integration/test_advisor_screen.py.
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        reader_conn.execute(
+            f"SELECT * FROM hypopg_create_index('CREATE INDEX ON {sample_table} (category)')"  # noqa: S608
+        )

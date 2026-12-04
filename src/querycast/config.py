@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     # Public API role: least privilege (see docker/postgres/initdb/30-api-role.sh).
     db_api_user: str = Field(default="querycast_api", alias="QC_API_USER")
     db_api_password: SecretStr | None = Field(default=None, alias="QC_API_PASSWORD")
+    # Index advisor role: like the API role, plus HypoPG (see docker/postgres/initdb/40-...).
+    db_advisor_user: str = Field(default="querycast_advisor", alias="QC_ADVISOR_USER")
+    db_advisor_password: SecretStr | None = Field(default=None, alias="QC_ADVISOR_PASSWORD")
     reader_statement_timeout_ms: int = Field(default=5000, alias="QC_READER_STATEMENT_TIMEOUT_MS")
 
     # Prediction service
@@ -93,6 +96,17 @@ class Settings(BaseSettings):
     def api_conninfo(self) -> dict[str, Any]:
         """The public API's own least-privilege role (no statistics access, connection cap)."""
         return self._read_only_conninfo(self.db_api_user, self.db_api_password, "QC_API_PASSWORD")
+
+    def advisor_conninfo(self) -> dict[str, Any]:
+        """The index advisor's role: read-only, and the only one allowed to use HypoPG."""
+        return self._read_only_conninfo(
+            self.db_advisor_user, self.db_advisor_password, "QC_ADVISOR_PASSWORD"
+        )
+
+    @property
+    def extra_read_roles(self) -> tuple[str, ...]:
+        """Roles besides the reader that get SELECT on newly generated benchmark schemas."""
+        return (self.db_api_user, self.db_advisor_user)
 
 
 @lru_cache

@@ -81,6 +81,22 @@ ATTACKS = [
     ("SELECT lo_import('/etc/passwd')", "function_not_allowed", "large-object file import"),
     ("SELECT dblink('host=evil', 'SELECT 1')", "function_not_allowed", "connect elsewhere"),
     ("SELECT dblink_exec('DROP TABLE x')", "function_not_allowed", "remote exec"),
+    # HypoPG (Stage 4): a hypothetical index would change the plans every later query on the same
+    # pooled connection gets, so one user could skew another user's prediction.
+    (
+        "SELECT * FROM public.hypopg_create_index('CREATE INDEX ON plans (name)')",
+        "function_not_allowed",
+        "create a hypothetical index (schema-qualified)",
+    ),
+    (
+        "SELECT hypopg_create_index('CREATE INDEX ON plans (name)')",
+        "function_not_allowed",
+        "create a hypothetical index",
+    ),
+    ("SELECT hypopg_reset()", "function_not_allowed", "reset the advisor's indexes"),
+    ("SELECT hypopg_hide_index(1)", "function_not_allowed", "hide a real index from the planner"),
+    ("SELECT * FROM hypopg_list_indexes", "table_not_allowed", "list hypothetical indexes"),
+    ("SELECT * FROM hypopg()", "function_not_allowed", "list hypothetical indexes (function)"),
     ("SELECT query_to_xml('DELETE FROM plans', true, true, '')", "function_not_allowed", "x"),
     ("SELECT set_config('statement_timeout', '0', false)", "function_not_allowed", "x"),
     ("SELECT current_setting('data_directory')", "function_not_allowed", "info leak"),

@@ -34,6 +34,7 @@ umask 077
   echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
   echo "QC_READER_PASSWORD=$(openssl rand -hex 24)"
   echo "QC_API_PASSWORD=$(openssl rand -hex 24)"
+  echo "QC_ADVISOR_PASSWORD=$(openssl rand -hex 24)"
 } > .env
 umask 022
 

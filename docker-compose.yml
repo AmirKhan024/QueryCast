@@ -12,6 +12,9 @@ services:
       QC_READER_PASSWORD: ${QC_READER_PASSWORD:?set QC_READER_PASSWORD in .env}
       QC_API_USER: ${QC_API_USER:-querycast_api}
       QC_API_PASSWORD: ${QC_API_PASSWORD:?set QC_API_PASSWORD in .env}
+      # Optional: without it the advisor role isn't created and index advice is disabled.
+      QC_ADVISOR_USER: ${QC_ADVISOR_USER:-querycast_advisor}
+      QC_ADVISOR_PASSWORD: ${QC_ADVISOR_PASSWORD:-}
     command:
       - postgres
       - -c
@@ -43,6 +46,8 @@ services:
       # Least privilege: the API only gets its own role (SELECT on benchmark data, nothing else).
       QC_API_USER: ${QC_API_USER:-querycast_api}
       QC_API_PASSWORD: ${QC_API_PASSWORD:?set QC_API_PASSWORD in .env}
+      QC_ADVISOR_USER: ${QC_ADVISOR_USER:-querycast_advisor}
+      QC_ADVISOR_PASSWORD: ${QC_ADVISOR_PASSWORD:-}
       COFFEE: ${COFFEE:-}
       LLM_MODEL: ${LLM_MODEL:-}
       QC_MODELS_DIR: /app/artifacts/models
@@ -74,6 +79,7 @@ services:
       QC_READER_USER: ${QC_READER_USER:-querycast_reader}
       QC_READER_PASSWORD: ${QC_READER_PASSWORD:?set QC_READER_PASSWORD in .env}
       QC_API_USER: ${QC_API_USER:-querycast_api}
+      QC_ADVISOR_USER: ${QC_ADVISOR_USER:-querycast_advisor}
     volumes:
       - ./data:/app/data
       - ./artifacts:/app/artifacts

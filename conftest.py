@@ -72,7 +72,7 @@ def bench_schema(settings: Settings, db_available: None):
             42,
             settings.db_reader_user,
             schema=BENCH_TEST_SCHEMA,
-            extra_roles=(settings.db_api_user,),
+            extra_roles=settings.extra_read_roles,
         )
     yield BENCH_TEST_SCHEMA
     with psycopg.connect(**settings.admin_conninfo(), autocommit=True) as conn:
