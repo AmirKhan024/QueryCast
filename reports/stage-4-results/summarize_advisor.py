@@ -46,15 +46,37 @@ def main(paths: list[str]) -> None:
                 f"{m['read_reduction'] * 100:.1f}% | {m['queries_helped']} | "
                 f"{m['queries_regressed']} | {nets} | {'–' if prec is None else prec} |"
             )
-        print("\n| Method | Regressed queries (speedup, ms lost per run) | Sum ms lost per run |")
+        print(
+            "\n| Method | Regressed queries (speedup, ms lost per run; * = same plan both ways, "
+            "i.e. timing noise) | Sum ms lost per run (plan changed only) |"
+        )
         print("|---|---|---|")
-        for name in ("naive", "expert", "advisor_verified:read_only"):
+        for name in ("naive", "expert", "advisor_verified:read_only", "advisor_guarded:read_only"):
             reg = d["methods"].get(name, {}).get("regressed", {})
+
+            def same(r):
+                return r["with_shape"] == r["without_shape"]
+
             items = ", ".join(
-                f"{q} ({r['speedup']}×, {-r['saved_ms']:.2f})" for q, r in reg.items()
+                f"{q}{'*' if same(r) else ''} ({r['speedup']}×, {-r['saved_ms']:.2f})"
+                for q, r in reg.items()
             )
-            lost = -sum(r["saved_ms"] for r in reg.values())
+            lost = -sum(r["saved_ms"] for r in reg.values() if not same(r))
             print(f"| {name} | {items or 'none'} | {lost:.1f} |")
+        guard = d.get("guard")
+        if guard:
+            g = guard["profiles"]["read_only"]
+            print(
+                f"\nGuard (read_only, ban at >= {guard['min_loss_ms']} ms lost per run; "
+                f"evidence: {guard.get('evidence', 'leave-one-out only')}):"
+            )
+            for i, r in enumerate(g["rounds"], 1):
+                banned = "; ".join(
+                    f"`{ix}` ({', '.join(f'{q} −{ms} ms' for q, ms in qs.items())})"
+                    for ix, qs in r["banned"].items()
+                )
+                print(f"- round {i}: {r['set']} → banned: {banned or 'none'}")
+            print(f"- final: {g['final']}")
         sq = d["methods"].get("advisor_screened:read_only", {}).get("screening_quality")
         if sq:
             print(

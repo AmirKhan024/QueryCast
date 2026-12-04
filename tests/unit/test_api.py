@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from querycast import __version__
 from querycast.api import main
-from querycast.api.examples import EXAMPLES
+from querycast.api.examples import EXAMPLES, workload_queries
 from querycast.service.guard import UnsafeSQL, check_sql
 from querycast.service.predict import BENCH_TABLES, PredictionService
 from tests.unit.service_fakes import FakeExplainer, tiny_predictor
@@ -152,6 +152,13 @@ def test_examples_are_accepted_by_the_guard_except_the_refusal_demo():
     for ex in EXAMPLES:
         if ex["title"].startswith("Refused"):
             with pytest.raises(UnsafeSQL):
+                check_sql(ex["sql"], "bench_l", BENCH_TABLES)
+        elif ex["title"].startswith("Workload"):
+            parts = workload_queries(ex["sql"])
+            assert len(parts) == 3
+            for q in parts:
+                check_sql(q, "bench_l", BENCH_TABLES)
+            with pytest.raises(UnsafeSQL):  # as one text it's several statements: Predict refuses
                 check_sql(ex["sql"], "bench_l", BENCH_TABLES)
         else:
             check_sql(ex["sql"], "bench_l", BENCH_TABLES)

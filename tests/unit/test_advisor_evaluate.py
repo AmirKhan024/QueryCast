@@ -122,8 +122,39 @@ def test_guard_bans_an_index_that_slows_a_query_even_when_its_net_is_positive():
 def test_guard_ignores_noise_sized_slowdowns():
     m = _measurement()
     # 1.2x slower but only 0.02 ms per run: below the timer-noise floor, not a regression
-    m.loo[H] = {"q3": _ab([0.12] * 3, [0.10] * 3, [H.name])}
+    tiny = _ab([0.12] * 3, [0.10] * 3, [H.name])
+    m.reads["q3"] = tiny
+    m.loo[H] = {"q3": tiny}
     assert E.offenders(m, [T, H], 0.0) == {}
+
+
+# Real timings (ms) of gen_037#2 from the dev run at scale m: slower with the whole set, and its
+# plan used one index of the set, but that index's own leave-one-out A/B was not significant.
+SET_WITH = [54.6915, 42.192, 40.4745, 41.3805, 43.856]
+SET_WITHOUT = [30.6695, 32.207, 38.1355, 37.3935, 34.052]
+LOO_NOISY = _ab([40.1, 33.0, 39.5, 34.2, 36.0], [36.5, 35.1, 34.0, 38.2, 33.9], [T.name])
+
+
+def test_guard_blames_a_set_level_slowdown_on_the_only_index_the_plan_uses():
+    m = _measurement()
+    m.reads["q4"] = _ab(SET_WITH, SET_WITHOUT, [T.name])
+    m.loo[T] = {"q1": m.reads["q1"], "q4": LOO_NOISY}
+    assert m.reads["q4"].regressed and not LOO_NOISY.regressed
+    assert E.offenders(m, [T, H], 1.0) == {T: {"q4": 9.804}, H: {"q3": 1.0}}
+
+
+def test_guard_does_not_blame_a_slowdown_with_an_unchanged_plan_or_several_indexes():
+    m = _measurement()
+    m.reads["q4"] = _ab(SET_WITH, SET_WITHOUT, [])  # same plan both ways: noise, nobody to blame
+    m.reads["q5"] = _ab(SET_WITH, SET_WITHOUT, [T.name, H.name])  # two used: leave-one-out decides
+    m.loo[T] = {"q1": m.reads["q1"], "q5": LOO_NOISY}
+    assert E.offenders(m, [T, H], 1.0) == {H: {"q3": 1.0}}
+
+
+def test_guard_prefers_the_leave_one_out_figure_when_both_kinds_of_evidence_exist():
+    m = _measurement()
+    m.reads["q3"] = _ab([6.0] * 3, [4.0] * 3, [H.name])  # 2 ms lost in the set measurement
+    assert E.offenders(m, [T, H], 1.0) == {H: {"q3": 1.0}}  # 1 ms in its own measurement
 
 
 def test_fresh_generated_templates_are_unseen():

@@ -58,7 +58,7 @@ from querycast.workload.templates import WorkloadContext, build_queries
 
 logger = logging.getLogger("querycast.advisor")
 
-EVAL_VERSION = "2"  # 2: guarded advisor, fresh generated seeds
+EVAL_VERSION = "3"  # 2: guarded advisor, fresh generated seeds; 3: guard also uses set evidence
 
 # Scenario: executions per hour of each template (split evenly over its parameter sets).
 FAMILY_PER_HOUR: dict[str, float] = {
@@ -346,19 +346,32 @@ def net_positive(
 def offenders(
     m: SetMeasurement, cands: Sequence[Candidate], min_loss_ms: float
 ) -> dict[Candidate, dict[str, float]]:
-    """Indexes whose own measurement (leave-one-out) shows a query that uses them getting
-    significantly slower (`ABResult.regressed`) by at least `min_loss_ms` per run.
-    Returns index -> {query id: ms lost per run}."""
+    """Indexes with measured evidence of making a query significantly slower
+    (`ABResult.regressed`) by at least `min_loss_ms` per run. Either kind of evidence is enough:
+
+    - leave-one-out: with only this index dropped from the set, a query that uses it is
+      significantly faster again;
+    - set measurement: a query is significantly slower with the whole set, and its plan uses
+      exactly one index of the set, so the slowdown can only be that index's doing.
+
+    A set-level slowdown whose plan uses none of the set's indexes (the same plan both ways) is
+    noise and blames nobody; one whose plan uses several is left to the leave-one-out evidence.
+    Returns index -> {query id: ms lost per run} (the leave-one-out figure when both exist)."""
+    by_name = {c.name: c for c in cands}
     out: dict[Candidate, dict[str, float]] = {}
+
+    def blame(c: Candidate, qid: str, r: ABResult) -> None:
+        if r.regressed and -r.saved_ms >= min_loss_ms and qid not in out.get(c, {}):
+            out.setdefault(c, {})[qid] = round(-r.saved_ms, 3)
+
     for c in cands:
-        bad = {
-            qid: round(-r.saved_ms, 3)
-            for qid, r in m.loo.get(c, {}).items()
-            if r.regressed and -r.saved_ms >= min_loss_ms
-        }
-        if bad:
-            out[c] = bad
-    return out
+        for qid, r in m.loo.get(c, {}).items():
+            blame(c, qid, r)
+    for qid, r in m.reads.items():
+        users = {by_name[n] for n in r.used if n in by_name}
+        if len(users) == 1:
+            blame(users.pop(), qid, r)
+    return {c: out[c] for c in cands if c in out}
 
 
 def break_even(
@@ -578,7 +591,11 @@ def run(settings: Settings, cfg: EvalConfig, predictor: TrainedPredictor, out_di
                 "banned": {c.label: q for c, q in banned.items()},
                 "final": [c.label for c in chosen],
             }
-        result["guard"] = {"min_loss_ms": cfg.guard_min_loss_ms, "profiles": guard_log}
+        result["guard"] = {
+            "min_loss_ms": cfg.guard_min_loss_ms,
+            "evidence": "leave-one-out, or set-level when the plan uses one index of the set",
+            "profiles": guard_log,
+        }
 
         # 6: results
         methods = {}
