@@ -1,0 +1,131 @@
+2026-12-04 12:42:56,087 INFO 1/49 handwritten-s:naive:call_records(duration_s): accepted
+2026-12-04 12:43:04,029 INFO 2/49 handwritten-s:naive:call_records(started_at): accepted
+2026-12-04 12:43:11,298 INFO 3/49 handwritten-s:naive:cell_towers(region): accepted
+2026-12-04 12:43:19,225 INFO 4/49 handwritten-s:naive:cell_towers(technology): accepted
+2026-12-04 12:43:26,871 INFO 5/49 handwritten-s:naive:data_sessions(started_at): accepted
+2026-12-04 12:43:33,955 INFO rate limited, waiting 3s
+2026-12-04 12:43:39,247 INFO 6/49 handwritten-s:naive:devices(brand): accepted
+2026-12-04 12:43:46,614 INFO rate limited, waiting 1s
+2026-12-04 12:43:49,912 INFO 7/49 handwritten-s:naive:recharges(amount): accepted
+2026-12-04 12:43:55,442 INFO rate limited, waiting 2s
+2026-12-04 12:44:01,794 INFO rate limited, waiting 3s
+2026-12-04 12:44:07,101 INFO 8/49 handwritten-s:naive:recharges(recharged_at): accepted
+2026-12-04 12:44:11,845 INFO rate limited, waiting 4s
+2026-12-04 12:44:21,315 INFO rate limited, waiting 3s
+2026-12-04 12:44:26,655 INFO 9/49 handwritten-s:naive:subscribers(home_region): accepted
+2026-12-04 12:44:34,135 INFO rate limited, waiting 3s
+2026-12-04 12:44:39,641 INFO 10/49 handwritten-s:naive:subscribers(status): accepted
+2026-12-04 12:44:44,447 INFO rate limited, waiting 4s
+2026-12-04 12:44:53,042 INFO rate limited, waiting 4s
+2026-12-04 12:44:59,739 INFO 11/49 handwritten-s:expert:subscribers(home_region, status): accepted
+2026-12-04 12:45:04,408 INFO rate limited, waiting 3s
+2026-12-04 12:45:12,292 INFO rate limited, waiting 3s
+2026-12-04 12:45:17,679 INFO 12/49 handwritten-s:expert:call_records(subscriber_id, started_at): accepted
+2026-12-04 12:45:22,366 INFO rate limited, waiting 2s
+2026-12-04 12:45:28,886 INFO rate limited, waiting 4s
+2026-12-04 12:45:35,465 INFO 13/49 handwritten-s:expert:call_records(cell_id, started_at): accepted
+2026-12-04 12:45:40,342 INFO rate limited, waiting 3s
+2026-12-04 12:45:48,083 INFO rate limited, waiting 3s
+2026-12-04 12:45:53,431 INFO 14/49 handwritten-s:expert:call_records(started_at): accepted
+2026-12-04 12:45:58,089 INFO rate limited, waiting 1s
+2026-12-04 12:46:03,791 INFO rate limited, waiting 1s
+2026-12-04 12:46:07,200 INFO 15/49 handwritten-s:expert:data_sessions(subscriber_id, started_at): accepted
+2026-12-04 12:46:12,215 INFO rate limited, waiting 1s
+2026-12-04 12:46:17,663 INFO rate limited, waiting 3s
+2026-12-04 12:46:23,069 INFO 16/49 handwritten-s:expert:data_sessions(cell_id, started_at): accepted
+2026-12-04 12:46:28,152 INFO rate limited, waiting 3s
+2026-12-04 12:46:35,602 INFO rate limited, waiting 4s
+2026-12-04 12:46:41,941 INFO 17/49 handwritten-s:expert:data_sessions(started_at): accepted
+2026-12-04 12:46:49,610 INFO rate limited, waiting 5s
+2026-12-04 12:46:57,093 INFO 18/49 handwritten-s:expert:recharges(subscriber_id, recharged_at): accepted
+2026-12-04 12:47:01,991 INFO rate limited, waiting 2s
+2026-12-04 12:47:08,768 INFO rate limited, waiting 4s
+2026-12-04 12:47:15,360 INFO 19/49 handwritten-s:expert:recharges(recharged_at): accepted
+2026-12-04 12:47:20,322 INFO rate limited, waiting 3s
+2026-12-04 12:47:28,155 INFO rate limited, waiting 4s
+2026-12-04 12:47:34,733 INFO 20/49 handwritten-s:advisor_screened:read_only:call_records(started_at): accepted
+2026-12-04 12:47:39,516 INFO rate limited, waiting 2s
+2026-12-04 12:47:46,349 INFO rate limited, waiting 4s
+2026-12-04 12:47:52,687 INFO 21/49 handwritten-s:advisor_screened:read_only:data_sessions(started_at): accepted
+2026-12-04 12:47:57,517 INFO rate limited, waiting 1s
+2026-12-04 12:48:03,476 INFO rate limited, waiting 2s
+2026-12-04 12:48:07,961 INFO 22/49 handwritten-s:advisor_screened:read_only:call_records(call_type, duration_s): accepted
+2026-12-04 12:48:12,948 INFO rate limited, waiting 3s
+2026-12-04 12:48:20,471 INFO rate limited, waiting 4s
+2026-12-04 12:48:27,300 INFO 23/49 handwritten-s:advisor_screened:read_only:call_records(subscriber_id, started_at): accepted
+2026-12-04 12:48:32,131 INFO rate limited, waiting 3s
+2026-12-04 12:48:39,670 INFO rate limited, waiting 3s
+2026-12-04 12:48:45,333 INFO 24/49 handwritten-s:advisor_screened:read_only:recharges(recharged_at): rejected
+2026-12-04 12:48:50,383 INFO rate limited, waiting 24s
+2026-12-04 12:49:19,739 INFO rate limited, waiting 29s
+2026-12-04 12:49:52,547 INFO 25/49 handwritten-s:advisor_screened:read_only:set: accepted
+2026-12-04 12:49:59,517 INFO rate limited, waiting 4s
+2026-12-04 12:50:06,307 INFO 26/49 handwritten-m:naive:call_records(duration_s): accepted
+2026-12-04 12:50:11,048 INFO rate limited, waiting 3s
+2026-12-04 12:50:18,594 INFO rate limited, waiting 4s
+2026-12-04 12:50:25,017 INFO 27/49 handwritten-m:naive:call_records(started_at): accepted
+2026-12-04 12:50:30,112 INFO rate limited, waiting 1s
+2026-12-04 12:50:35,797 INFO rate limited, waiting 4s
+2026-12-04 12:50:42,159 INFO 28/49 handwritten-m:naive:cell_towers(region): accepted
+2026-12-04 12:50:47,054 INFO rate limited, waiting 2s
+2026-12-04 12:50:53,553 INFO rate limited, waiting 4s
+2026-12-04 12:50:59,964 INFO 29/49 handwritten-m:naive:data_sessions(started_at): accepted
+2026-12-04 12:51:04,734 INFO rate limited, waiting 4s
+2026-12-04 12:51:13,516 INFO rate limited, waiting 4s
+2026-12-04 12:51:20,043 INFO 30/49 handwritten-m:naive:devices(brand): accepted
+2026-12-04 12:51:27,377 INFO rate limited, waiting 1s
+2026-12-04 12:51:30,704 INFO 31/49 handwritten-m:naive:recharges(amount): accepted
+2026-12-04 12:51:35,802 INFO rate limited, waiting 3s
+2026-12-04 12:51:43,385 INFO rate limited, waiting 3s
+2026-12-04 12:51:48,796 INFO 32/49 handwritten-m:naive:recharges(recharged_at): accepted
+2026-12-04 12:51:53,568 INFO rate limited, waiting 4s
+2026-12-04 12:52:02,288 INFO rate limited, waiting 4s
+2026-12-04 12:52:08,853 INFO 33/49 handwritten-m:naive:subscribers(home_region): accepted
+2026-12-04 12:52:13,695 INFO rate limited, waiting 4s
+2026-12-04 12:52:22,325 INFO rate limited, waiting 5s
+2026-12-04 12:52:29,697 INFO 34/49 handwritten-m:expert:subscribers(home_region, status): rejected
+2026-12-04 12:52:34,666 INFO rate limited, waiting 3s
+2026-12-04 12:52:42,125 INFO rate limited, waiting 5s
+2026-12-04 12:52:49,530 INFO 35/49 handwritten-m:expert:call_records(subscriber_id, started_at): accepted
+2026-12-04 12:52:54,302 INFO rate limited, waiting 2s
+2026-12-04 12:53:00,694 INFO rate limited, waiting 4s
+2026-12-04 12:53:07,405 INFO 36/49 handwritten-m:expert:call_records(cell_id, started_at): accepted
+2026-12-04 12:53:12,458 INFO rate limited, waiting 3s
+2026-12-04 12:53:20,059 INFO rate limited, waiting 4s
+2026-12-04 12:53:26,835 INFO 37/49 handwritten-m:expert:call_records(started_at): accepted
+2026-12-04 12:53:31,534 INFO rate limited, waiting 2s
+2026-12-04 12:53:38,004 INFO rate limited, waiting 3s
+2026-12-04 12:53:43,535 INFO 38/49 handwritten-m:expert:data_sessions(subscriber_id, started_at): accepted
+2026-12-04 12:53:48,230 INFO rate limited, waiting 1s
+2026-12-04 12:53:53,569 INFO rate limited, waiting 3s
+2026-12-04 12:53:59,602 INFO 39/49 handwritten-m:expert:data_sessions(device_id, started_at): accepted
+2026-12-04 12:54:04,271 INFO rate limited, waiting 1s
+2026-12-04 12:54:09,776 INFO rate limited, waiting 3s
+2026-12-04 12:54:15,299 INFO 40/49 handwritten-m:expert:data_sessions(cell_id, started_at): accepted
+2026-12-04 12:54:20,569 INFO rate limited, waiting 2s
+2026-12-04 12:54:27,095 INFO rate limited, waiting 3s
+2026-12-04 12:54:32,557 INFO 41/49 handwritten-m:expert:data_sessions(started_at): accepted
+2026-12-04 12:54:37,450 INFO rate limited, waiting 3s
+2026-12-04 12:54:45,198 INFO rate limited, waiting 4s
+2026-12-04 12:54:51,721 INFO 42/49 handwritten-m:expert:recharges(subscriber_id, recharged_at): accepted
+2026-12-04 12:54:56,358 INFO rate limited, waiting 2s
+2026-12-04 12:55:03,045 INFO rate limited, waiting 3s
+2026-12-04 12:55:08,432 INFO 43/49 handwritten-m:expert:recharges(recharged_at): rejected
+2026-12-04 12:55:13,226 INFO rate limited, waiting 4s
+2026-12-04 12:55:21,653 INFO rate limited, waiting 4s
+2026-12-04 12:55:28,491 INFO 44/49 handwritten-m:advisor_screened:read_only:call_records(started_at): accepted
+2026-12-04 12:55:33,501 INFO rate limited, waiting 3s
+2026-12-04 12:55:41,341 INFO rate limited, waiting 3s
+2026-12-04 12:55:46,729 INFO 45/49 handwritten-m:advisor_screened:read_only:data_sessions(started_at): accepted
+2026-12-04 12:55:51,455 INFO rate limited, waiting 2s
+2026-12-04 12:55:57,776 INFO rate limited, waiting 3s
+2026-12-04 12:56:03,138 INFO 46/49 handwritten-m:advisor_screened:read_only:call_records(call_type, duration_s): accepted
+2026-12-04 12:56:08,410 INFO rate limited, waiting 3s
+2026-12-04 12:56:15,806 INFO rate limited, waiting 4s
+2026-12-04 12:56:22,236 INFO 47/49 handwritten-m:advisor_screened:read_only:recharges(channel, recharged_at): accepted
+2026-12-04 12:56:29,327 INFO rate limited, waiting 4s
+2026-12-04 12:56:35,652 INFO 48/49 handwritten-m:advisor_screened:read_only:data_sessions(rat, duration_s): accepted
+2026-12-04 12:56:41,005 INFO rate limited, waiting 27s
+2026-12-04 12:57:12,799 INFO rate limited, waiting 27s
+2026-12-04 12:57:42,729 INFO 49/49 handwritten-m:advisor_screened:read_only:set: rejected
+reports\stage-4-results\llm-eval-20261204T072742Z.json

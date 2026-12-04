@@ -43,17 +43,27 @@ MAX_INSERTS_PER_HOUR = 10_000_000.0
 BUDGET_S = 15.0
 
 # Extra work per inserted row (microseconds) for one B-tree index on each table, measured in the
-# sandbox (rolled-back insert batches, median of 9 rounds) during the Stage 4 evaluation at
-# scale s: reports/stage-4-results/advisor-eval-generated-s-fk-*.json, write_calibration_us_per_row.
-# Used to price write overhead where we can't measure (a target database is never written to).
-WRITE_US_PER_ROW: dict[str, float] = {}
-DEFAULT_WRITE_US_PER_ROW = 4.0  # replaced below by the largest measured value, if any
+# sandbox (rolled-back batches of 5,000 sampled rows, median of 9 rounds) by the Stage 4 final
+# evaluation: write_calibration_us_per_row in reports/stage-4-results/
+# advisor-eval-handwritten-s-fk-20261204T064543Z.json and ...-m-fk-20261204T065219Z.json.
+# Per table, the larger of the two (writes priced conservatively). Used to price write overhead
+# where we can't measure: a target database is never written to.
+WRITE_US_PER_ROW: dict[str, float] = {
+    "call_records": 1.447,
+    "cell_towers": 0.507,
+    "data_sessions": 2.929,
+    "devices": 1.169,
+    "plans": 1.375,
+    "recharges": 1.123,
+    "subscribers": 2.072,
+}
+DEFAULT_WRITE_US_PER_ROW = max(WRITE_US_PER_ROW.values())
 
 
 def write_us_per_row(table: str) -> float:
     if table in WRITE_US_PER_ROW:
         return WRITE_US_PER_ROW[table]
-    return max(WRITE_US_PER_ROW.values(), default=DEFAULT_WRITE_US_PER_ROW)
+    return DEFAULT_WRITE_US_PER_ROW
 
 
 class _OverBudget(Exception):
