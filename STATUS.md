@@ -44,7 +44,16 @@ advice, Part C live sandbox verification after a go/no-go check). User approved 
       (only the advisor may execute HypoPG, API role refused by the database itself, no leak
       across pooled connections, cleanup after errors), 6 HypoPG attacks added to the guard suite.
       Full suite: 450 passed. **The server needs the role + password in Part B.**
-- [ ] A4 scoring · A5 verifier · A6 evaluation harness · A7 LLM explainer
+- [x] **A4 scoring** (`src/querycast/advisor/score.py`): net benefit = Σ freq·(ms saved) −
+      inserts/h · write ms/row; greedy by marginal net benefit (re-plans only queries reading the
+      candidate's table), thresholds max(absolute, 1% of current read time), storage budget,
+      max 5 indexes, ties → smaller index, then pruning of indexes made redundant. Latency is a
+      function argument (predicted ms now, measured ms in verification). 9 unit tests on a fake
+      database with hand-checkable numbers. Smoke run (60 *generated* queries, bench_s, champion
+      model, no writes): 89 candidates, 7,242 EXPLAINs in 36 s; picks `data_sessions(started_at)`,
+      `call_records(started_at)`, `recharges(channel, recharged_at)`; predicted read time
+      2,499 → 1,900 ms/h, 86 MB. Hand-written templates not looked at (final test set, D8).
+- [ ] A5 verifier · A6 evaluation harness · A7 LLM explainer
 
 **Live demo: https://16-179-62-229.sslip.io** (EC2 `t3.small`, Sydney, ~$28/month).
 
