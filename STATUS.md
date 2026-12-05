@@ -13,6 +13,19 @@ advice, Part C live sandbox verification after a go/no-go check). User approved 
 2026-12-04: the user approved the push and said "do whatever you think is best for landing a job,
 you are the brain"; pushed and deployed (AWS log Step 17).
 
+## Now: automatic deployment (2026-12-05)
+
+User's plan: finish the project, then study it. Chosen for resume value (the rest is skipped):
+(1) automatic deployment, (2) monitoring (Prometheus + Grafana + alerts), (3) real-workload
+collector from `pg_stat_statements`; PR-comment bot only if time remains.
+
+- [x] Code: CI `deploy` job (after all jobs pass on main; GitHub OIDC, no stored keys),
+      `deploy/server-deploy.sh` (fast-forward only, readiness check, rollback),
+      `deploy/ci-deploy.sh` (skips cleanly if the server is stopped), IAM policy files,
+      Groq key transfer through SSM Parameter Store. Tests: `tests/unit/test_deploy_scripts.py`.
+- [ ] AWS setup (needs `aws login`): OIDC provider, deploy role, instance permission for the one
+      key parameter; GitHub `production` environment + `AWS_DEPLOY_ROLE_ARN`; first deploy; stop.
+
 ## Stage 4 progress
 
 - [x] **A1 spike** (`reports/stage-4-results/spike_ab.py` → `spike-ab-bench_s-laptop.json`, bench_s,
@@ -349,6 +362,8 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
 | 2026-12-04 | Clean test for generated workloads = another generator seed (777), training-pool duplicates removed | The hold-out model trained on the default-seed templates; the hand-written set is used up |
 | 2026-12-04 | Guard v3: a set-level significant regression whose plan uses exactly one set index also bans that index; same-plan regressions blame nobody | Found on dev data (gen_037#2): two separate noisy A/Bs can disagree; when only one index is in the plan the set A/B is already that index's evidence. Test runs re-done with v3; v2 results kept as a record |
 | 2026-12-04 | Default advice stays the verified set; the guarded set is reported as a strict "no measured slowdowns" option | Measured: the guard removes slowdowns but costs 4–46 points of read-time cut (bans are per index and global). Not tuned further on the test sets (leakage); next idea (query-level reporting) needs dev data + a new fresh seed |
+| 2026-12-05 | Deploy over SSM from GitHub Actions with OIDC, only from the `production` environment | No SSH port and no stored AWS keys. SSM shell commands run as root, so the role trusts only that environment |
+| 2026-12-05 | Skip drift/retraining, live sandbox (Part C), user login, slow-log report | No real traffic to back them; they add little to the resume and more to defend |
 | 2026-12-04 | Server tools runs use both compose files | A base-file-only `run` recreated the db container without the prod caps |
 | 2026-12-04 | The checker allows half a unit of the last written digit ("11 ms" for 11.2) and 0.6% relative | Faithful rounding shouldn't fail; invented numbers still do (tests) |
 

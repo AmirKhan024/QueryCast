@@ -1,0 +1,10 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {"Effect": "Allow", "Action": "ssm:SendCommand", "Resource": [
+      "arn:aws:ec2:ap-southeast-2:ACCOUNT_ID:instance/i-06532610c18901528",
+      "arn:aws:ssm:ap-southeast-2::document/AWS-RunShellScript"
+    ]},
+    {"Effect": "Allow", "Action": ["ssm:GetCommandInvocation", "ec2:DescribeInstances"], "Resource": "*"}
+  ]
+}
