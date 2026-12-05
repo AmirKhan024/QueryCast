@@ -37,7 +37,7 @@ collector from `pg_stat_statements`; PR-comment bot only if time remains.
       targets up, outside HTTPS probe ok, certificate 88 days, disk 26% free, 870 MB free.
       Fixes found while deploying: init script `exit` (CI), Caddy not reloading its file (deploy
       now recreates services whose config changed), Grafana needing ~300 MB (cap 384m).
-- [ ] Email alerts: waiting for the user to confirm the SNS subscription, then a test alert.
+- [x] Email alerts: subscription confirmed by the user; test alert 15:40Z → Alertmanager `notifications_total{integration="sns"} 1`, 0 failed. Server stopped again.
 - [ ] Next: real-workload collector from `pg_stat_statements`.
 
 ## Stage 4 progress
