@@ -325,3 +325,13 @@ def test_query_labels_cannot_carry_text(bad):
 def test_curly_quoted_ddl_is_the_given_ddl():
     curly = DDL_T.replace('"', "“", 1).replace('"', "”")
     assert X.check("Run " + curly, facts()) == []
+
+
+def test_thin_space_thousands_are_one_number():
+    # found live: gpt-oss writes "4 790 000" with U+202F, and every group failed the check
+    f = _one_query_facts(query="Q3")
+    text = "Q3: 84.2 ms -> 0.654 ms. It pays off below 1 710 000 inserts per hour."
+    assert X.check(text, f) == []
+    assert X.check(text.replace("1 710", "1 750"), f) == ["number not in the facts: 1,750,000"]
+    # a plain space still separates two numbers
+    assert X.check("Q3 84 ms", f) == []
