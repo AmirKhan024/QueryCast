@@ -6,6 +6,7 @@
 /api/examples  example queries
 /api/predict   POST {sql, scale} -> predicted latency, range, verdict, risks, plan
 /api/advise    POST {queries, scale, ...} -> recommended indexes (predicted), explanation
+/metrics       Prometheus metrics (the proxy blocks it; Prometheus scrapes it inside Docker)
 /              the web UI (static files, no framework)
 """
 
@@ -29,6 +30,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from querycast import __version__
 from querycast.advisor.explain import Explainer
+from querycast.api import metrics
 from querycast.api.examples import EXAMPLES
 from querycast.config import Settings, get_settings
 from querycast.data import spec as S
@@ -163,6 +165,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     service, close = service_factory(settings)
     advisor, close_advisor = advisor_factory(settings, service)
     app.state.service = service
+    metrics.model_loaded(service.info().get("model_id"))
     app.state.advisor = advisor
     app.state.limiter = RateLimiter(settings.rate_limit_per_min)
     app.state.advise_limiter = RateLimiter(settings.advise_rate_limit_per_min)
@@ -199,12 +202,17 @@ async def guard_requests(request: Request, call_next):
     return response
 
 
+# added last, so it is the outermost layer and also times the requests refused above
+app.middleware("http")(metrics.track)
+
+
 def _error(status_code: int, code: str, message: str) -> JSONResponse:
     return JSONResponse({"error": {"code": code, "message": message}}, status_code=status_code)
 
 
 @app.exception_handler(ServiceError)
 async def service_error(_request: Request, exc: ServiceError) -> JSONResponse:
+    metrics.error(exc.code)
     return _error(exc.status, exc.code, exc.message)
 
 
@@ -217,6 +225,7 @@ async def http_error(_request: Request, exc: StarletteHTTPException) -> JSONResp
 @app.exception_handler(RequestValidationError)
 async def validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
     # The default handler echoes the input back; a short reason is enough.
+    metrics.error("invalid_request")
     first = exc.errors()[0] if exc.errors() else {}
     where = ".".join(str(p) for p in first.get("loc", ()) if p != "body")
     return _error(422, "invalid_request", f"{where}: {first.get('msg', 'invalid')}".strip(": "))
@@ -302,7 +311,9 @@ def predict(body: PredictRequest, request: Request) -> dict[str, Any]:
         schemas = _schemas(request)
     except Exception:
         raise ServiceError(503, "database_unavailable", "database unavailable") from None
-    return _service(request).predict(body.sql, body.scale, schemas)
+    result = _service(request).predict(body.sql, body.scale, schemas)
+    metrics.prediction(result)
+    return result
 
 
 class AdviseQuery(BaseModel):
@@ -332,7 +343,7 @@ def advise(body: AdviseRequest, request: Request) -> dict[str, Any]:
         schemas = _schemas(request)
     except Exception:
         raise ServiceError(503, "database_unavailable", "database unavailable") from None
-    return advisor.advise(
+    result = advisor.advise(
         [(q.sql, q.per_hour) for q in body.queries],
         body.scale,
         schemas,
@@ -340,6 +351,13 @@ def advise(body: AdviseRequest, request: Request) -> dict[str, Any]:
         body.max_indexes,
         body.explain,
     )
+    metrics.explanation(result)
+    return result
+
+
+@app.get("/metrics", include_in_schema=False)
+def prometheus_metrics() -> Response:
+    return metrics.render()
 
 
 @app.get("/favicon.ico", include_in_schema=False)

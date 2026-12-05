@@ -53,9 +53,16 @@ jobs:
           # Created by the runner user first, so training can write the models the API mounts.
           mkdir -p artifacts/models
           docker compose up -d --build --wait
-      - name: Production overlay and Caddyfile are valid
+      - name: Production overlay, Caddyfile and monitoring configs are valid
         run: |
-          QC_DOMAIN=example.com docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+          QC_DOMAIN=example.com QC_MONITOR_PASSWORD=x QC_GRAFANA_ADMIN_PASSWORD=x             docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+          sed 's|QC_DOMAIN|example.com|g' deploy/monitoring/prometheus.yml > /tmp/prometheus.yml
+          cp deploy/monitoring/alerts.yml /tmp/alerts.yml
+          sed -i 's|/etc/prometheus/alerts.yml|alerts.yml|' /tmp/prometheus.yml
+          docker run --rm -v /tmp:/w -w /w --entrypoint promtool prom/prometheus:v3.16.0 check config prometheus.yml
+          docker run --rm -v "$PWD/deploy/monitoring:/m:ro" -w /m/tests --entrypoint promtool             prom/prometheus:v3.16.0 test rules alerts_test.yml
+          sed -e 's|QC_ALERT_TOPIC_ARN|arn:aws:sns:ap-southeast-2:000000000000:ci|' -e 's|QC_DOMAIN|example.com|'             deploy/monitoring/alertmanager.yml > /tmp/alertmanager.yml
+          docker run --rm -v /tmp:/w --entrypoint amtool prom/alertmanager:v0.35.1 check-config /w/alertmanager.yml
           docker run --rm -e QC_DOMAIN=example.com -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
             caddy:2.11-alpine caddy validate --config /etc/caddy/Caddyfile
       - name: Smoke test API (no model yet, so only liveness)
