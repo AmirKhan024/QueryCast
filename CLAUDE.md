@@ -91,6 +91,8 @@ Keep this list current as new commands appear.
 | Hold-out model (not promoted) | `uv run querycast-model train data/datasets/20261203T063507Z --train-source generated --no-promote` |
 | Live LLM explainer eval (needs `COFFEE`) | `uv run querycast-advisor explain-eval reports/stage-4-results/advisor-eval-*.json` |
 | Index advice API | `POST /api/advise {"queries": [{"sql": "...", "per_hour": 60}], "scale": "s"}` (needs `QC_ADVISOR_PASSWORD`) |
+| Deploy to the server | automatic: a push to `main` that passes CI is deployed by the `deploy` job (skipped if the server is stopped). By hand: `cd /opt/querycast && git fetch -q origin main && bash deploy/server-deploy.sh <full sha>` (over SSM) |
+| Update the Groq key on the server | `uv run python deploy/put_groq_key.py` (local `.env` → SSM Parameter Store), then over SSM: `cd /opt/querycast && bash deploy/server-secrets.sh` |
 | Run a command on the live server (no SSH) | `MSYS_NO_PATHCONV=1 aws ssm send-command --profile querycast --region ap-southeast-2 --instance-ids i-06532610c18901528 --document-name AWS-RunShellScript --parameters '{"commands":["cd /opt/querycast && ..."]}'`, then `aws ssm get-command-invocation --command-id <id> --instance-id i-06532610c18901528` (see docs/aws-setup-log.md) |
 | Server-side latency (run on the server) | `python3 evals/load/server_latency.py 16-179-62-229.sslip.io 25` |
 | Load test (k6 in Docker) | `QC_RATE_LIMIT_PER_MIN=1000000 docker compose up -d --wait api`, then `MSYS_NO_PATHCONV=1 docker run --rm --network querycast_default -v "$(pwd -W)/evals/load:/scripts:ro" -v "$(pwd -W)/reports/stage-3-results:/out" -e OUT=/out/<name>.json grafana/k6 run --quiet /scripts/predict.js` (Git Bash; restart the api normally afterwards) |

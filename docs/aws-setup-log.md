@@ -500,3 +500,59 @@ Checked what else could cost money: one 30 GB gp3 disk (`vol-09a006351504f204c`)
 no snapshots, no other instances. While stopped, only the disk (~$5.76/month) and the Elastic IP
 (~$3.60/month) cost money: **about $9/month instead of ~$28**. The site is offline. Start again
 with Step 15's commands (the address, sslip.io name and certificate stay the same).
+
+## Step 19 – Automatic deployment from GitHub, and the Groq key (Claude, 2026-12-05, no new cost)
+
+The user signed in (`aws login --profile querycast --region ap-southeast-2`) and approved the
+changes below. Started the server (Step 15) first.
+
+**1. Let GitHub Actions log in to AWS without stored keys (OIDC).**
+```
+aws iam create-open-id-connect-provider --url https://token.actions.githubusercontent.com --client-id-list sts.amazonaws.com
+aws iam create-role --role-name querycast-github-deploy --assume-role-policy-document file://github-deploy-trust.json
+aws iam put-role-policy --role-name querycast-github-deploy --policy-name deploy-over-ssm --policy-document file://github-deploy-policy.json
+```
+The files are `deploy/aws/*.json` (with the account id filled in). The role:
+- can be used only by a GitHub job of this repository running in its `production` environment.
+  GitHub now puts immutable ids in the token (`repo:AmirKhan024@163306591/QueryCast@1480878933:
+  environment:production`): the first try used the plain name and AWS refused it, so the trust
+  policy uses the ids. A renamed or re-created repository with the same name can't use the role.
+- can send a shell command to this one instance (`AWS-RunShellScript`) and read the result.
+  Commands sent this way run as root, which is why only the `production` environment is trusted.
+
+GitHub side: environment `production` (deployments only from branch `main`) and the repository
+variable `AWS_DEPLOY_ROLE_ARN`. Console: **IAM → Identity providers** and **IAM → Roles →
+querycast-github-deploy**; GitHub: **Settings → Environments → production**.
+
+**2. How a deploy works** (`.github/workflows/ci.yml`, job `deploy`): after lint, unit,
+integration and security jobs pass on `main`, it gets 1-hour credentials, and
+`deploy/ci-deploy.sh` checks the server: if it is stopped it skips with a notice (not a failure).
+Otherwise it sends `deploy/server-deploy.sh <sha>` over SSM, which fast-forwards to that commit
+(never backwards), builds, starts with both compose files and checks `/ready`; if the new version
+isn't ready it resets to the previous commit and starts that again.
+
+| Deploy | Result |
+|---|---|
+| 1st run | refused by AWS (trust policy expected the old token format) → fixed |
+| `ca41ddb` | deployed (was `8add7a3`), ready |
+| `6d87e68` | deployed (was `ca41ddb`), ready |
+
+**3. The Groq key, without anyone typing or seeing it.**
+```
+uv run python deploy/put_groq_key.py        # local .env → SSM Parameter Store /querycast/COFFEE (SecureString)
+aws iam put-role-policy --role-name querycast-ec2 --policy-name read-groq-key --policy-document file://instance-read-groq-key.json
+# over SSM: cd /opt/querycast && bash deploy/server-secrets.sh
+```
+The key goes to AWS through a temporary file (not a command line), is encrypted with the AWS-managed
+key (free), and the server's own role may read only that one parameter. The server has no AWS CLI,
+so `server-secrets.sh` uses AWS's `amazon/aws-cli` image. Output shows names only:
+`POSTGRES_PASSWORD QC_READER_PASSWORD QC_API_PASSWORD QC_DOMAIN QC_ADVISOR_PASSWORD COFFEE`;
+`.env` stays mode 600, owned by root. `/api/info` → `llm_explanations: true`.
+
+The first live LLM answer was rejected by the fact checker: the model wrote "4 790 000" with
+thin spaces, and the checker read "4", "790" and "000" as numbers not in the facts. Fixed in the
+checker (`6d87e68`, deployed automatically); the same request now returns `source: llm` with every
+number checked. Console: **Systems Manager → Parameter Store → /querycast/COFFEE**.
+
+**Cost:** none (IAM, OIDC, standard parameters and the AWS-managed KMS key are free; the
+instance ran ~1 h). Then the server was stopped again (Step 15's command).
