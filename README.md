@@ -7,6 +7,7 @@ save a workload the most time — with the savings proven by measurement, not pr
 
 > **Live demo:** https://16-179-62-229.sslip.io — paste a `SELECT` against the telecom demo
 > database, get a predicted latency with a range, then click *Recommend indexes*.
+> **Live monitoring:** https://16-179-62-229.sslip.io/grafana/ (public, read-only Grafana).
 > (Hosted on a single AWS t3.small in Sydney; it may be stopped outside demo hours to save cost.)
 
 ## What it does
@@ -84,6 +85,10 @@ flowchart LR
   instead of 3%).
 - **Tests:** 550+ (unit, integration on real Postgres, security, evaluation harnesses), run in CI
   with gitleaks (secrets), pip-audit (dependencies) and Trivy (container image).
+- **Monitoring:** Prometheus scrapes the API (requests, latency per route, refused SQL, LLM vs
+  template explanations), the server, PostgreSQL and an outside HTTPS check; 9 alert rules
+  (unit-tested with `promtool` in CI) email through Alertmanager → AWS SNS; a public read-only
+  Grafana dashboard.
 - **Deploy:** every push to `main` that passes tests and scans is deployed automatically
   (GitHub Actions → AWS with short-lived OIDC credentials, no stored keys; readiness check and
   automatic rollback). Docker Compose on AWS EC2 behind Caddy (automatic HTTPS), managed through SSM

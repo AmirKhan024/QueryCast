@@ -30,7 +30,15 @@ collector from `pg_stat_statements`; PR-comment bot only if time remains.
 - [x] Groq key on the server (from SSM Parameter Store; printed nowhere). LLM explanations live.
       Found live: the fact checker split "4 790 000" (thin spaces) into numbers not in the facts;
       fixed (6d87e68). The 96.9% LLM-eval figure was measured before this fix and not re-run.
-- [ ] Next: monitoring (Prometheus + Grafana + alerts).
+- [x] **Monitoring** (2026-12-05, AWS log Step 20): `/metrics` in the API (label values only from
+      fixed sets), Prometheus 3.16 + Alertmanager 0.35 (→ SNS email, instance role) + Grafana 13.3
+      (public, anonymous Viewer, at `/grafana/`) + node, postgres and blackbox exporters, all
+      memory-capped, prod overlay only. 9 alert rules with promtool tests in CI. Live: all 6
+      targets up, outside HTTPS probe ok, certificate 88 days, disk 26% free, 870 MB free.
+      Fixes found while deploying: init script `exit` (CI), Caddy not reloading its file (deploy
+      now recreates services whose config changed), Grafana needing ~300 MB (cap 384m).
+- [ ] Email alerts: waiting for the user to confirm the SNS subscription, then a test alert.
+- [ ] Next: real-workload collector from `pg_stat_statements`.
 
 ## Stage 4 progress
 
@@ -370,6 +378,9 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
 | 2026-12-04 | Default advice stays the verified set; the guarded set is reported as a strict "no measured slowdowns" option | Measured: the guard removes slowdowns but costs 4–46 points of read-time cut (bans are per index and global). Not tuned further on the test sets (leakage); next idea (query-level reporting) needs dev data + a new fresh seed |
 | 2026-12-05 | Deploy over SSM from GitHub Actions with OIDC, only from the `production` environment | No SSH port and no stored AWS keys. SSM shell commands run as root, so the role trusts only that environment |
 | 2026-12-05 | Groq key reaches the server through SSM Parameter Store (SecureString), read by the instance role | The key never passes through chat, a command line, SSM command history or GitHub |
+| 2026-12-05 | Self-hosted Prometheus + Grafana + Alertmanager on the same t3.small, alerts by SNS email | Free (CloudWatch charges per metric/dashboard), standard tools; SNS email uses the instance role (no SMTP password) |
+| 2026-12-05 | Grafana dashboard public and read-only (anonymous Viewer) | The user chose public so recruiters can see it; metrics hold no secrets, Prometheus has query limits |
+| 2026-12-05 | Grafana 13.3 kept at 384 MB instead of downgrading to save memory | Security updates matter more than ~100 MB; 870 MB stays free, and a low-memory alert exists |
 | 2026-12-05 | Skip drift/retraining, live sandbox (Part C), user login, slow-log report | No real traffic to back them; they add little to the resume and more to defend |
 | 2026-12-04 | Server tools runs use both compose files | A base-file-only `run` recreated the db container without the prod caps |
 | 2026-12-04 | The checker allows half a unit of the last written digit ("11 ms" for 11.2) and 0.6% relative | Faithful rounding shouldn't fail; invented numbers still do (tests) |

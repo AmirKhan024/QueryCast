@@ -136,3 +136,21 @@ def test_local_key_reader(tmp_path):
     env.write_text("COFFEE=a b; rm -rf /\n", encoding="utf-8")
     with pytest.raises(SystemExit):
         put_groq_key.read_key(env)
+
+
+def test_services_whose_config_file_changed_are_recreated(tmp_path):
+    # found live: a new Caddyfile (blocking /metrics) wasn't applied, because `up` only
+    # recreates a container when its compose settings change, not the file it mounts
+    git = (
+        'case "$1" in rev-parse) echo 1111111111111111 ;; '
+        "diff) printf 'deploy/Caddyfile\ndeploy/monitoring/alerts.yml\nsrc/x.py\n' ;; esac"
+    )
+    done, calls = _run(tmp_path, "server-deploy.sh", [SHA], fakes={"git": git, "docker": "true"})
+    assert done.returncode == 0, done.stderr
+    assert "--force-recreate caddy prometheus" in calls
+    assert "config changed, recreating: caddy prometheus" in done.stdout
+
+
+def test_nothing_is_recreated_when_no_config_changed(tmp_path):
+    done, calls = _run(tmp_path, "server-deploy.sh", [SHA], fakes={"git": GIT, "docker": "true"})
+    assert done.returncode == 0 and "--force-recreate" not in calls
