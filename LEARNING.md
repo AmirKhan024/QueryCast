@@ -833,3 +833,67 @@ refuses any database not flagged `qc.sandbox = on` and only ever drops `qca_`-pr
   stage-4 report.
 - *How do you know which index caused a slowdown?* Leave-one-out A/B per index, or the plan:
   if the slower plan uses only one of the new indexes, that's the one; same plan both ways = noise.
+
+## Automatic deployment (CI/CD) and secrets
+
+### What happens when you push to `main`
+1. GitHub Actions runs lint and unit tests, integration and security tests on a real Postgres,
+   and secret, dependency and image scans.
+2. Only if **all** of them pass, the `deploy` job starts. It asks AWS for credentials that last
+   one hour, using **OIDC** (below).
+3. `deploy/ci-deploy.sh`: if the server is stopped, skip with a notice. A stopped demo isn't an
+   error, and the next deploy after it starts catches up. Otherwise send a command through **SSM**
+   (AWS's agent on the server; no SSH port is open).
+4. `deploy/server-deploy.sh <sha>` on the server: move forward to exactly that commit, rebuild,
+   start, then check `/ready`. If it isn't ready, **roll back**: reset to the previous commit and
+   start that again. The job then fails, so you see it.
+
+### OIDC: logging in without a stored password
+The old way: create an AWS access key and store it as a GitHub secret. It never expires, and if
+it leaks, anyone can use it. With OIDC, GitHub gives each job a signed token that says "I am a job
+of repository X, in environment `production`". AWS checks the signature and the claims in the
+token against the role's **trust policy**, then hands out temporary credentials. Nothing
+long-lived is stored anywhere.
+
+**A real bug from this project:** the first deploy was refused. GitHub now writes immutable ids
+into the token (`repo:AmirKhan024@163306591/QueryCast@1480878933:environment:production`), and the
+trust policy expected the plain name. The ids are safer: if the repository were deleted and
+someone created one with the same name, the old name would match but the ids would not.
+
+### Least privilege
+- The deploy role can only send a command to **one** instance and read the result.
+- Those commands run as root, so the role trusts only jobs in the `production` environment, and
+  that environment accepts only the `main` branch. A pull request from a fork can't deploy.
+- The server can read exactly one secret: `/querycast/COFFEE`.
+
+### Moving a secret without anyone seeing it
+`deploy/put_groq_key.py` reads the key from the local `.env` and stores it in **SSM Parameter
+Store** as a `SecureString` (encrypted with KMS). It goes to the AWS CLI through a temporary file,
+because command-line arguments can show up in process lists and shell history. On the server,
+`deploy/server-secrets.sh` reads it with the server's own role and writes it into `.env`, printing
+only variable names. The key never passed through chat, a terminal, SSM's command history or
+GitHub.
+
+### Why the deploy checks readiness, not just "container started"
+A container can start and still be broken: wrong model file, database role missing. `/ready`
+checks the database connection, the loaded model and the data, so "deployed" means it actually
+answers.
+
+### Lesson from going live: fallbacks hide bugs
+With the key on the server, the LLM was called, but the demo still showed the template. The fact
+checker had rejected a correct answer, because the model wrote "4 790 000" with thin spaces and
+the checker read three separate numbers. The fallback kept the page working, which is exactly why
+nobody noticed. Watch how often a fallback fires: if it's often, something upstream is wrong.
+
+### Interview questions to be ready for
+- *How do you deploy?* Push to main → tests and scans → OIDC credentials → SSM command → fast-forward,
+  build, readiness check, rollback if not ready.
+- *Why OIDC instead of an access key?* No long-lived secret to leak or rotate; access is limited
+  to one repository, one environment and one branch, and expires in an hour.
+- *What if a deploy breaks production?* The readiness check fails, the script resets to the
+  previous commit and restarts it, and the CI job goes red.
+- *Why no SSH?* SSM gives remote commands with IAM permissions and an audit trail, and no port is
+  open to the internet.
+- *What would you add for a bigger team?* A staging server deployed first, a manual approval on
+  the production environment, and image builds pushed to a registry (build once, deploy the same
+  image) instead of building on the server.

@@ -23,8 +23,14 @@ collector from `pg_stat_statements`; PR-comment bot only if time remains.
       `deploy/server-deploy.sh` (fast-forward only, readiness check, rollback),
       `deploy/ci-deploy.sh` (skips cleanly if the server is stopped), IAM policy files,
       Groq key transfer through SSM Parameter Store. Tests: `tests/unit/test_deploy_scripts.py`.
-- [ ] AWS setup (needs `aws login`): OIDC provider, deploy role, instance permission for the one
-      key parameter; GitHub `production` environment + `AWS_DEPLOY_ROLE_ARN`; first deploy; stop.
+- [x] AWS setup (AWS log Step 19): OIDC provider, role `querycast-github-deploy` (trusts only
+      the `production` environment, by GitHub's immutable owner/repo ids), instance permission for
+      `/querycast/COFFEE`; GitHub `production` environment (branch `main` only) +
+      `AWS_DEPLOY_ROLE_ARN`. First automatic deploys: `ca41ddb`, `6d87e68` (both ready, no rollback).
+- [x] Groq key on the server (from SSM Parameter Store; printed nowhere). LLM explanations live.
+      Found live: the fact checker split "4 790 000" (thin spaces) into numbers not in the facts;
+      fixed (6d87e68). The 96.9% LLM-eval figure was measured before this fix and not re-run.
+- [ ] Next: monitoring (Prometheus + Grafana + alerts).
 
 ## Stage 4 progress
 
@@ -363,6 +369,7 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
 | 2026-12-04 | Guard v3: a set-level significant regression whose plan uses exactly one set index also bans that index; same-plan regressions blame nobody | Found on dev data (gen_037#2): two separate noisy A/Bs can disagree; when only one index is in the plan the set A/B is already that index's evidence. Test runs re-done with v3; v2 results kept as a record |
 | 2026-12-04 | Default advice stays the verified set; the guarded set is reported as a strict "no measured slowdowns" option | Measured: the guard removes slowdowns but costs 4–46 points of read-time cut (bans are per index and global). Not tuned further on the test sets (leakage); next idea (query-level reporting) needs dev data + a new fresh seed |
 | 2026-12-05 | Deploy over SSM from GitHub Actions with OIDC, only from the `production` environment | No SSH port and no stored AWS keys. SSM shell commands run as root, so the role trusts only that environment |
+| 2026-12-05 | Groq key reaches the server through SSM Parameter Store (SecureString), read by the instance role | The key never passes through chat, a command line, SSM command history or GitHub |
 | 2026-12-05 | Skip drift/retraining, live sandbox (Part C), user login, slow-log report | No real traffic to back them; they add little to the resume and more to defend |
 | 2026-12-04 | Server tools runs use both compose files | A base-file-only `run` recreated the db container without the prod caps |
 | 2026-12-04 | The checker allows half a unit of the last written digit ("11 ms" for 11.2) and 0.6% relative | Faithful rounding shouldn't fail; invented numbers still do (tests) |

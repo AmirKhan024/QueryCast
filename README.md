@@ -84,7 +84,9 @@ flowchart LR
   instead of 3%).
 - **Tests:** 550+ (unit, integration on real Postgres, security, evaluation harnesses), run in CI
   with gitleaks (secrets), pip-audit (dependencies) and Trivy (container image).
-- **Deploy:** Docker Compose on AWS EC2 behind Caddy (automatic HTTPS), managed through SSM
+- **Deploy:** every push to `main` that passes tests and scans is deployed automatically
+  (GitHub Actions → AWS with short-lived OIDC credentials, no stored keys; readiness check and
+  automatic rollback). Docker Compose on AWS EC2 behind Caddy (automatic HTTPS), managed through SSM
   (no SSH port open), every step and its cost logged in [docs/aws-setup-log.md](docs/aws-setup-log.md).
 - **Stack:** Python 3.12, FastAPI, psycopg 3, PostgreSQL 18 + HypoPG, LightGBM, polars, pglast,
   Docker, Caddy, AWS EC2/SSM, GitHub Actions, k6, Groq.
