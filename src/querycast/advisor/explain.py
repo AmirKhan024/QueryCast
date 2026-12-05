@@ -67,6 +67,8 @@ _NUMBER = re.compile(r"(?<![\w.])(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?:\s*(million|
 _IDENT = re.compile(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b")
 _INDEX_LABEL = re.compile(r"\b([a-z][a-z0-9_]*)(\s*)\(([a-z0-9_,\s]+)\)")
 _QUERY_TAG = re.compile(r"\bQ\d+\b")
+# a thin, narrow or no-break space between digit groups, as in "4 790 000"
+_DIGIT_GROUP_SPACE = re.compile(r"(?<=\d)[   ](?=\d{3}(?!\d))")
 
 SYSTEM_PROMPT = (
     "You explain database index recommendations to software developers. Use ONLY the facts in "
@@ -201,6 +203,9 @@ def build_messages(facts: dict[str, Any]) -> list[dict[str, str]]:
 
 def normalize(text: str) -> str:
     """NFKC plus the dashes and signs LLMs like (U+2011, U+202F, the times sign, micro)."""
+    # digit groups split by a thin or no-break space ("4 790 000") are a thousands
+    # separator; plain spaces are not ("Q1 117 ms" is two things)
+    text = _DIGIT_GROUP_SPACE.sub(",", text)
     text = unicodedata.normalize("NFKC", text)
     for dash in "‐‑‒–—―−":
         text = text.replace(dash, "-")
