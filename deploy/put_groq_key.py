@@ -34,7 +34,7 @@ def main() -> int:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump({"Name": NAME, "Value": key, "Type": "SecureString", "Overwrite": True}, f)
         done = subprocess.run(  # noqa: S603, S607 - fixed command, aws from PATH
-            [
+            [  # noqa: S607
                 "aws",
                 "ssm",
                 "put-parameter",
