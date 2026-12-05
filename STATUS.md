@@ -38,12 +38,34 @@ collector from `pg_stat_statements`; PR-comment bot only if time remains.
       Fixes found while deploying: init script `exit` (CI), Caddy not reloading its file (deploy
       now recreates services whose config changed), Grafana needing ~300 MB (cap 384m).
 - [x] Email alerts: subscription confirmed by the user; test alert 15:40Z → Alertmanager `notifications_total{integration="sns"} 1`, 0 failed. Server stopped again.
-- [ ] **Next session: real-workload collector.** Read `pg_stat_statements` (already loaded via
-      `shared_preload_libraries`), rank by total time, normalise parameters, run the top queries
-      through the SQL guard and the existing advisor (`AdviceService`), and report the indexes.
-      CLI first (`querycast-advisor collect`?), then maybe an API. Read-only role
-      (`pg_read_all_stats` or the monitor role), never executes the collected queries. Build and
-      test locally; start the server only to deploy (needs `aws login`).
+- [~] **Real-workload collector (Stage 5), IN PROGRESS 2026-12-05.** Plan:
+      [docs/stage-5-collector-plan.md](docs/stage-5-collector-plan.md). Built and committed
+      (`8a9761a`, `5112122`; candidate-limit fix and docs below are in the last local commit):
+      `querycast-advisor collect` (pg_stat_statements → guard with `$n` allowed on this path only →
+      `EXPLAIN (GENERIC_PLAN)` → existing advisor), `simulate` (app traffic, sandbox only),
+      `collect-eval` (`--repeats N`, summary file). Tests: 628 passed before the last change
+      (unit 328 after it; integration not re-run yet).
+      **Dev results so far** (bench_s, fk, 60 generated templates, default seed, champion):
+      - fidelity: 60/60 templates' calls recovered exactly (3 runs).
+      - with the API's 30-candidate cap (`reports/stage-5-results/dev-cap30/`, 3 runs): collector
+        −40% read time vs full-information advisor −49% (ratio 0.81). Cause found: the cap cut
+        `recharges(recharged_at)` before screening → `max_candidates` now configurable, 200 for
+        CLI/eval (API keeps 30).
+      - after the fix, 2 of 3 runs done (`reports/stage-5-results/collect-eval-...T173648Z`,
+        `...T174833Z`): collector −47.6% / −47.1% vs full −56.6% / −56.1%. Run 3 was stopped
+        (laptop shutdown); indexes were cleaned up.
+      **Resume here:**
+      1. `docker compose up -d --wait` (Docker Desktop first).
+      2. Re-run dev (3 runs fresh, ~40 min, background): move the two runs above into
+         `reports/stage-5-results/dev-cap200/`, then
+         `uv run querycast-advisor collect-eval --scale s --source generated --generated 60 --repeats 3`.
+         (Or keep them and do 1 more run; summary: `summarize_runs` in collect_eval.py.)
+      3. **Final test on unseen seed 778** (~40 min): `... collect-eval --scale s --source generated
+         --generated 60 --gen-seed 778 --repeats 3`. Don't change the collector after seeing it.
+      4. `uv run pytest` (don't run integration tests while an eval runs: the collect-eval test
+         resets pg_stat_statements). Lint.
+      5. Write `reports/stage-5-collector.md`, finish the LEARNING Stage 5 section (drafted; add
+         results + interview questions), README, decision log. Then ask the user before push/deploy.
 - [ ] Then: final polish (README results, stage 5/6 report, LEARNING), then the user's study time
       and a mock interview. The PR-comment bot is optional.
 
@@ -391,6 +413,12 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
 | 2026-12-05 | Skip drift/retraining, live sandbox (Part C), user login, slow-log report | No real traffic to back them; they add little to the resume and more to defend |
 | 2026-12-04 | Server tools runs use both compose files | A base-file-only `run` recreated the db container without the prod caps |
 | 2026-12-04 | The checker allows half a unit of the last written digit ("11 ms" for 11.2) and 0.6% relative | Faithful rounding shouldn't fail; invented numbers still do (tests) |
+| 2026-12-05 | Collector plans `$n` text with `EXPLAIN (GENERIC_PLAN)` | No parameter values in pg_stat_statements; PostgreSQL's own method; filling values from pg_stats would need guessed range widths |
+| 2026-12-05 | Generic EXPLAIN over the simple protocol, text re-parsed to prove one statement | Extended protocol needs a value per `$n` and then plans with it (NULL LIMIT removed the Limit node) |
+| 2026-12-05 | Collector is CLI-only (no public API) | pg_stat_statements holds every user's SQL text |
+| 2026-12-05 | Workload simulator for local/eval traffic (sandbox only) | No application traffic exists locally or on the server |
+| 2026-12-05 | Collector evals reported as repeated runs + baseline-relative ratio | One run drifted 1.87x between the two sets' baselines; top-N cut moves with timing noise |
+| 2026-12-05 | `max_candidates` configurable: API 30, CLI/eval 200 | The cap silently dropped the index the collector needed (found on dev seed) |
 
 ## Open questions
 

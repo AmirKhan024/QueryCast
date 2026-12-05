@@ -1,0 +1,128 @@
+{
+  "runs": [
+    {
+      "file": "collect-eval-generated-s-fk-seed7-20261205T170426Z.json",
+      "collector_read_reduction": 0.3927,
+      "full_read_reduction": 0.4862,
+      "share_of_full_saving_kept": 0.807,
+      "reduction_ratio": 0.808,
+      "jaccard": 0.5,
+      "generic_median_q": 1.888,
+      "custom_median_q": 1.644
+    },
+    {
+      "file": "collect-eval-generated-s-fk-seed7-20261205T171449Z.json",
+      "collector_read_reduction": 0.4158,
+      "full_read_reduction": 0.4955,
+      "share_of_full_saving_kept": 0.844,
+      "reduction_ratio": 0.839,
+      "jaccard": 0.5,
+      "generic_median_q": 1.921,
+      "custom_median_q": 1.688
+    },
+    {
+      "file": "collect-eval-generated-s-fk-seed7-20261205T172506Z.json",
+      "collector_read_reduction": 0.3904,
+      "full_read_reduction": 0.4907,
+      "share_of_full_saving_kept": 0.77,
+      "reduction_ratio": 0.796,
+      "jaccard": 0.5,
+      "generic_median_q": 1.886,
+      "custom_median_q": 1.659
+    }
+  ],
+  "collector_read_reduction": {
+    "mean": 0.4,
+    "min": 0.39,
+    "max": 0.416
+  },
+  "full_read_reduction": {
+    "mean": 0.491,
+    "min": 0.486,
+    "max": 0.495
+  },
+  "reduction_ratio": {
+    "mean": 0.814,
+    "min": 0.796,
+    "max": 0.839
+  },
+  "share_of_full_saving_kept": {
+    "mean": 0.807,
+    "min": 0.77,
+    "max": 0.844
+  },
+  "jaccard": {
+    "mean": 0.5,
+    "min": 0.5,
+    "max": 0.5
+  },
+  "generic_median_q": {
+    "mean": 1.898,
+    "min": 1.886,
+    "max": 1.921
+  },
+  "custom_median_q": {
+    "mean": 1.664,
+    "min": 1.644,
+    "max": 1.688
+  },
+  "collector_sets": [
+    [
+      "call_records(started_at)",
+      "data_sessions(started_at)"
+    ],
+    [
+      "call_records(started_at)",
+      "data_sessions(started_at)"
+    ],
+    [
+      "call_records(started_at)",
+      "data_sessions(started_at)"
+    ]
+  ],
+  "full_sets": [
+    [
+      "call_records(started_at)",
+      "data_sessions(started_at)",
+      "recharges(recharged_at)",
+      "subscribers(plan_id, activated_at)"
+    ],
+    [
+      "call_records(started_at)",
+      "data_sessions(started_at)",
+      "recharges(recharged_at)",
+      "subscribers(plan_id, activated_at)"
+    ],
+    [
+      "call_records(started_at)",
+      "data_sessions(started_at)",
+      "recharges(recharged_at)",
+      "subscribers(plan_id, activated_at)"
+    ]
+  ],
+  "fidelity": [
+    {
+      "templates": 60,
+      "templates_one_entry": 58,
+      "templates_calls_exact": 60,
+      "entries_shared_by_templates": 0
+    },
+    {
+      "templates": 60,
+      "templates_one_entry": 58,
+      "templates_calls_exact": 60,
+      "entries_shared_by_templates": 0
+    },
+    {
+      "templates": 60,
+      "templates_one_entry": 58,
+      "templates_calls_exact": 60,
+      "entries_shared_by_templates": 0
+    }
+  ],
+  "before_spread": [
+    1.0,
+    1.006,
+    1.033
+  ]
+}

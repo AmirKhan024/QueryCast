@@ -162,7 +162,7 @@ def print_collect(r: dict) -> None:
 
 def cmd_collect(args: argparse.Namespace) -> int:
     from querycast.advisor import explain as X
-    from querycast.advisor.collect import collect
+    from querycast.advisor.collect import CLI_MAX_CANDIDATES, collect
     from querycast.advisor.screen import reset
     from querycast.service.advise import AdviceService
 
@@ -175,8 +175,14 @@ def cmd_collect(args: argparse.Namespace) -> int:
             reset(conn)
 
     explainer = X.Explainer(settings.llm_api_key, settings.llm_model) if args.explain else None
-    service = AdviceService(advisor_conn, _predictor(settings, args.model), explainer,
-                            timeout_ms=5000, budget_s=600)  # fmt: skip
+    service = AdviceService(
+        advisor_conn,
+        _predictor(settings, args.model),
+        explainer,
+        timeout_ms=5000,
+        budget_s=600,
+        max_candidates=CLI_MAX_CANDIDATES,
+    )
     with psycopg.connect(**settings.reader_conninfo(), autocommit=True) as conn:
         r = collect(
             conn,

@@ -42,6 +42,7 @@ from querycast.service.predict import BENCH_TABLES, sig
 logger = logging.getLogger("querycast.collect")
 
 DEFAULT_TOP = 20
+CLI_MAX_CANDIDATES = 200  # screened per run (the API's limit is 30: its time budget)
 MAX_TOP = 50
 MAX_ROWS = 2000  # statements read from pg_stat_statements (by total time)
 MIN_HOURS = 1 / 60  # a window shorter than a minute gives meaningless rates

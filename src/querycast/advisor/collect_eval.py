@@ -33,7 +33,7 @@ from typing import Any
 import numpy as np
 import psycopg
 
-from querycast.advisor.collect import collect, read_statements
+from querycast.advisor.collect import CLI_MAX_CANDIDATES, collect, read_statements
 from querycast.advisor.evaluate import (
     EvalConfig,
     SetMeasurement,
@@ -133,7 +133,10 @@ def run(
             yield conn
             reset(conn)
 
-    service = AdviceService(advisor_conn, predictor, None, timeout_ms=10_000, budget_s=3600)
+    service = AdviceService(
+        advisor_conn, predictor, None, timeout_ms=10_000, budget_s=3600,
+        max_candidates=CLI_MAX_CANDIDATES,
+    )  # fmt: skip
 
     with psycopg.connect(**settings.admin_conninfo(), autocommit=True) as admin:
         meta = read_meta(admin, schema)

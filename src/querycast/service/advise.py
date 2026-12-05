@@ -78,7 +78,11 @@ class AdviceService:
         explainer: X.Explainer | None = None,
         timeout_ms: int = 2000,
         budget_s: float = BUDGET_S,
+        max_candidates: int = MAX_CANDIDATES,
     ):
+        # max_candidates: the public API screens at most 30 (its time budget); the collector CLI
+        # and the evaluations, which have no request deadline, screen all of them
+        self.max_candidates = max_candidates
         self.connect = connect
         self.predictor = predictor
         self.explainer = explainer
@@ -152,7 +156,7 @@ class AdviceService:
                 base = evaluate(wl.sql)
                 pool = candidates_for_workload({q: p.plan for q, p in base.plans.items()}, catalog)
                 ranked = sorted(pool, key=lambda c: (-len(pool[c]), c.label))
-                cands = ranked[:MAX_CANDIDATES]
+                cands = ranked[: self.max_candidates]
                 sel = greedy(
                     evaluate,
                     wl,
