@@ -1,6 +1,6 @@
 # QueryCast — Status
 
-_Last updated: 2026-12-04_
+_Last updated: 2026-12-05_
 
 ## Current stage
 
@@ -38,7 +38,14 @@ collector from `pg_stat_statements`; PR-comment bot only if time remains.
       Fixes found while deploying: init script `exit` (CI), Caddy not reloading its file (deploy
       now recreates services whose config changed), Grafana needing ~300 MB (cap 384m).
 - [x] Email alerts: subscription confirmed by the user; test alert 15:40Z → Alertmanager `notifications_total{integration="sns"} 1`, 0 failed. Server stopped again.
-- [ ] Next: real-workload collector from `pg_stat_statements`.
+- [ ] **Next session: real-workload collector.** Read `pg_stat_statements` (already loaded via
+      `shared_preload_libraries`), rank by total time, normalise parameters, run the top queries
+      through the SQL guard and the existing advisor (`AdviceService`), and report the indexes.
+      CLI first (`querycast-advisor collect`?), then maybe an API. Read-only role
+      (`pg_read_all_stats` or the monitor role), never executes the collected queries. Build and
+      test locally; start the server only to deploy (needs `aws login`).
+- [ ] Then: final polish (README results, stage 5/6 report, LEARNING), then the user's study time
+      and a mock interview. The PR-comment bot is optional.
 
 ## Stage 4 progress
 
