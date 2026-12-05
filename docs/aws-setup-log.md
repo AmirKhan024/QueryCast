@@ -599,3 +599,8 @@ disk 26% free; `pg_up` 1; no alerts firing. Public: `/grafana/` 200, `/metrics` 
    `deploy/server-deploy.sh` now recreates every service whose config file changed (tested).
 3. Grafana 13 needs ~250–330 MB; at a 192 MB cap it hit its memory limit. Cap raised to 384 MB,
    with `GOMEMLIMIT` and bundled-plugin downloads disabled.
+
+**Email test (15:40Z):** the user confirmed the SNS subscription; a test alert was sent from
+inside Alertmanager (`amtool alert add QueryCastTest …`, command in CLAUDE.md). Alertmanager's
+counters: `alertmanager_notifications_total{integration="sns"} 1`, every
+`notifications_failed_total` reason 0. Then the server was stopped again (Step 15's command).
