@@ -225,17 +225,22 @@ def cmd_simulate(args: argparse.Namespace) -> int:
 
 def cmd_collect_eval(args: argparse.Namespace) -> int:
     from querycast.advisor.collect_eval import run as run_collect_eval
+    from querycast.advisor.collect_eval import summarize_runs
 
     settings = get_settings()
-    path = run_collect_eval(
-        settings,
-        _eval_config(args),
-        _predictor(settings, args.model),
-        Path(args.out),
-        top=args.top,
-        hours=args.hours,
-    )
-    print(path)
+    predictor = _predictor(settings, args.model)
+    paths = []
+    for i in range(args.repeats):
+        log.info("collect-eval run %d/%d", i + 1, args.repeats)
+        paths.append(
+            run_collect_eval(
+                settings, _eval_config(args), predictor, Path(args.out), top=args.top,
+                hours=args.hours,
+            )
+        )  # fmt: skip
+        print(paths[-1])
+    if len(paths) > 1:
+        print(summarize_runs(paths, Path(args.out)))
     return 0
 
 
@@ -283,6 +288,7 @@ def main(argv: list[str] | None = None) -> int:
     ce = sub.add_parser("collect-eval", help="measured evaluation of the collector (sandbox)")
     _workload_args(ce)
     ce.add_argument("--top", type=int, default=20)
+    ce.add_argument("--repeats", type=int, default=1, help="runs, summarised side by side")
     ce.add_argument("--model", default=None, help="model id (default: champion)")
     ce.add_argument("--out", default=str(COLLECT_RESULTS))
     ce.set_defaults(func=cmd_collect_eval)

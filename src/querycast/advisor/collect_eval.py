@@ -21,6 +21,7 @@ Writes are left out on both sides (the simulator only reads), so this isolates t
 
 import json
 import logging
+import statistics
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -33,7 +34,13 @@ import numpy as np
 import psycopg
 
 from querycast.advisor.collect import collect, read_statements
-from querycast.advisor.evaluate import EvalConfig, build_workload, measure_set, summarize
+from querycast.advisor.evaluate import (
+    EvalConfig,
+    SetMeasurement,
+    build_workload,
+    measure_set,
+    summarize,
+)
 from querycast.advisor.score import Workload
 from querycast.advisor.screen import Screener, reset
 from querycast.advisor.simulate import simulate
@@ -238,15 +245,37 @@ def run(
             "jaccard": round(len(a & b) / len(a | b), 3) if a | b else None,
         }
         measured: dict[str, Any] = {}
+        raw: dict[str, SetMeasurement] = {}
         sets = {"collector": coll_cands, "full": full_cands}
-        done: dict[frozenset, dict[str, Any]] = {}
+        done: dict[frozenset, SetMeasurement] = {}
         for name, cands in sets.items():
             key = frozenset(c.label for c in cands)
             if key not in done:
                 logger.info("measuring %s: %s", name, sorted(key))
-                done[key] = summarize(measure_set(box, workload, cands, loo=False), freq, {}, {})
-            measured[name] = done[key]
+                done[key] = measure_set(box, workload, cands, loo=False)
+            raw[name] = done[key]
+            measured[name] = summarize(raw[name], freq, {}, {})
         result["measured"] = measured
+        result["per_query_measured"] = {
+            q.qid: {
+                "per_hour": q.per_hour,
+                **{
+                    name: {
+                        "without_ms": round(statistics.median(m.reads[q.qid].without_ms), 4),
+                        "with_ms": round(statistics.median(m.reads[q.qid].with_ms), 4),
+                        "censored_without": m.reads[q.qid].censored_without,
+                        "used": m.reads[q.qid].used,
+                    }
+                    for name, m in raw.items()
+                },
+            }
+            for q in workload
+        }
+        befores = [measured[n]["read_ms_per_hour_before"] for n in raw]
+        result["before_consistency"] = {
+            "read_ms_per_hour_before_each_set": befores,
+            "spread": round(max(befores) / min(befores), 3) if min(befores) > 0 else None,
+        }
         saved = {
             n: m["read_ms_per_hour_before"] - m["read_ms_per_hour_after"]
             for n, m in measured.items()
@@ -257,6 +286,16 @@ def run(
             "share_of_full_saving_kept": (
                 round(saved["collector"] / saved["full"], 3) if saved["full"] > 0 else None
             ),
+            # each set's reduction is relative to its own measured baseline, so this ratio
+            # doesn't move when the machine is faster or slower between the two measurements
+            "reduction_ratio": (
+                round(
+                    measured["collector"]["read_reduction"] / measured["full"]["read_reduction"], 3
+                )
+                if measured["full"]["read_reduction"]
+                else None
+            ),
+            "jaccard": result["overlap"]["jaccard"],
             "generic_median_q": result["prediction"]["generic_plans"].get("median_q"),
             "custom_median_q": result["prediction"]["custom_plans"].get("median_q"),
         }
@@ -270,8 +309,45 @@ def run(
     path = out_dir / f"collect-eval-{tag}-{run_id}.json"
     path.write_text(json.dumps(result, indent=2, default=str), encoding="utf-8")
     logger.info(
-        "collect-eval: kept %.0f%% of the full saving (%s s)",
-        100 * (result["headline"]["share_of_full_saving_kept"] or 0),
+        "collect-eval: reduction %.1f%% vs full %.1f%% (%s s)",
+        100 * (result["headline"]["collector_read_reduction"] or 0),
+        100 * (result["headline"]["full_read_reduction"] or 0),
         result["seconds"],
     )
+    return path
+
+
+HEADLINE_KEYS = (
+    "collector_read_reduction",
+    "full_read_reduction",
+    "reduction_ratio",
+    "share_of_full_saving_kept",
+    "jaccard",
+    "generic_median_q",
+    "custom_median_q",
+)
+
+
+def summarize_runs(paths: list[Path], out_dir: Path) -> Path:
+    """Repeated runs side by side: one run on a laptop is not a result (timings drift, and the
+    top-N cut by measured total time can move)."""
+    runs = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
+    rows = [{"file": p.name, **r["headline"]} for p, r in zip(paths, runs, strict=True)]
+    summary: dict[str, Any] = {"runs": rows}
+    for key in HEADLINE_KEYS:
+        vals = [r[key] for r in rows if r.get(key) is not None]
+        if vals:
+            summary[key] = {
+                "mean": round(float(np.mean(vals)), 3),
+                "min": round(min(vals), 3),
+                "max": round(max(vals), 3),
+            }
+    summary["collector_sets"] = [r["overlap"]["collector"] for r in runs]
+    summary["full_sets"] = [r["overlap"]["full"] for r in runs]
+    summary["fidelity"] = [
+        {k: v for k, v in r["fidelity"].items() if k != "per_template"} for r in runs
+    ]
+    summary["before_spread"] = [r["before_consistency"]["spread"] for r in runs]
+    path = out_dir / paths[-1].name.replace("collect-eval-", "collect-eval-summary-")
+    path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return path

@@ -152,3 +152,30 @@ def test_inserts_argument_parsing():
     assert _inserts(["call_records=1000", "plans = 2"]) == {"call_records": 1000.0, "plans": 2.0}
     with pytest.raises(ValueError):
         _inserts(["call_records"])
+
+
+def test_summarize_runs_reports_mean_and_range(tmp_path):
+    import json
+
+    from querycast.advisor.collect_eval import summarize_runs
+
+    paths = []
+    for i, (red, ratio) in enumerate([(0.4, 0.8), (0.5, 1.0)]):
+        run = {
+            "headline": {
+                "collector_read_reduction": red,
+                "reduction_ratio": ratio,
+                "jaccard": None,
+            },
+            "overlap": {"collector": ["a"], "full": ["a", "b"]},
+            "fidelity": {"templates": 2, "per_template": {}},
+            "before_consistency": {"spread": 1.01},
+        }
+        path = tmp_path / f"collect-eval-x-{i}.json"
+        path.write_text(json.dumps(run), encoding="utf-8")
+        paths.append(path)
+    out = json.loads(summarize_runs(paths, tmp_path).read_text(encoding="utf-8"))
+    assert out["collector_read_reduction"] == {"mean": 0.45, "min": 0.4, "max": 0.5}
+    assert out["reduction_ratio"]["mean"] == 0.9
+    assert "jaccard" not in out  # no values, no summary
+    assert len(out["runs"]) == 2 and out["fidelity"] == [{"templates": 2}] * 2
