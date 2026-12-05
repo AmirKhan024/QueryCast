@@ -556,3 +556,46 @@ number checked. Console: **Systems Manager → Parameter Store → /querycast/CO
 
 **Cost:** none (IAM, OIDC, standard parameters and the AWS-managed KMS key are free; the
 instance ran ~1 h). Then the server was stopped again (Step 15's command).
+
+## Step 20 – Monitoring: Prometheus, Grafana, email alerts (Claude, 2026-12-05, no new cost)
+
+**What runs** (added to `docker-compose.prod.yml`, nothing publishes a port):
+
+| Service | Job | Memory cap / measured |
+|---|---|---|
+| Prometheus 3.16 | collects metrics every 30 s, keeps 15 days (max 1 GB), evaluates the alert rules | 256 MB / 48 MB |
+| Alertmanager 0.35 | turns firing rules into emails through AWS SNS | 64 MB / 18 MB |
+| Grafana 13.3 | the public, read-only dashboard at `/grafana/` | 384 MB / 325 MB |
+| node-exporter | server CPU, memory, disk | 48 MB / 8 MB |
+| postgres-exporter | database up, connections, cache hits (role `querycast_monitor`, `pg_monitor` only) | 64 MB / 13 MB |
+| blackbox-exporter | checks `https://<domain>/ready` from outside the API: DNS, certificate, Caddy, API | 32 MB / 14 MB |
+
+Server memory after the deploy: 870 MB of 1,905 MB still available.
+
+**AWS (free: SNS email has 1,000 free notifications a month):**
+```
+aws sns create-topic --name querycast-alerts
+aws sns subscribe --topic-arn arn:aws:sns:ap-southeast-2:<account>:querycast-alerts --protocol email --notification-endpoint <the user's address>
+aws iam put-role-policy --role-name querycast-ec2 --policy-name publish-alerts --policy-document file://instance-publish-alerts.json
+```
+The email address is only in AWS (a subscription), not in the repository. Alertmanager signs its
+SNS calls with the server's own role (no stored keys). Console: **SNS → Topics → querycast-alerts**.
+
+**Server `.env`** (over SSM, values generated on the server, never printed): `QC_MONITOR_PASSWORD`,
+`QC_GRAFANA_ADMIN_PASSWORD`, `QC_ALERT_TOPIC_ARN`. Then the push deployed `fcac1d8` automatically,
+and the monitor role was created with `50-monitor-role.sh`.
+
+**Checks:** all 6 Prometheus targets up; outside HTTPS check succeeds; certificate valid 88 days;
+disk 26% free; `pg_up` 1; no alerts firing. Public: `/grafana/` 200, `/metrics` 404.
+
+**Three problems found and fixed:**
+1. The first push failed CI: the new database init script ended with `exit 0` when no monitor
+   password is set. The postgres image *sources* non-executable init scripts, so the `exit` ended
+   its whole setup. Fixed (`fcac1d8`); nothing reached the server (deploys run only after CI passes).
+2. **`/metrics` was publicly reachable for about 10 minutes** after the deploy, and `/grafana/`
+   returned 404: Caddy was still running the old Caddyfile. `docker compose up` recreates a
+   container only when its compose settings change, not when a file it mounts changes. Recreated
+   Caddy at once; the metrics hold counts, timings and the model name, no secrets or user input.
+   `deploy/server-deploy.sh` now recreates every service whose config file changed (tested).
+3. Grafana 13 needs ~250–330 MB; at a 192 MB cap it hit its memory limit. Cap raised to 384 MB,
+   with `GOMEMLIMIT` and bundled-plugin downloads disabled.

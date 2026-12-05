@@ -897,3 +897,78 @@ nobody noticed. Watch how often a fallback fires: if it's often, something upstr
 - *What would you add for a bigger team?* A staging server deployed first, a manual approval on
   the production environment, and image builds pushed to a registry (build once, deploy the same
   image) instead of building on the server.
+
+## Monitoring: Prometheus, Grafana and alerts
+
+### The pieces, and who talks to whom
+```
+API /metrics ─┐
+node-exporter ┤                            ┌─ Grafana (dashboard, reads Prometheus)
+pg-exporter ──┼─< Prometheus scrapes every ┤
+blackbox ─────┘   30 s, stores 15 days     └─ alert rules ─> Alertmanager ─> AWS SNS ─> email
+  (checks the public HTTPS URL from outside)
+```
+- **Pull model:** Prometheus *fetches* metrics from each target (scrape). If a target stops
+  answering, Prometheus sets `up = 0` itself, which is an alert by itself.
+- **Exporters** translate something that has no Prometheus endpoint (Linux, PostgreSQL, a
+  website) into metrics.
+- **Only Caddy is public.** `/metrics` is for Prometheus inside Docker; Caddy answers 404 to the
+  internet.
+
+### Metric types used
+- **Counter** (only goes up): requests, errors, predictions. You never graph the raw number; you
+  graph `rate(x[5m])` (per second) or `increase(x[1h])` (how many in the window).
+- **Histogram**: request durations counted into buckets (≤ 10 ms, ≤ 25 ms, …).
+  `histogram_quantile(0.95, …)` estimates the 95th percentile from them. That's why the API
+  doesn't store every request time.
+- **Gauge** (can go up and down): the loaded model (`querycast_model_info{model_id=…} 1`).
+
+### Two traps worth knowing
+- **Label cardinality.** Every distinct label combination is a separate series, held in memory.
+  Using the raw URL path as a label would let anyone create a new series per request
+  (`/wp-admin`, `/aaaa…`). So the label is the *route template* (`/api/predict`), unknown paths
+  are `unmatched`, and error codes must match a fixed pattern. Tests check that attack paths and
+  SQL never appear in `/metrics`.
+- **New series start invisible.** If a counter series is created by its first request, its first
+  sample is already 1, and `rate()` can't see that request. Known label values are therefore
+  registered at 0 when the API starts.
+
+### Alerts that mean something
+Each rule answers "should someone act?":
+- **SiteDown:** the public URL fails for 3 minutes (not one blip).
+- **HighErrorRate:** over 5% server errors, *and* some traffic. One failure out of two requests
+  isn't an incident.
+- **LlmFallbackHigh:** most explanations fell back to the template. That's exactly the bug that
+  hid for a while: the page looked fine because the fallback worked.
+- **SlowPredictions, HostMemoryLow, DiskLow, PostgresDown, CertificateExpiresSoon.**
+
+**Inhibition:** when the site is down, the API-down and slow-request alerts are suppressed, so
+one outage sends one email.
+
+The rules have **unit tests** (`deploy/monitoring/tests/alerts_test.yml`, run by `promtool` in
+CI): fake time series go in, and the test asserts which alerts fire at which minute. For example,
+2 minutes of downtime doesn't fire SiteDown but 4 minutes does, and errors at very low traffic
+don't fire HighErrorRate.
+
+### Lessons from deploying it
+- **A config file change isn't a container change.** Docker Compose recreates a container when
+  its *settings* change, not when a file it mounts changes. The new Caddyfile (blocking
+  `/metrics`) wasn't applied, and the metrics were public for ~10 minutes. The deploy script now
+  recreates the services whose config files changed, and that has a test.
+- **Measure memory, don't guess.** Grafana 13 uses ~300 MB; the first cap (192 MB) made it hit its
+  limit constantly. Check `memory.events` in the cgroup to tell real process memory from cache.
+- **`docker compose exec` reads stdin.** In a script fed through stdin it swallows the rest of
+  the script; add `</dev/null`.
+
+### Interview questions to be ready for
+- *What do you monitor and why?* Traffic, errors, latency (the "golden signals"), plus the two
+  things specific to this product: refused SQL (the guard working) and LLM fallbacks (the
+  explainer silently degrading).
+- *Push vs pull metrics?* Prometheus pulls, so a dead target is detected by the scrape failing.
+- *How do you avoid alert fatigue?* `for:` durations, minimum-traffic conditions, grouping and
+  inhibition, and only alerts someone would act on.
+- *Why is the dashboard public?* It's a demo, the metrics hold no secrets, anonymous users are
+  read-only (admin and edit APIs return 403), and Prometheus limits query time and size.
+- *Why self-hosted instead of CloudWatch?* Cost (CloudWatch bills per metric and dashboard) and
+  portability. The trade-off is that monitoring runs on the same server it watches, so the server
+  itself dying stops the alerts too. The fix would be an outside uptime check.

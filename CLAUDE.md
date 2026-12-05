@@ -92,6 +92,10 @@ Keep this list current as new commands appear.
 | Live LLM explainer eval (needs `COFFEE`) | `uv run querycast-advisor explain-eval reports/stage-4-results/advisor-eval-*.json` |
 | Index advice API | `POST /api/advise {"queries": [{"sql": "...", "per_hour": 60}], "scale": "s"}` (needs `QC_ADVISOR_PASSWORD`) |
 | Deploy to the server | automatic: a push to `main` that passes CI is deployed by the `deploy` job (skipped if the server is stopped). By hand: `cd /opt/querycast && git fetch -q origin main && bash deploy/server-deploy.sh <full sha>` (over SSM) |
+| Live dashboard (public, read-only) | https://16-179-62-229.sslip.io/grafana/ (admin login: `QC_GRAFANA_ADMIN_PASSWORD` in the server `.env`) |
+| Check alert rules / run their tests | `docker run --rm -v "$(pwd -W)/deploy/monitoring:/m:ro" -w /m/tests --entrypoint promtool prom/prometheus:v3.16.0 test rules alerts_test.yml` (Git Bash; CI runs it too) |
+| Send a test alert email (on the server, over SSM) | `docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T alertmanager amtool alert add QueryCastTest severity=info --annotation=summary=test --alertmanager.url=http://localhost:9093 </dev/null` |
+| Create/refresh the monitor DB role (needs `QC_MONITOR_PASSWORD`) | `docker compose exec -T db bash -s < docker/postgres/initdb/50-monitor-role.sh` |
 | Update the Groq key on the server | `uv run python deploy/put_groq_key.py` (local `.env` → SSM Parameter Store), then over SSM: `cd /opt/querycast && bash deploy/server-secrets.sh` |
 | Run a command on the live server (no SSH) | `MSYS_NO_PATHCONV=1 aws ssm send-command --profile querycast --region ap-southeast-2 --instance-ids i-06532610c18901528 --document-name AWS-RunShellScript --parameters '{"commands":["cd /opt/querycast && ..."]}'`, then `aws ssm get-command-invocation --command-id <id> --instance-id i-06532610c18901528` (see docs/aws-setup-log.md) |
 | Server-side latency (run on the server) | `python3 evals/load/server_latency.py 16-179-62-229.sslip.io 25` |
