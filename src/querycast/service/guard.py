@@ -9,7 +9,10 @@ make them easy to fool.
 Rules (all must pass):
 1. One statement, and it is a plain `SELECT` (incl. `WITH ... SELECT`, `UNION`, `VALUES`).
    No other statement may appear anywhere, e.g. `WITH x AS (DELETE ...) SELECT ...`.
-2. No `SELECT INTO` (creates a table), no `FOR UPDATE/SHARE` (row locks), no `$1` parameters.
+2. No `SELECT INTO` (creates a table), no `FOR UPDATE/SHARE` (row locks), no `$1` parameters
+   (except for the workload collector, `allow_params=True`: pg_stat_statements stores queries with
+   their values replaced by `$1, $2...`, and they are planned with `EXPLAIN (GENERIC_PLAN)`, which
+   plans without any values; numbers are capped at MAX_PARAMS).
 3. Tables: only the benchmark schema's tables (or CTE names defined in the query). Anything
    starting with `pg_` is refused, so the system catalogs can't be reached through the
    always-searched `pg_catalog` schema.
@@ -37,6 +40,7 @@ from pglast.visitors import Visitor
 MAX_SQL_CHARS = 20_000
 MAX_AST_NODES = 5_000
 MAX_CHAR_LENGTH = 1_000  # char(n) / varchar(n): padding allocates n characters per value
+MAX_PARAMS = 100  # highest $n accepted with allow_params
 
 # Plain data types a query may cast to (parser names; `int` arrives as pg_catalog.int4 etc.).
 ALLOWED_TYPES = frozenset(
@@ -108,9 +112,10 @@ def _names(items) -> list[str]:
 
 
 class _Walker(Visitor):
-    def __init__(self, schema: str, tables: frozenset[str]):
+    def __init__(self, schema: str, tables: frozenset[str], allow_params: bool = False):
         super().__init__()
         self.schema = schema
+        self.allow_params = allow_params
         self.allowed_tables = tables
         self.nodes = 0
         self.ctes: set[str] = set()
@@ -125,7 +130,10 @@ class _Walker(Visitor):
         kind = type(node).__name__
         if kind.endswith("Stmt") and kind != _STATEMENT_ALLOWED:
             raise UnsafeSQL("not_select", f"only SELECT is allowed (found {kind[:-4].upper()})")
-        if kind in _FORBIDDEN_NODES:
+        if isinstance(node, ast.ParamRef) and self.allow_params:
+            if not 1 <= (node.number or 0) <= MAX_PARAMS:
+                raise UnsafeSQL("parameter", f"parameters are limited to $1..${MAX_PARAMS}")
+        elif kind in _FORBIDDEN_NODES:
             raise UnsafeSQL(*_FORBIDDEN_NODES[kind])
         if isinstance(node, ast.CommonTableExpr):
             self.ctes.add(node.ctename)
@@ -178,8 +186,14 @@ class _Walker(Visitor):
                 raise UnsafeSQL("table_not_allowed", f"unknown table {name}")
 
 
-def check_sql(text: str, schema: str, tables: frozenset[str]) -> CheckedSQL:
-    """Return the checked SQL, or raise `UnsafeSQL` saying why it was refused."""
+def check_sql(
+    text: str, schema: str, tables: frozenset[str], allow_params: bool = False
+) -> CheckedSQL:
+    """Return the checked SQL, or raise `UnsafeSQL` saying why it was refused.
+
+    `allow_params`: accept `$n` placeholders (collected workloads only; plan them with
+    `explain_sql(..., generic=True)`).
+    """
     if not isinstance(text, str) or not text.strip():
         raise UnsafeSQL("empty", "no SQL given")
     if len(text) > MAX_SQL_CHARS:
@@ -199,7 +213,7 @@ def check_sql(text: str, schema: str, tables: frozenset[str]) -> CheckedSQL:
         raise UnsafeSQL("syntax_error", "the SQL could not be parsed") from None
     if len(stmts) != 1:
         raise UnsafeSQL("multiple_statements", "send exactly one statement")
-    walker = _Walker(schema, tables)
+    walker = _Walker(schema, tables, allow_params)
     try:
         walker(stmts[0].stmt)
     except RecursionError:
@@ -208,22 +222,42 @@ def check_sql(text: str, schema: str, tables: frozenset[str]) -> CheckedSQL:
     return CheckedSQL(sql, frozenset(walker.tables), frozenset(walker.functions))
 
 
-def explain_sql(checked: CheckedSQL) -> str:
+EXPLAIN_PREFIX = "EXPLAIN (VERBOSE, FORMAT JSON) "
+GENERIC_EXPLAIN_PREFIX = "EXPLAIN (GENERIC_PLAN, VERBOSE, FORMAT JSON) "
+
+
+def explain_sql(checked: CheckedSQL, generic: bool = False) -> str:
     """The exact text sent to the server, re-parsed to prove it is one plain EXPLAIN.
 
     Belt and braces: the guard already proved `checked.sql` is a single SELECT, so prefixing it
     can't produce anything else, but the check is cheap and catches mistakes in this module.
+    `generic`: plan `$n` placeholders without values (GENERIC_PLAN; still never executed).
     """
-    text = "EXPLAIN (VERBOSE, FORMAT JSON) " + checked.sql
-    stmts = parse_sql(text)
+    return verify_explain((GENERIC_EXPLAIN_PREFIX if generic else EXPLAIN_PREFIX) + checked.sql)
+
+
+def verify_explain(text: str) -> str:
+    """Prove `text` is exactly one `EXPLAIN (VERBOSE, FORMAT JSON [, GENERIC_PLAN])` of one SELECT.
+
+    Generic plans must be sent with the *simple* query protocol: with the extended protocol the
+    server wants a value for every `$n`, and plans with the values given (a NULL `LIMIT $4`
+    removes the Limit node), which is no longer the generic plan. The simple protocol would
+    accept several statements, so this parse is what guarantees there is only one.
+    """
+    try:
+        stmts = parse_sql(text)
+    except Exception:
+        raise UnsafeSQL("internal", "refused: EXPLAIN wrapper does not parse") from None
     stmt = stmts[0].stmt if len(stmts) == 1 else None
     options = (
         sorted((o.defname, getattr(o.arg, "sval", None)) for o in stmt.options or ())
         if isinstance(stmt, ast.ExplainStmt)
         else None
     )
-    if options != [("format", "json"), ("verbose", None)] or not isinstance(
-        stmt.query, ast.SelectStmt
-    ):
+    allowed = (
+        [("format", "json"), ("verbose", None)],
+        [("format", "json"), ("generic_plan", None), ("verbose", None)],
+    )
+    if options not in allowed or not isinstance(stmt.query, ast.SelectStmt):
         raise UnsafeSQL("internal", "refused: EXPLAIN wrapper check failed")
     return text

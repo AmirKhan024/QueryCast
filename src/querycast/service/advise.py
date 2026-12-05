@@ -112,14 +112,35 @@ class AdviceService:
             except UnsafeSQL as exc:
                 raise ServiceError(422, exc.code, f"Q{i}: {exc.message}") from None
             workload.append(WorkloadQuery(f"Q{i}", checked.sql, float(per_hour)))
-        wl = Workload(tuple(workload), inserts)
+        return self.advise_workload(
+            Workload(tuple(workload), inserts), scale, max_indexes=max_indexes, explain=explain
+        )
 
+    def advise_workload(
+        self,
+        wl: Workload,
+        scale: str,
+        max_indexes: int = 3,
+        explain: bool = True,
+        generic: bool = False,
+        with_candidates: bool = False,
+    ) -> dict[str, Any]:
+        """The advice itself, for a workload whose SQL has already passed the guard.
+
+        `generic`: the SQL has `$n` placeholders (a collected workload) and is planned with
+        `EXPLAIN (GENERIC_PLAN)`. `with_candidates`: also return the chosen `Candidate` objects
+        under `"_candidates"` (for building them in the sandbox; not JSON).
+        """
+        if self.predictor is None:
+            raise ServiceError(503, "no_model", "no trained model is loaded")
+        schema = S.SCALES[scale].schema
+        workload = wl.queries
         started = time.perf_counter()
         deadline = started + self.budget_s
         try:
             with (
                 self.connect() as conn,
-                Screener(conn, schema, self.predictor, self.timeout_ms) as scr,
+                Screener(conn, schema, self.predictor, self.timeout_ms, generic=generic) as scr,
             ):
 
                 def evaluate(qs: dict[str, str], cands: Sequence[Candidate] = ()) -> Evaluation:
@@ -163,6 +184,8 @@ class AdviceService:
             )
         else:
             result.pop("_facts")
+        if with_candidates:
+            result["_candidates"] = list(sel.chosen)
         logger.info(
             "advise queries=%s scale=%s chosen=%d candidates=%d explains=%d seconds=%.2f",
             ",".join(sql_hash(q.sql) for q in workload),

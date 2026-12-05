@@ -28,6 +28,12 @@ from psycopg import sql
 from querycast.advisor.candidates import Candidate, walk
 from querycast.data import spec as S
 from querycast.predictor.model import TrainedPredictor
+from querycast.service.guard import (
+    EXPLAIN_PREFIX,
+    GENERIC_EXPLAIN_PREFIX,
+    UnsafeSQL,
+    verify_explain,
+)
 
 
 class ScreenError(RuntimeError):
@@ -72,8 +78,12 @@ class Screener:
         schema: str,
         predictor: TrainedPredictor | None = None,
         timeout_ms: int = 2000,
+        generic: bool = False,
     ):
         self.conn = conn
+        # generic: plan `$n` placeholders without values (collected workloads; see collect.py)
+        self.generic = generic
+        self.prefix = GENERIC_EXPLAIN_PREFIX if generic else EXPLAIN_PREFIX
         self.schema = S.check_schema_name(schema)
         self.predictor = predictor
         self.timeout_ms = int(timeout_ms)
@@ -96,16 +106,22 @@ class Screener:
     def __exit__(self, *exc: object) -> None:
         reset(self.conn)
 
+    def _cursor(self) -> psycopg.Cursor:
+        # Binary cursor = extended protocol = one statement only. Generic plans need the simple
+        # protocol (see guard.verify_explain); there the parse below proves it is one statement.
+        return psycopg.ClientCursor(self.conn) if self.generic else self.conn.cursor(binary=True)
+
     def explain(self, text: str) -> dict[str, Any]:
-        """Plain EXPLAIN (never ANALYZE) of one statement; binary cursor = one statement only."""
+        """Plain EXPLAIN (never ANALYZE) of one statement, never executed."""
+        if self.generic:
+            try:
+                verify_explain(self.prefix + text)
+            except UnsafeSQL as exc:
+                raise ScreenError(exc.message) from None
         started = time.perf_counter()
         try:
             with self.conn.transaction():  # a savepoint: an error doesn't end the session
-                doc = (
-                    self.conn.cursor(binary=True)
-                    .execute("EXPLAIN (VERBOSE, FORMAT JSON) " + text)
-                    .fetchone()[0][0]
-                )
+                doc = self._cursor().execute(self.prefix + text).fetchone()[0][0]
         except psycopg.Error as exc:
             raise ScreenError(f"EXPLAIN failed: {type(exc).__name__}") from None
         finally:
