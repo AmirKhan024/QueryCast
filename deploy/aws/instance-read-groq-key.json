@@ -1,0 +1,8 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": "ssm:GetParameter",
+    "Resource": "arn:aws:ssm:ap-southeast-2:ACCOUNT_ID:parameter/querycast/COFFEE"
+  }]
+}
