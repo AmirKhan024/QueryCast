@@ -1,0 +1,28 @@
+# Rendered at container start: QC_ALERT_TOPIC_ARN is replaced (see docker-compose.prod.yml).
+# Alerts go to an AWS SNS topic; the email address is a subscription of that topic in AWS,
+# so it is not in this file. Credentials: the server's instance role (no stored keys).
+route:
+  receiver: email
+  group_by: [alertname]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 12h
+
+inhibit_rules:
+  # when the site is down, don't also mail every symptom of it
+  - source_matchers: [alertname="SiteDown"]
+    target_matchers: [alertname=~"ApiDown|HighErrorRate|SlowPredictions"]
+
+receivers:
+  - name: email
+    sns_configs:
+      - topic_arn: QC_ALERT_TOPIC_ARN
+        sigv4:
+          region: ap-southeast-2
+        subject: '[QueryCast] {{ .Status | toUpper }}: {{ .CommonLabels.alertname }}'
+        message: |
+          {{ range .Alerts }}{{ .Status | toUpper }} {{ .Labels.alertname }} ({{ .Labels.severity }})
+          {{ .Annotations.summary }}
+          since {{ .StartsAt.Format "2006-01-02 15:04 UTC" }}
+          {{ end }}
+          Dashboard: https://QC_DOMAIN/grafana/

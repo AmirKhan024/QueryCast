@@ -4,6 +4,8 @@
 # the others on a 2 GB instance. Measuring (collect) uses the base file alone, without these caps.
 services:
   db:
+    environment:
+      QC_MONITOR_PASSWORD: ${QC_MONITOR_PASSWORD:?set QC_MONITOR_PASSWORD in .env}
     mem_limit: 1g
     pids_limit: 200
     restart: unless-stopped
@@ -46,6 +48,104 @@ services:
       api:
         condition: service_healthy
 
+  # ---- monitoring: none of these publish a port; Caddy serves only /grafana/ ----
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    environment:
+      QC_DOMAIN: ${QC_DOMAIN}
+    # the config is a template: fill in the domain, then start (the image has a busybox shell)
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        sed "s|QC_DOMAIN|$$QC_DOMAIN|g" /etc/prometheus/prometheus.tmpl.yml > /prometheus/prometheus.yml
+        && exec /bin/prometheus --config.file=/prometheus/prometheus.yml
+        --storage.tsdb.path=/prometheus --storage.tsdb.retention.time=15d
+        --storage.tsdb.retention.size=1GB --query.timeout=20s --query.max-samples=5000000
+    volumes:
+      - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.tmpl.yml:ro
+      - ./deploy/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    mem_limit: 256m
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    environment:
+      QC_DOMAIN: ${QC_DOMAIN}
+      QC_ALERT_TOPIC_ARN: ${QC_ALERT_TOPIC_ARN:-arn:aws:sns:ap-southeast-2:000000000000:not-configured}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        sed -e "s|QC_ALERT_TOPIC_ARN|$$QC_ALERT_TOPIC_ARN|g" -e "s|QC_DOMAIN|$$QC_DOMAIN|g"
+        /etc/alertmanager/alertmanager.tmpl.yml > /alertmanager/alertmanager.yml
+        && exec /bin/alertmanager --config.file=/alertmanager/alertmanager.yml
+        --storage.path=/alertmanager --cluster.listen-address=
+    volumes:
+      - ./deploy/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.tmpl.yml:ro
+      - alertmanager_data:/alertmanager
+    mem_limit: 64m
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    environment:
+      GF_SERVER_DOMAIN: ${QC_DOMAIN}
+      GF_SERVER_ROOT_URL: https://${QC_DOMAIN}/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_SECURITY_ADMIN_PASSWORD: ${QC_GRAFANA_ADMIN_PASSWORD:?set QC_GRAFANA_ADMIN_PASSWORD in .env}
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      # public, read-only: anyone may view, nobody may sign up
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_EXPLORE_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/querycast.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_LOG_LEVEL: warn
+      # no auto-installed plugins: less memory, and no downloads at startup
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      # Go frees memory sooner when it nears this target (below the container cap). Grafana 13
+      # measured ~250 MB in use (2026-12-05), so it gets the largest cap after the database.
+      GOMEMLIMIT: 320MiB
+    volumes:
+      - ./deploy/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    mem_limit: 384m
+    restart: unless-stopped
+
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    command: ["--path.rootfs=/host"]
+    pid: host
+    volumes:
+      - /:/host:ro
+    mem_limit: 48m
+    restart: unless-stopped
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.21.1
+    environment:
+      DATA_SOURCE_URI: db:5432/${QC_DB_NAME:-querycast}?sslmode=disable
+      DATA_SOURCE_USER: ${QC_MONITOR_USER:-querycast_monitor}
+      DATA_SOURCE_PASS: ${QC_MONITOR_PASSWORD:?set QC_MONITOR_PASSWORD in .env}
+    mem_limit: 64m
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.29.1
+    mem_limit: 32m
+    restart: unless-stopped
+
 volumes:
   caddy_data:
   caddy_config:
+  prometheus_data:
+  alertmanager_data:
+  grafana_data:

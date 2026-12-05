@@ -19,5 +19,15 @@
 	}
 	# Caddy does not trust X-Forwarded-For from clients: it sets the header to the real client
 	# address, so the API's per-IP rate limit cannot be dodged by faking the header.
-	reverse_proxy api:8000
+	# Metrics are for Prometheus inside Docker only.
+	handle /metrics* {
+		respond 404
+	}
+	# The public, read-only Grafana dashboard.
+	handle /grafana* {
+		reverse_proxy grafana:3000
+	}
+	handle {
+		reverse_proxy api:8000
+	}
 }

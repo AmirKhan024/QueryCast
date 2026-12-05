@@ -1,0 +1,121 @@
+# promtool test rules deploy/monitoring/tests/alerts_test.yml  (run in CI)
+rule_files:
+  - ../alerts.yml
+evaluation_interval: 1m
+
+tests:
+  - name: site down for 3 minutes fires, a 2-minute blip does not
+    interval: 1m
+    input_series:
+      - series: 'probe_success{job="site", instance="https://example.com/ready"}'
+        values: "0x10"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: SiteDown
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: SiteDown
+        exp_alerts:
+          - exp_labels: {severity: critical, job: site, instance: "https://example.com/ready"}
+            exp_annotations:
+              summary: "The public site does not answer /ready over HTTPS"
+
+  - name: 9% server errors with real traffic fires
+    interval: 1m
+    input_series:
+      - series: 'querycast_http_requests_total{route="/api/predict", status="200"}'
+        values: "0+60x20"
+      - series: 'querycast_http_requests_total{route="/api/predict", status="500"}'
+        values: "0+6x20"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: HighErrorRate
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "More than 5% of requests fail with a server error"
+
+  - name: errors at very low traffic do not page anyone
+    interval: 1m
+    input_series:
+      - series: 'querycast_http_requests_total{route="/api/predict", status="200"}'
+        values: "0+1x20"
+      - series: 'querycast_http_requests_total{route="/api/predict", status="500"}'
+        values: "0+1x20"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: HighErrorRate
+        exp_alerts: []
+
+  - name: most explanations falling back to the template fires
+    interval: 1m
+    input_series:
+      - series: 'querycast_explanations_total{source="template", reason="failed_check"}'
+        values: "0+3x70"
+      - series: 'querycast_explanations_total{source="llm", reason="ok"}'
+        values: "0+1x70"
+    alert_rule_test:
+      - eval_time: 65m
+        alertname: LlmFallbackHigh
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Over half of the explanations in the last hour fell back to the template"
+
+  - name: an occasional fallback is normal
+    interval: 1m
+    input_series:
+      - series: 'querycast_explanations_total{source="template", reason="failed_check"}'
+        values: "0+1x70"
+      - series: 'querycast_explanations_total{source="llm", reason="ok"}'
+        values: "0+3x70"
+    alert_rule_test:
+      - eval_time: 65m
+        alertname: LlmFallbackHigh
+        exp_alerts: []
+
+  - name: slow predictions fire after 10 minutes
+    interval: 1m
+    input_series:
+      # every request takes between 1 and 2.5 s
+      - series: 'querycast_http_request_duration_seconds_bucket{route="/api/predict", le="1"}'
+        values: "0x30"
+      - series: 'querycast_http_request_duration_seconds_bucket{route="/api/predict", le="2.5"}'
+        values: "0+10x30"
+      - series: 'querycast_http_request_duration_seconds_bucket{route="/api/predict", le="+Inf"}'
+        values: "0+10x30"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: SlowPredictions
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: SlowPredictions
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "95% of predictions should take under 0.5 s; now 2.425s"
+
+  - name: low disk and low memory
+    interval: 1m
+    input_series:
+      - series: 'node_filesystem_avail_bytes{mountpoint="/"}'
+        values: "10x30"
+      - series: 'node_filesystem_size_bytes{mountpoint="/"}'
+        values: "100x30"
+      - series: 'node_memory_MemAvailable_bytes'
+        values: "5x30"
+      - series: 'node_memory_MemTotal_bytes'
+        values: "100x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: DiskLow
+        exp_alerts:
+          - exp_labels: {severity: warning, mountpoint: "/"}
+            exp_annotations:
+              summary: "Less than 15% of the server's disk is free"
+      - eval_time: 10m
+        alertname: HostMemoryLow
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Less than 10% of the server's memory is available"
