@@ -4,8 +4,11 @@ _Last updated: 2026-12-06_
 
 ## Current stage
 
-**Stage 5, Real-workload collector: complete locally 2026-12-06** (report:
-[reports/stage-5-collector.md](reports/stage-5-collector.md)); push and deploy wait for the user's OK.
+**Stage 5, Real-workload collector: complete 2026-12-06** (report:
+[reports/stage-5-collector.md](reports/stage-5-collector.md)); pushed (`0429f08`, CI green; the
+deploy job skipped because the server is stopped). **README overhaul done 2026-12-06** (13
+hand-drawn diagrams and charts, 6 screenshots, measured "why LightGBM" comparison); committed
+locally, push waits for the user's OK.
 
 **Stage 4, Index advisor: Part A complete (final measured test + LLM eval done); Part B deployed
 live 2026-12-04 (predicted advice, template explanations until `COFFEE` is on the server);
@@ -51,11 +54,22 @@ collector from `pg_stat_statements`; PR-comment bot only if time remains.
       ratio 0.85 (0.82–0.88). **Caveat:** predicted −87% against measured −25.6% (generic plans
       assume tiny range selectivity); the output says so. Dev (default seed): −47.7% vs −55.3%,
       ratio 0.86. Tests: 629 passed, ruff clean.
-- [ ] **Next: push + deploy** (ask the user first; the server must be started for the deploy job,
-      ~$0.04/h, `aws login --profile querycast --region ap-southeast-2`). The collector is CLI-only;
-      on the server it runs in the `tools` container with both `-f` files.
-- [ ] Then: final polish (README results, stage 5/6 report, LEARNING), then the user's study time
-      and a mock interview. The PR-comment bot is optional.
+- [x] Pushed Stage 5 (2026-12-06, user's OK "push only"): CI green, deploy skipped (server stopped).
+- [x] **README overhaul (2026-12-06, local commit).** Modelled on the user's reimbursement project:
+      architecture overview, ER diagram, one diagram per stage, the honest-splits diagram, CI/CD +
+      AWS + monitoring, and 4 charts drawn from saved results (`assets/diagrams/`, source in
+      `assets/diagrams/src/`, rough.js + Kalam, rendered with Playwright); 6 UI screenshots of the
+      local stack (`assets/screenshots/take_screenshots.py`); a "why this, not that" table.
+      **Model comparison** (`evals/predictor/compare_models.py`, saved
+      `reports/stage-2-results/model-comparison-20261203T063507Z-20261206T093802Z.json`), headline
+      split p90 / p99: cost line 4.22 / 20.3, ridge 2.94 / 11.8, random forest 2.05 / 6.9, plain
+      boosting 2.09 / 7.6, residual boosting (ours) 2.05 / 5.9; tree models tie on the median
+      (1.20-1.23); grouped 5-fold p90 plain 2.33 vs ours 2.40 (noise). Tests: 632 passed.
+- [ ] **Next: push the README** (ask first), then **deploy** (start the server, ~$0.04/h, after
+      `aws login --profile querycast --region ap-southeast-2`); take live screenshots including
+      Grafana for the README; stop the server. The collector is CLI-only; on the server it runs in
+      the `tools` container with both `-f` files.
+- [ ] Then: the user's study time and a mock interview. The PR-comment bot is optional.
 
 ## Stage 4 progress
 
@@ -407,6 +421,9 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
 | 2026-12-05 | Workload simulator for local/eval traffic (sandbox only) | No application traffic exists locally or on the server |
 | 2026-12-05 | Collector evals reported as repeated runs + baseline-relative ratio | One run drifted 1.87x between the two sets' baselines; top-N cut moves with timing noise |
 | 2026-12-05 | `max_candidates` configurable: API 30, CLI/eval 200 | The cap silently dropped the index the collector needed (found on dev seed) |
+| 2026-12-06 | "Why LightGBM" answered by a measured comparison (cost line, ridge, random forest, plain and residual boosting) with settings fixed a priori; residual boosting kept | Tree models tie on the median; ours has the smallest p99 on unseen templates and extrapolates via the cost line; nothing was tuned on the test rows |
+| 2026-12-06 | README diagrams drawn as code (rough.js + Kalam, Playwright render), same style and colours as the user's reimbursement project; chart numbers copied from saved result files | Reproducible, editable, readable; every chart names its source file |
+| 2026-12-06 | Diagram toolkit's `node_modules` and fonts git-ignored (re-fetched by the commands in its README) | Keeps the repo small; the fonts are OFL and one `curl` away |
 
 ## Open questions
 

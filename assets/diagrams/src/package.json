@@ -1,0 +1,8 @@
+{
+  "name": "querycast-diagrams",
+  "private": true,
+  "description": "Hand-drawn README diagrams for QueryCast (see README.md)",
+  "dependencies": {
+    "roughjs": "4.6.6"
+  }
+}

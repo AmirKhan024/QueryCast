@@ -1102,3 +1102,70 @@ Three lessons from getting there:
 - *What would you improve?* Better row estimates for generic plans (for example, sample real
   values from `pg_stats` for equality filters, or from `auto_explain` logs where available), so
   the predicted savings can be trusted, not only the choice.
+
+## Why LightGBM? The measured model comparison (2026-12-06)
+
+**The question an interviewer will ask:** "Why gradient boosting and not linear regression, a
+random forest, XGBoost or a neural network?" The answer is a measurement, not an opinion:
+`evals/predictor/compare_models.py` trains five model families on **the same 108 features, the
+same target (log ms) and the same honest splits**. Every model's settings were fixed before any
+result was seen, so no model was tuned on the test rows.
+
+| Model (headline split: train generated, test hand-written) | median | p90 | p99 | 5-fold train time |
+|---|---|---|---|---|
+| Cost line: `log(ms) = a + b·log(1+cost)` | 1.42× | 4.22× | 20.3× | 0.0 s |
+| Ridge regression on all 108 features (standardised) | 1.40× | 2.94× | 11.8× | 0.7 s |
+| Random forest (500 deep trees on bootstrap samples, averaged) | 1.21× | 2.05× | 6.9× | 25.2 s |
+| Gradient boosting from zero (LightGBM) | 1.20× | 2.09× | 7.6× | 4.5 s |
+| **Gradient boosting on top of the cost line (ours)** | 1.23× | 2.05× | **5.9×** | 5.2 s |
+
+**The concepts, in plain words:**
+- **Ridge regression** is linear regression with a penalty (`alpha`) that keeps the weights
+  small, so 108 correlated features don't blow up. A linear model adds effects together. Query
+  time isn't additive: a `LIMIT` saves time *only if* matching rows come early. So it is 1.4×
+  worse than trees at p90.
+- **A random forest** grows many deep trees on random resamples of the data and averages them.
+  Averaging reduces variance. It is strong, but each tree is deep, so training is slow (25 s).
+- **Gradient boosting** grows many *small* trees one after another. Each new tree fits what
+  the previous trees still get wrong (the residual). The learning rate (0.05) makes each tree
+  take a small step.
+- **Our residual variant** starts the boosting not from zero but from the cost line. The trees
+  only learn the *correction*. Why: a tree predicts the average of a leaf, so it can never
+  predict a value beyond the training range. A 22-second query unlike anything in training
+  was predicted at 140 ms. The cost line keeps growing with the plan's cost, so the residual
+  model inherits that. On the held-out largest data size its p90 is 2.36× against the cost
+  line's 7.09×.
+- **XGBoost and CatBoost** are other implementations of gradient boosting, the same family.
+  LightGBM was chosen for speed, a text model format (no pickle) and its native API without
+  scikit-learn.
+- **Neural networks** were not tried. 13K rows from only 241 templates is a small dataset for
+  them, they need feature scaling, and they are harder to serve and explain. Plan-tree neural
+  models from research are the next thing to try with a much larger real workload.
+
+**Honest reading:** the three tree models tie on the median. On grouped 5-fold, plain boosting
+is even slightly ahead at p90 (2.33 vs 2.40). We kept the residual model for its tail (p99),
+its extrapolation and its speed, and we say the median is a tie.
+
+Interview questions:
+1. *Why did the linear model lose?* It adds effects up; latency has interactions (LIMIT ×
+   where the rows are, hash join × memory).
+2. *Why not the random forest? It had the same p90.* Same p90, a worse p99 (6.9 vs 5.9), 5×
+   slower to train, and it can't extrapolate beyond the training range either.
+3. *What is a residual model?* Prediction = a simple baseline + a learned correction; the
+   trees learn the baseline's error, not the whole target.
+4. *How do you know you didn't tune on the test set?* Settings were fixed before running, and
+   the splits are by template. The script and its saved output are in the repo.
+
+## README diagrams and screenshots (2026-12-06)
+
+- **Diagrams as code:** `assets/diagrams/src/` draws every picture in JavaScript with
+  **rough.js** (a library that makes SVG shapes look hand-drawn) and the **Kalam** font.
+  `render.py` opens the page in a headless Chromium (**Playwright**) and screenshots each `<svg>`
+  to a PNG. Editing a diagram means editing code, and re-rendering is one command.
+- **Colours carry meaning:** pink = the learned model, yellow = the LLM, blue = plain code,
+  green = people/servers, lilac = data. A reader learns the legend once and can read every
+  diagram.
+- **Chart numbers are copied from saved result files,** and each chart names the file. That is
+  the same "measured numbers only" rule as the reports.
+- **Screenshots** come from `assets/screenshots/take_screenshots.py`, which drives the real local
+  web page, so every number in them is a real model output.

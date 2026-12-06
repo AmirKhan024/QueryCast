@@ -1,0 +1,102 @@
+{
+  "dataset": "20261203T063507Z",
+  "rows_used": 13392,
+  "templates": 241,
+  "note": "same features, target and splits for every model; settings fixed a priori",
+  "splits": {
+    "generated_to_handwritten": {
+      "cost_line": {
+        "rows": 3936,
+        "median_q": 1.418,
+        "p90_q": 4.219,
+        "p99_q": 20.26,
+        "max_q": 44.1,
+        "within_2x": 0.7221,
+        "seconds": 0.0
+      },
+      "linear": {
+        "rows": 3936,
+        "median_q": 1.396,
+        "p90_q": 2.937,
+        "p99_q": 11.75,
+        "max_q": 41.4,
+        "within_2x": 0.7988,
+        "seconds": 0.4
+      },
+      "random_forest": {
+        "rows": 3936,
+        "median_q": 1.208,
+        "p90_q": 2.047,
+        "p99_q": 6.91,
+        "max_q": 104.4,
+        "within_2x": 0.8946,
+        "seconds": 4.9
+      },
+      "gbm_plain": {
+        "rows": 3936,
+        "median_q": 1.204,
+        "p90_q": 2.09,
+        "p99_q": 7.58,
+        "max_q": 59.7,
+        "within_2x": 0.8872,
+        "seconds": 0.8
+      },
+      "gbm_residual": {
+        "rows": 3936,
+        "median_q": 1.23,
+        "p90_q": 2.052,
+        "p99_q": 5.93,
+        "max_q": 40.2,
+        "within_2x": 0.8928,
+        "seconds": 0.9
+      }
+    },
+    "grouped_kfold": {
+      "cost_line": {
+        "rows": 13388,
+        "median_q": 1.536,
+        "p90_q": 5.724,
+        "p99_q": 107.9,
+        "max_q": 1066693.0,
+        "within_2x": 0.6528,
+        "seconds": 0.0
+      },
+      "linear": {
+        "rows": 13388,
+        "median_q": 1.409,
+        "p90_q": 3.141,
+        "p99_q": 41.24,
+        "max_q": 308960.5,
+        "within_2x": 0.7707,
+        "seconds": 0.7
+      },
+      "random_forest": {
+        "rows": 13388,
+        "median_q": 1.229,
+        "p90_q": 2.438,
+        "p99_q": 40.38,
+        "max_q": 405597.2,
+        "within_2x": 0.8523,
+        "seconds": 25.2
+      },
+      "gbm_plain": {
+        "rows": 13388,
+        "median_q": 1.234,
+        "p90_q": 2.328,
+        "p99_q": 27.7,
+        "max_q": 432565.7,
+        "within_2x": 0.8643,
+        "seconds": 4.5
+      },
+      "gbm_residual": {
+        "rows": 13388,
+        "median_q": 1.241,
+        "p90_q": 2.396,
+        "p99_q": 31.88,
+        "max_q": 306685.0,
+        "within_2x": 0.8623,
+        "seconds": 5.2
+      }
+    }
+  }
+}
