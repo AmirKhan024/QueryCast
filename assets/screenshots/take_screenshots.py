@@ -43,7 +43,7 @@ def shot(page, name: str, full: bool = False, clip_to: str | None = None) -> Non
 
 with sync_playwright() as p:
     browser = p.chromium.launch()
-    # bypass_csp: the live site's strict CSP (script-src 'self') blocks Playwright's own wait scripts.
+    # bypass_csp: the live site's strict CSP (script-src 'self') blocks Playwright's wait scripts.
     page = browser.new_page(
         viewport={"width": 1280, "height": 900}, device_scale_factor=1.25, bypass_csp=True
     )
