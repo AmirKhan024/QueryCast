@@ -20,7 +20,7 @@ not just promised.**
 
 ## Contents
 
-1. [What it is, in plain words](#what-it-is-in-plain-words)
+1. [What it is](#what-it-is)
 2. [The whole system in one picture](#the-whole-system-in-one-picture)
 3. [Highlights (all measured)](#highlights-all-measured)
 4. [See it in action](#see-it-in-action)
@@ -35,7 +35,7 @@ not just promised.**
 
 ---
 
-## What it is, in plain words
+## What it is
 
 A database answers questions (queries). Some take a millisecond, some take a minute. Two
 questions matter to anyone running one:
@@ -473,7 +473,7 @@ was the collector's. Any future change has to be tested on a new seed.
 | Why HypoPG? | It creates indexes that exist only in the planner's eyes: instant, free and invisible to other sessions. That lets the advisor try hundreds of candidates without building anything. |
 | Why greedy selection, not an exact optimiser? | Indexes interact: two indexes can serve the same query. Greedy selection re-plans each candidate *with* the ones already chosen, so it sees those interactions, and it is fast enough for a 15 s request. An exact search over all subsets of 30+ candidates is not. |
 | Why prove advice in a sandbox? | Because predictions can be wrong, and an index can make a query slower (Stage 1 saw one). Only measurement settles it, and only on a database we own. |
-| Why an LLM at all, and why a fact checker? | Index trade-offs are hard to read as tables, and plain language helps. But an LLM can invent numbers, so it gets only facts, never user text, and every number it writes is checked. The LLM explains; it never decides. |
+| Why an LLM at all, and why a fact checker? | Index trade-offs are hard to read as tables; a short written explanation helps. But an LLM can invent numbers, so it gets only facts, never user text, and every number it writes is checked. The LLM explains; it never decides. |
 | Why Groq? | Fast, free-tier access to open models (`openai/gpt-oss-20b` explains, `qwen/qwen3.8-27b` judges), chosen by test calls. |
 | Why `pglast` instead of regex or `sqlglot`? | It is PostgreSQL's own parser, so the guard and the server can't disagree about what a statement means. A different parser could be fooled by SQL that PostgreSQL reads differently. |
 | Why a function allow-list, not a deny-list? | Unknown means refused. Deny-lists miss things: `repeat()` can allocate 1 GB while the planner folds constants. |
@@ -572,7 +572,7 @@ stack) is listed in [CLAUDE.md → Commands](CLAUDE.md#commands).
 ## Docs
 
 - [reports/](reports/): one report per stage, with the command behind every number
-- [LEARNING.md](LEARNING.md): the concepts behind the code in plain language, with interview questions
+- [LEARNING.md](LEARNING.md): the concepts behind the code, with interview questions
 - [STATUS.md](STATUS.md): progress and the decision log (every design change and its reason)
 - [source_of_truth_v1.md](source_of_truth_v1.md): the original design
 - [docs/aws-setup-log.md](docs/aws-setup-log.md): the cloud deployment, step by step, with costs
