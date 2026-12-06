@@ -1051,3 +1051,54 @@ role, each query `per_hour × hours` times in a shuffled order, so one "hour" of
 recorded in about a minute. Because we know exactly what ran, the simulator is also how the
 collector is **tested**: did it recover the right calls, and is its advice as good as advice
 from full information?
+
+### How the collector was evaluated (and what it found)
+The simulator makes the evaluation possible: we know exactly which queries ran and how often, so
+we can check the collector against the truth.
+1. **Fidelity:** match each recorded row to its template through `queryid`, and compare calls.
+   Result: 60/60 templates, calls exact.
+2. **Prediction:** the model's prediction on the *generic* plan vs the mean time pg_stat_statements
+   measured. The median is fine (q-error 1.47 on the final test), but the tail is much worse than
+   on real plans (development p90 49–75×, against about 5–6×).
+3. **Advice, measured:** build the collector's indexes and the "full-information" advisor's
+   indexes (real queries, true frequencies) in the sandbox and A/B-measure both on the real
+   queries. Final test on unseen templates (seed 778): the collector cut read time by **25.6%** with 3
+   indexes (63 MB), the full advisor **30.1%** with 5 (199 MB), so the collector got about 85% of
+   the full advisor's result.
+4. **The catch:** the collector *predicted* an 87% cut and measured 25.6%. Generic plans think
+   every date range matches about 0.5% of rows, so range indexes look like near-total wins. So
+   the tool chooses well but over-promises, and its output now says so.
+
+Three lessons from getting there:
+- **One run isn't a result.** In the first development run the two index sets' measured "before"
+  differed 1.87×. Same queries, same data: the laptop's speed drifted between the two
+  measurements, which made the headline number wrong. Fixes: repeat (3 runs), report the range,
+  and compare each set against *its own* baseline (a ratio of reductions), which drift cancels out of.
+- **Find the cause before tuning.** The collector kept missing `recharges(recharged_at)`. The
+  generic plan did use it (cost 4,183 → 41). The cause was a limit: the API only screens the 30
+  candidates shared by the most queries, and that one served a single query. The limit is now a
+  setting (30 for the API's time budget, 200 for the command line).
+- **Development set vs test set.** Everything was tuned on the default seed's templates. Seed 778 was
+  run once at the end, three times, and nothing was changed after seeing it, apart from the
+  warning text.
+
+### Interview questions to be ready for
+- *What is pg_stat_statements and what does "normalised" mean?* Per-statement statistics (calls,
+  total and mean time, rows), with literals replaced by `$n`, so all runs of a query shape are one
+  row. You need `shared_preload_libraries` and `pg_read_all_stats` to see other users' rows.
+- *Why rank by total time?* It's where an index saves the most: frequent cheap queries can cost
+  more than rare slow ones.
+- *How do you plan a query without its values?* `EXPLAIN (GENERIC_PLAN)` (PostgreSQL 16+).
+  Prepared statements switch to generic plans too. The trade-off is fixed selectivity guesses.
+- *Why did you have to change protocols?* The extended protocol binds a value for every `$n` and
+  the planner uses it, which isn't generic. The simple protocol doesn't, but it allows several
+  statements, so the exact text is re-parsed to prove it's one EXPLAIN of one SELECT.
+- *Isn't reading other people's SQL dangerous?* It's treated as hostile: same guard, read-only
+  roles, rolled back, never executed, never in the LLM prompt (tested with an injection comment),
+  and the tool is CLI-only because the texts are private.
+- *How do you know it works without real users?* A simulator with known traffic: exact recovery
+  of calls, and the advice measured against full-information advice in a sandbox, on templates
+  never used for tuning.
+- *What would you improve?* Better row estimates for generic plans (for example, sample real
+  values from `pg_stats` for equality filters, or from `auto_explain` logs where available), so
+  the predicted savings can be trusted, not only the choice.

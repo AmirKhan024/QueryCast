@@ -155,6 +155,7 @@ def print_collect(r: dict) -> None:
     w = r["workload"]
     print(
         f"Predicted read time {w['read_ms_per_hour_before']} -> {w['read_ms_per_hour_after']} ms/h"
+        " (optimistic: generic plans; measured savings were smaller, see the stage-5 report)"
     )
     if "explanation" in r:
         print("\n" + r["explanation"]["text"])

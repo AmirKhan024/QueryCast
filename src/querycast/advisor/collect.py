@@ -291,7 +291,10 @@ def collect(
         "status": "predicted",
         "note": "Workload read from pg_stat_statements; queries planned with EXPLAIN "
         "(GENERIC_PLAN) on hypothetical indexes and priced by the latency model. Nothing was "
-        "executed or built.",
+        "executed or built. The choice of indexes held up when measured, but the predicted "
+        "savings are optimistic: a generic plan assumes a small share of rows matches each "
+        "$n filter (see reports/stage-5-collector.md). Measure in a sandbox before trusting "
+        "the milliseconds.",
         "scale": scale,
         "window": {
             "hours": round(win.hours, 4),

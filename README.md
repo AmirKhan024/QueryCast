@@ -23,6 +23,10 @@ save a workload the most time — with the savings proven by measurement, not pr
    next to two baselines.
 4. **Plain-language explanations** from an LLM (Groq), checked fact by fact against the
    measured numbers before they are shown; if a check fails, a template explanation is used.
+5. **Advice from the real workload.** `querycast-advisor collect` reads `pg_stat_statements`
+   (what the database actually ran, how often, how long), plans the top statements by total time
+   with `EXPLAIN (GENERIC_PLAN)` (their values are gone), and recommends indexes. Collected SQL
+   is treated as hostile and never executed.
 
 ## Results (all measured; each links to the saved output)
 
@@ -33,6 +37,7 @@ save a workload the most time — with the savings proven by measurement, not pr
 | Index advisor vs a hand-made "expert" index set (123 unseen hand-written queries; databases with 2M and 8M call records) | **69.0% / 75.7%** less read time with **5** indexes, vs 60.3% / 67.4% with 10 expert indexes using 2.0× / 3.4× the disk | [stage-4 report](reports/stage-4-advisor.md) |
 | Every advisor index measured on its own | **precision 1.0** (each one helped and paid for its write cost) | same |
 | LLM explanations passing the fact checker | **96.9%** (on bundles the checker was not tuned on); the rest fall back to a template | same |
+| Index advice from `pg_stat_statements` alone, vs advice given the real queries (60 unseen generated templates, 3 runs) | **25.6%** less read time with 3 indexes / 63 MB, vs 30.1% with 5 / 199 MB: **0.85×** of the full-information result; calls recovered exactly for 60/60 templates | [stage-5 report](reports/stage-5-collector.md) |
 | API on the server (through HTTPS proxy) | median **5.8 ms** per prediction; load test 2,379 requests, **0 failures** | [stage-3 report](reports/stage-3-service.md) |
 
 "Error factor" (q-error) = max(predicted/actual, actual/predicted): 1.23× means the typical
@@ -44,6 +49,9 @@ the planner. A regression guard (ban an index that measurably slows a query it s
 re-select) removes those slowdowns on fresh test workloads (e.g. 222 → 1.4 ms lost per run) but
 costs 4–46 points of read-time cut, because a ban removes an index for every query it helps.
 So it is reported as a strict alternative, not the default; see the [stage-4 report](reports/stage-4-advisor.md#regression-guard-strict-option).
+The workload collector chooses well but **over-promises**: it predicted an 87% read-time cut where
+25.6% was measured, because a generic plan assumes each `$n` range matches very few rows. Its
+output says so ([stage-5 report](reports/stage-5-collector.md)).
 
 ## How it works
 
@@ -83,7 +91,7 @@ flowchart LR
   e.g. the advisor's first evaluation used a model that had trained on the test queries, so the
   final test uses a hold-out model (predicted gain then differed from measured by −21% to +38%,
   instead of 3%).
-- **Tests:** 550+ (unit, integration on real Postgres, security, evaluation harnesses), run in CI
+- **Tests:** 629 (unit, integration on real Postgres, security, evaluation harnesses), run in CI
   with gitleaks (secrets), pip-audit (dependencies) and Trivy (container image).
 - **Monitoring:** Prometheus scrapes the API (requests, latency per route, refused SQL, LLM vs
   template explanations), the server, PostgreSQL and an outside HTTPS check; 9 alert rules

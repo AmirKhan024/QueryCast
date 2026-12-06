@@ -1,0 +1,140 @@
+{
+  "runs": [
+    {
+      "file": "collect-eval-generated-s-fk-seed7-20261205T173648Z.json",
+      "collector_read_reduction": 0.4758,
+      "full_read_reduction": 0.5656,
+      "share_of_full_saving_kept": 0.811,
+      "reduction_ratio": 0.841,
+      "jaccard": 0.25,
+      "generic_median_q": 1.883,
+      "custom_median_q": 1.634
+    },
+    {
+      "file": "collect-eval-generated-s-fk-seed7-20261205T174833Z.json",
+      "collector_read_reduction": 0.4714,
+      "full_read_reduction": 0.5609,
+      "share_of_full_saving_kept": 0.66,
+      "reduction_ratio": 0.84,
+      "jaccard": 0.25,
+      "generic_median_q": 1.885,
+      "custom_median_q": 1.67
+    },
+    {
+      "file": "collect-eval-generated-s-fk-seed7-20261206T072719Z.json",
+      "collector_read_reduction": 0.4835,
+      "full_read_reduction": 0.5314,
+      "share_of_full_saving_kept": 0.92,
+      "reduction_ratio": 0.91,
+      "jaccard": 0.25,
+      "generic_median_q": 1.318,
+      "custom_median_q": 1.133
+    }
+  ],
+  "collector_read_reduction": {
+    "mean": 0.477,
+    "min": 0.471,
+    "max": 0.483
+  },
+  "full_read_reduction": {
+    "mean": 0.553,
+    "min": 0.531,
+    "max": 0.566
+  },
+  "reduction_ratio": {
+    "mean": 0.864,
+    "min": 0.84,
+    "max": 0.91
+  },
+  "share_of_full_saving_kept": {
+    "mean": 0.797,
+    "min": 0.66,
+    "max": 0.92
+  },
+  "jaccard": {
+    "mean": 0.25,
+    "min": 0.25,
+    "max": 0.25
+  },
+  "generic_median_q": {
+    "mean": 1.695,
+    "min": 1.318,
+    "max": 1.885
+  },
+  "custom_median_q": {
+    "mean": 1.479,
+    "min": 1.133,
+    "max": 1.67
+  },
+  "collector_sets": [
+    [
+      "call_records(started_at)",
+      "data_sessions(started_at)",
+      "recharges(recharged_at)",
+      "recharges(subscriber_id, amount)",
+      "subscribers(subscriber_id, activated_at)"
+    ],
+    [
+      "call_records(started_at)",
+      "data_sessions(started_at)",
+      "recharges(recharged_at)",
+      "recharges(subscriber_id, amount)",
+      "subscribers(subscriber_id, activated_at)"
+    ],
+    [
+      "call_records(started_at)",
+      "data_sessions(started_at)",
+      "recharges(recharged_at)",
+      "recharges(subscriber_id, amount)",
+      "subscribers(subscriber_id, activated_at)"
+    ]
+  ],
+  "full_sets": [
+    [
+      "call_records(started_at)",
+      "data_sessions(termination_cause, duration_s)",
+      "data_sessions(termination_cause, started_at)",
+      "recharges(status, recharged_at)",
+      "subscribers(subscriber_id, activated_at)"
+    ],
+    [
+      "call_records(started_at)",
+      "data_sessions(termination_cause, duration_s)",
+      "data_sessions(termination_cause, started_at)",
+      "recharges(status, recharged_at)",
+      "subscribers(subscriber_id, activated_at)"
+    ],
+    [
+      "call_records(started_at)",
+      "data_sessions(termination_cause, duration_s)",
+      "data_sessions(termination_cause, started_at)",
+      "recharges(status, recharged_at)",
+      "subscribers(subscriber_id, activated_at)"
+    ]
+  ],
+  "fidelity": [
+    {
+      "templates": 60,
+      "templates_one_entry": 58,
+      "templates_calls_exact": 60,
+      "entries_shared_by_templates": 0
+    },
+    {
+      "templates": 60,
+      "templates_one_entry": 58,
+      "templates_calls_exact": 60,
+      "entries_shared_by_templates": 0
+    },
+    {
+      "templates": 60,
+      "templates_one_entry": 58,
+      "templates_calls_exact": 60,
+      "entries_shared_by_templates": 0
+    }
+  ],
+  "before_spread": [
+    1.037,
+    1.273,
+    1.011
+  ]
+}

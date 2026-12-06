@@ -1,0 +1,4175 @@
+{
+  "eval_version": "1",
+  "run_id": "20261206T081026Z",
+  "config": {
+    "scale": "s",
+    "start": "fk",
+    "source": "generated",
+    "params": 3,
+    "generated": 60,
+    "gen_seed": 778,
+    "train_generated": 200,
+    "seed": 20261204,
+    "max_indexes": 5,
+    "min_net_share": 0.01,
+    "guard_min_loss_ms": 1.0,
+    "guard_rounds": 3,
+    "verify": {
+      "rounds": 5,
+      "runs_per_arm": 3,
+      "slow_ms": 1000.0,
+      "slow_rounds": 3,
+      "slow_runs_per_arm": 2,
+      "timeout_ms": 60000,
+      "write_rounds": 9,
+      "batch_rows": 5000,
+      "seed": 20261204
+    },
+    "schema": null,
+    "top": 20,
+    "hours": 1.0
+  },
+  "model_id": "gbm_20261203T125326Z",
+  "model_train_source": "all",
+  "workload": {
+    "templates": 60,
+    "queries": 175
+  },
+  "simulation": {
+    "schema": "bench_s",
+    "hours": 1.0,
+    "reset": true,
+    "seed": 20261204,
+    "queries": 175,
+    "executions": 7752,
+    "timeouts": {},
+    "seconds": 615.3
+  },
+  "collected": {
+    "status": "predicted",
+    "note": "Workload read from pg_stat_statements; queries planned with EXPLAIN (GENERIC_PLAN) on hypothetical indexes and priced by the latency model. Nothing was executed or built.",
+    "scale": "s",
+    "window": {
+      "hours": 1.0,
+      "since": "2026-12-06T08:10:27.331946+00:00",
+      "source": "given"
+    },
+    "statements": {
+      "seen": 65,
+      "guard_accepted": 62,
+      "guard_rejected": {
+        "function_not_allowed": 1,
+        "not_select": 2
+      },
+      "not_plannable": {},
+      "advised_on": 20,
+      "share_of_total_time_advised_on": 0.9755
+    },
+    "inserts_per_hour": {},
+    "inserts_source": "left out (read-only advice)",
+    "queries": [
+      {
+        "id": "Q1",
+        "sql": "SELECT t.region, c.call_type, c.duration_s FROM cell_towers t JOIN call_records c ON c.cell_id = t.cell_id WHERE c.started_at >= $1::timestamptz AND c.started_at < $2::timestamptz",
+        "queryids": [
+          -2984311610464407003
+        ],
+        "roles": [
+          "querycast_reader"
+        ],
+        "calls": 600,
+        "per_hour": 600.0,
+        "total_ms": 289697.738,
+        "share_of_total_time": 0.6744,
+        "measured_mean_ms": 482.8296,
+        "predicted_ms_before": 43.41,
+        "predicted_ms_after": 1.914,
+        "uses": [
+          "call_records(started_at)"
+        ]
+      },
+      {
+        "id": "Q2",
+        "sql": "SELECT c.subscriber_id, c.direction, p.data_quota_mb FROM call_records c JOIN subscribers s ON c.subscriber_id = s.subscriber_id JOIN plans p ON s.plan_id = p.plan_id WHERE c.duration_s BETWEEN $1 AND $2 AND c.started_at >= $3::timestamptz AND c.started_at < $4::timestamptz",
+        "queryids": [
+          -5113485866800535164
+        ],
+        "roles": [
+          "querycast_reader"
+        ],
+        "calls": 600,
+        "per_hour": 600.0,
+        "total_ms": 46297.718,
+        "share_of_total_time": 0.1078,
+        "measured_mean_ms": 77.1629,
+        "predicted_ms_before": 57.52,
+        "predicted_ms_after": 0.4716,
+        "uses": [
+          "call_records(started_at)"
+        ]
+      },
+      {
+        "id": "Q3",
+        "sql": "SELECT c.cell_id, c.started_at, t.city, t.technology FROM call_records c JOIN cell_towers t ON c.cell_id = t.cell_id WHERE c.result = $1 AND c.started_at >= $2::timestamptz AND c.started_at < $3::timestamptz LIMIT $4",
+        "queryids": [
+          -5480035313713502284
+        ],
+        "roles": [
+          "querycast_reader"
+        ],
+        "calls": 600,
+        "per_hour": 600.0,
+        "total_ms": 29290.92,
+        "share_of_total_time": 0.0682,
+        "measured_mean_ms": 48.8182,
+        "predicted_ms_before": 44.93,
+        "predicted_ms_after": 0.2632,
+        "uses": [
+          "call_records(started_at)"
+        ]
+      },
+      {
+        "id": "Q4",
+        "sql": "SELECT t.cell_id, c.direction, s.segment FROM cell_towers t JOIN call_records c ON c.cell_id = t.cell_id JOIN subscribers s ON c.subscriber_id = s.subscriber_id WHERE c.cell_id = ANY(ARRAY[$1 /*, ... */]::bigint[]) AND s.activated_at >= $2::timestamptz AND s.activated_at < $3::timestamptz AND c.started_at >= $4::timestamptz AND c.started_at < $5::timestamptz",
+        "queryids": [
+          5659816386319015180
+        ],
+        "roles": [
+          "querycast_reader"
+        ],
+        "calls": 600,
+        "per_hour": 600.0,
+        "total_ms": 6228.22,
+        "share_of_total_time": 0.0145,
+        "measured_mean_ms": 10.3804,
+        "predicted_ms_before": 0.3384,
+        "predicted_ms_after": 0.3673,
+        "uses": [
+          "call_records(started_at)"
+        ]
+      },
+      {
+        "id": "Q5",
+        "sql": "SELECT ds.cell_id, t.cell_id, t.city, t.technology FROM data_sessions ds JOIN cell_towers t ON ds.cell_id = t.cell_id WHERE ds.apn <> $1 AND ds.duration_s < $2 LIMIT $3",
+        "queryids": [
+          -9165830993474512274
+        ],
+        "roles": [
+          "querycast_reader"
+        ],
+        "calls": 600,
+        "per_hour": 600.0,
+        "total_ms": 6203.794,
+        "share_of_total_time": 0.0144,
+        "measured_mean_ms": 10.3397,
+        "predicted_ms_before": 11.93,
+        "predicted_ms_after": 11.93,
+        "uses": []
+      },
+      {
+        "id": "Q6",
+        "sql": "SELECT t.cell_id, t.region, t.city, t.technology FROM cell_towers t WHERE t.cell_id IN (SELECT c.cell_id FROM call_records c WHERE c.direction IN ($1 /*, ... */) AND c.started_at >= $2::timestamptz AND c.started_at < $3::timestamptz) AND t.region = $4",
+        "queryids": [
+          8028199896873740611
+        ],
+        "roles": [
+          "querycast_reader"
+        ],
+        "calls": 60,
+        "per_hour": 60.0,
+        "total_ms": 5611.691,
+        "share_of_total_time": 0.0131,
+        "measured_mean_ms": 93.5282,
+        "predicted_ms_before": 42.87,
+        "predicted_ms_after": 1.289,
+        "uses": [
+          "call_records(started_at)"
+        ]
+      },
+      {
+        "id": "Q7",
+        "sql": "SELECT ds.termination_cause, count(*) AS n, count(DISTINCT ds.subscriber_id) AS distinct_ids FROM data_sessions ds JOIN devices d ON ds.device_id = d.device_id JOIN cell_towers t ON ds.cell_id = t.cell_id WHERE ds.bytes_up > $1 GROUP BY ds.termination_cause",
+        "queryids": [
+          4611962357794451595
+        ],
+        "roles": [
+          "querycast_reader"
+        ],
+        "calls": 12,
+        "per_hour": 12.0,
+        "total_ms": 5275.112,
+        "share_of_total_time": 0.0123,
+        "measured_mean_ms": 439.5927,
+        "predicted_ms_before": 283.8,
+        "predicted_ms_after": 283.8,
+        "uses": []
+      },
+      {
+        "id": "Q8",
+        "sql": "SELECT s.plan_id, s.home_region, s.segment FROM subscribers s WHERE s.msisdn LIKE $1 AND NOT EXISTS (SELECT $2 FROM call_records c WHERE c.subscriber_id = s.subscriber_id AND c.charge > $3 AND c.started_at >= $4::timestamptz AND c.started_at < $5::timestamptz)",
+        "queryids": [
+          -6441543972609209626
+        ],
+        "roles": [
+          "querycast_reader"
+        ],
+        "calls": 60,
+        "per_hour": 60.0,
+        "total_ms": 4988.424,
+        "share_of_total_time": 0.0116,
+        "measured_mean_ms": 83.1404,
+        "predicted_ms_before": 51.47,
+        "predicted_ms_after": 2.668,
+        "uses": [
+          "call_records(started_at)"
+        ]
+      },
+      {
+        "id": "Q9",
+        "sql": "SELECT t.cell_id, t.technology FROM cell_towers t WHERE t.technology <> $1 AND EXISTS (SELECT $2 FROM call_records c WHERE c.cell_id = t.cell_id AND c.started_at >= $3::timestamptz AND c.started_at < $4::timestamptz)",
+        "queryids": [
+          2005566718196455839
+        ],
+        "roles": [
+          "querycast_reader"
+        ],
+        "calls": 60,
+        "per_hour": 60.0,
+        "total_ms": 4944.174,
+        "share_of_total_time": 0.0115,
+        "measured_mean_ms": 82.4029,
+        "predicted_ms_before": 23.33,
+        "predicted_ms_after": 1.649,
+        "uses": [
+          "call_records(started_at)"
+        ]
+      },
+      {
+        "id": "Q10",
+        "sql": "SELECT s.segment, s.status, s.activated_at FROM subscribers s WHERE s.subscriber_id IN (SELECT c.subscriber_id FROM call_records c WHERE c.started_at >= $1::timestamptz AND c.started_at < $2::timestamptz)",
+        "queryids": [
+          9222959007854184077
+        ],
+        "roles": [
+          "querycast_reader"
+        ],
+        "calls": 60,
+        "per_hour": 60.0,
+        "total_ms": 4301.645,
+        "share_of_total_time": 0.01,
+        "measured_mean_ms": 71.6941,
+        "predicted_ms_before": 54.18,
+        "predicted_ms_after": 6.729,
+        "uses": [
+          "call_records(started_at)"
+        ]
+      },
+      {
+        "id": "Q11",
+        "sql": "SELECT c.call_type, c.direction, c.duration_s FROM call_records c JOIN cell_towers t ON c.cell_id = t.cell_id WHERE t.region = $1 AND c.call_type = $2 AND c.started_at >= $3::timestamptz AND c.started_at < $4::timestamptz ORDER BY c.charge ASC LIMIT $5",
+        "queryids": [
+          1378265119481239831
+        ],
+        "roles": [
+          "querycast_reader"
+        ],
+        "calls": 60,
+        "per_hour": 60.0,
+        "total_ms": 3351.946,
+        "share_of_total_time": 0.0078,
+        "measured_mean_ms": 55.8658,
+        "predicted_ms_before": 51.95,
+        "predicted_ms_after": 1.135,
+        "uses": [
+          "call_records(started_at)"
+        ]
+      },
+      {
+        "id": "Q12",
+        "sql": "SELECT c.call_type, c.direction, c.charge FROM subscribers s JOIN call_records c ON c.subscriber_id = s.subscriber_id WHERE s.activated_at >= $1::timestamptz AND s.activated_at < $2::timestamptz AND c.charge > $3 AND c.cell_id = $4",
+        "queryids": [
+          8827867619197552322
+        ],
+        "roles": [
+          "querycast_reader"
+        ],
+        "calls": 600,
+        "per_hour": 600.0,
+        "total_ms": 2299.279,
+        "share_of_total_time": 0.0054,
+        "measured_mean_ms": 3.8321,
+        "predicted_ms_before": 5.767,
+        "predicted_ms_after": 1.085,
+        "uses": [
+          "subscribers(activated_at)"
+        ]
+      },
+      {
+        "id": "Q13",
+        "sql": "SELECT ds.device_id, ds.started_at, ds.rat, d.supports_5g FROM data_sessions ds JOIN devices d ON ds.device_id = d.device_id WHERE ds.started_at >= $1::timestamptz AND ds.started_at < $2::timestamptz ORDER BY ds.started_at DESC LIMIT $3",
+        "queryids": [
+          7173564612253582775
+        ],
+        "roles": [
+          "querycast_reader"
+        ],
+        "calls": 60,
+        "per_hour": 60.0,
+        "total_ms": 1533.245,
+        "share_of_total_time": 0.0036,
+        "measured_mean_ms": 25.5541,
+        "predicted_ms_before": 31.07,
+        "predicted_ms_after": 0.2895,
+        "uses": [
+          "data_sessions(started_at)"
+        ]
+      },
+      {
+        "id": "Q14",
+        "sql": "SELECT d.brand, d.os, d.first_seen_at FROM devices d WHERE NOT EXISTS (SELECT $1 FROM data_sessions ds WHERE ds.device_id = d.device_id AND ds.subscriber_id = $2 AND ds.bytes_up < $3 AND ds.started_at >= $4::timestamptz AND ds.started_at < $5::timestamptz)",
+        "queryids": [
+          3552996616402293836
+        ],
+        "roles": [
+          "querycast_reader"
+        ],
+        "calls": 60,
+        "per_hour": 60.0,
+        "total_ms": 1513.124,
+        "share_of_total_time": 0.0035,
+        "measured_mean_ms": 25.2187,
+        "predicted_ms_before": 4.99,
+        "predicted_ms_after": 9.047,
+        "uses": [
+          "data_sessions(started_at)"
+        ]
+      },
+      {
+        "id": "Q15",
+        "sql": "SELECT s.home_region, d.supports_5g FROM recharges r JOIN subscribers s ON r.subscriber_id = s.subscriber_id JOIN devices d ON d.subscriber_id = s.subscriber_id WHERE s.activated_at >= $1::timestamptz AND s.activated_at < $2::timestamptz AND r.recharged_at >= $3::timestamptz AND r.recharged_at < $4::timestamptz",
+        "queryids": [
+          9217552247217776055
+        ],
+        "roles": [
+          "querycast_reader"
+        ],
+        "calls": 600,
+        "per_hour": 600.0,
+        "total_ms": 1471.619,
+        "share_of_total_time": 0.0034,
+        "measured_mean_ms": 2.4527,
+        "predicted_ms_before": 1.714,
+        "predicted_ms_after": 0.3435,
+        "uses": [
+          "subscribers(activated_at)"
+        ]
+      },
+      {
+        "id": "Q16",
+        "sql": "SELECT t.cell_id, t.region FROM cell_towers t WHERE t.cell_id IN (SELECT ds.cell_id FROM data_sessions ds WHERE ds.rat = $1 AND ds.started_at >= $2::timestamptz AND ds.started_at < $3::timestamptz) AND t.city = $4",
+        "queryids": [
+          2225486679288113750
+        ],
+        "roles": [
+          "querycast_reader"
+        ],
+        "calls": 60,
+        "per_hour": 60.0,
+        "total_ms": 1465.453,
+        "share_of_total_time": 0.0034,
+        "measured_mean_ms": 24.4242,
+        "predicted_ms_before": 33.26,
+        "predicted_ms_after": 0.6568,
+        "uses": [
+          "data_sessions(started_at)"
+        ]
+      },
+      {
+        "id": "Q17",
+        "sql": "SELECT s.subscriber_id, s.msisdn, s.segment, s.activated_at FROM subscribers s WHERE s.msisdn LIKE $1",
+        "queryids": [
+          -377700384099906814
+        ],
+        "roles": [
+          "querycast_reader"
+        ],
+        "calls": 600,
+        "per_hour": 600.0,
+        "total_ms": 1230.396,
+        "share_of_total_time": 0.0029,
+        "measured_mean_ms": 2.0507,
+        "predicted_ms_before": 1.509,
+        "predicted_ms_after": 1.509,
+        "uses": []
+      },
+      {
+        "id": "Q18",
+        "sql": "SELECT c.call_type, count(*) AS n FROM call_records c JOIN subscribers s ON c.subscriber_id = s.subscriber_id JOIN plans p ON s.plan_id = p.plan_id WHERE c.call_type IN ($1 /*, ... */) AND c.direction <> $2 AND c.started_at >= $3::timestamptz AND c.started_at < $4::timestamptz GROUP BY c.call_type",
+        "queryids": [
+          -519774988986960626
+        ],
+        "roles": [
+          "querycast_reader"
+        ],
+        "calls": 12,
+        "per_hour": 12.0,
+        "total_ms": 1170.346,
+        "share_of_total_time": 0.0027,
+        "measured_mean_ms": 97.5289,
+        "predicted_ms_before": 52.43,
+        "predicted_ms_after": 4.974,
+        "uses": [
+          "call_records(started_at)"
+        ]
+      },
+      {
+        "id": "Q19",
+        "sql": "SELECT s.subscriber_id, s.plan_id, s.msisdn, s.home_region FROM subscribers s WHERE s.activated_at >= $1::timestamptz AND s.activated_at < $2::timestamptz AND EXISTS (SELECT $3 FROM call_records c WHERE c.subscriber_id = s.subscriber_id AND c.duration_s > $4 AND c.result = $5 AND c.started_at >= $6::timestamptz AND c.started_at < $7::timestamptz)",
+        "queryids": [
+          -489488750281348284
+        ],
+        "roles": [
+          "querycast_reader"
+        ],
+        "calls": 60,
+        "per_hour": 60.0,
+        "total_ms": 1099.212,
+        "share_of_total_time": 0.0026,
+        "measured_mean_ms": 18.3202,
+        "predicted_ms_before": 52.03,
+        "predicted_ms_after": 0.4029,
+        "uses": [
+          "call_records(started_at)",
+          "subscribers(activated_at)"
+        ]
+      },
+      {
+        "id": "Q20",
+        "sql": "SELECT c.direction, count(*) AS n FROM call_records c WHERE c.call_type IN ($1 /*, ... */) GROUP BY c.direction HAVING count(*) > $2",
+        "queryids": [
+          1795376306515001502
+        ],
+        "roles": [
+          "querycast_reader"
+        ],
+        "calls": 12,
+        "per_hour": 12.0,
+        "total_ms": 1087.202,
+        "share_of_total_time": 0.0025,
+        "measured_mean_ms": 90.6002,
+        "predicted_ms_before": 91.79,
+        "predicted_ms_after": 91.79,
+        "uses": []
+      }
+    ],
+    "recommended": [
+      {
+        "index": "call_records(started_at)",
+        "statement": "CREATE INDEX \"qca_call_records__started_at\" ON \"bench_s\".\"call_records\" (\"started_at\")",
+        "size_mb": 55.37,
+        "queries": [
+          "Q1",
+          "Q2",
+          "Q3",
+          "Q4",
+          "Q6",
+          "Q8",
+          "Q9",
+          "Q10",
+          "Q11",
+          "Q18",
+          "Q19"
+        ],
+        "read_gain_ms_per_hour": 102100.0,
+        "write_us_per_row": 1.447,
+        "write_ms_per_hour": 0.0,
+        "break_even_inserts_per_hour": 70560000.0
+      },
+      {
+        "index": "subscribers(activated_at)",
+        "statement": "CREATE INDEX \"qca_subscribers__activated_at\" ON \"bench_s\".\"subscribers\" (\"activated_at\")",
+        "size_mb": 1.383,
+        "queries": [
+          "Q12",
+          "Q15",
+          "Q19"
+        ],
+        "read_gain_ms_per_hour": 3724.0,
+        "write_us_per_row": 2.072,
+        "write_ms_per_hour": 0.0,
+        "break_even_inserts_per_hour": 1797000.0
+      },
+      {
+        "index": "data_sessions(started_at)",
+        "statement": "CREATE INDEX \"qca_data_sessions__started_at\" ON \"bench_s\".\"data_sessions\" (\"started_at\")",
+        "size_mb": 27.68,
+        "queries": [
+          "Q13",
+          "Q14",
+          "Q16"
+        ],
+        "read_gain_ms_per_hour": 3560.0,
+        "write_us_per_row": 2.929,
+        "write_ms_per_hour": 0.0,
+        "break_even_inserts_per_hour": 1215000.0
+      }
+    ],
+    "workload": {
+      "read_ms_per_hour_before": 126100.0,
+      "read_ms_per_hour_after": 16730.0,
+      "write_ms_per_hour": 0.0,
+      "net_ms_per_hour_saved": 109400.0
+    },
+    "candidates_considered": 41,
+    "not_chosen": {
+      "net benefit -5.05e+03 ms/h \u2264 threshold 1.26e+03": 1,
+      "no plan uses it": 26,
+      "net benefit 1.17e+03 ms/h \u2264 threshold 1.26e+03": 1,
+      "net benefit 663 ms/h \u2264 threshold 1.26e+03": 1,
+      "net benefit 6.08 ms/h \u2264 threshold 1.26e+03": 1,
+      "net benefit 1.15e+03 ms/h \u2264 threshold 1.26e+03": 1,
+      "net benefit 232 ms/h \u2264 threshold 1.26e+03": 1,
+      "net benefit 6.69 ms/h \u2264 threshold 1.26e+03": 1,
+      "net benefit 105 ms/h \u2264 threshold 1.26e+03": 1,
+      "net benefit 17 ms/h \u2264 threshold 1.26e+03": 1,
+      "net benefit 259 ms/h \u2264 threshold 1.26e+03": 1,
+      "net benefit 18.2 ms/h \u2264 threshold 1.26e+03": 1,
+      "net benefit 236 ms/h \u2264 threshold 1.26e+03": 1
+    },
+    "screening": {
+      "explains": 1494,
+      "seconds": 6.44
+    }
+  },
+  "fidelity": {
+    "templates": 60,
+    "templates_one_entry": 58,
+    "templates_calls_exact": 60,
+    "entries_shared_by_templates": 0,
+    "per_template": {
+      "s778_gen_000": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_001": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_002": {
+        "entries": 1,
+        "true_calls": 600,
+        "collected_calls": 600
+      },
+      "s778_gen_003": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_004": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_005": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_006": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_007": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_008": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_009": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_010": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_011": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_012": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_013": {
+        "entries": 2,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_014": {
+        "entries": 2,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_015": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_016": {
+        "entries": 1,
+        "true_calls": 600,
+        "collected_calls": 600
+      },
+      "s778_gen_017": {
+        "entries": 1,
+        "true_calls": 600,
+        "collected_calls": 600
+      },
+      "s778_gen_018": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_019": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_020": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_021": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_022": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_023": {
+        "entries": 1,
+        "true_calls": 600,
+        "collected_calls": 600
+      },
+      "s778_gen_024": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_025": {
+        "entries": 1,
+        "true_calls": 600,
+        "collected_calls": 600
+      },
+      "s778_gen_026": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_027": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_028": {
+        "entries": 1,
+        "true_calls": 600,
+        "collected_calls": 600
+      },
+      "s778_gen_029": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_030": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_031": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_032": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_033": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_034": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_035": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_036": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_037": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_038": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_039": {
+        "entries": 1,
+        "true_calls": 600,
+        "collected_calls": 600
+      },
+      "s778_gen_040": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_041": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_042": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_043": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_044": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_045": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_046": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_047": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_048": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_049": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_050": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_051": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_052": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_053": {
+        "entries": 1,
+        "true_calls": 60,
+        "collected_calls": 60
+      },
+      "s778_gen_054": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_055": {
+        "entries": 1,
+        "true_calls": 600,
+        "collected_calls": 600
+      },
+      "s778_gen_056": {
+        "entries": 1,
+        "true_calls": 600,
+        "collected_calls": 600
+      },
+      "s778_gen_057": {
+        "entries": 1,
+        "true_calls": 600,
+        "collected_calls": 600
+      },
+      "s778_gen_058": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      },
+      "s778_gen_059": {
+        "entries": 1,
+        "true_calls": 12,
+        "collected_calls": 12
+      }
+    }
+  },
+  "prediction": {
+    "generic_plans": {
+      "n": 20,
+      "median_q": 1.468,
+      "p90_q": 5.661,
+      "max_q": 30.675,
+      "within_2x": 0.7
+    },
+    "custom_plans": {
+      "n": 20,
+      "median_q": 1.591,
+      "p90_q": 4.569,
+      "max_q": 9.557,
+      "within_2x": 0.65
+    },
+    "per_query": [
+      {
+        "id": "Q1",
+        "templates": [
+          "s778_gen_017"
+        ],
+        "measured_mean_ms": 482.8296,
+        "predicted_generic_ms": 43.41,
+        "predicted_custom_ms": 168.0802
+      },
+      {
+        "id": "Q2",
+        "templates": [
+          "s778_gen_056"
+        ],
+        "measured_mean_ms": 77.1629,
+        "predicted_generic_ms": 57.52,
+        "predicted_custom_ms": 60.6013
+      },
+      {
+        "id": "Q3",
+        "templates": [
+          "s778_gen_023"
+        ],
+        "measured_mean_ms": 48.8182,
+        "predicted_generic_ms": 44.93,
+        "predicted_custom_ms": 10.8245
+      },
+      {
+        "id": "Q4",
+        "templates": [
+          "s778_gen_039"
+        ],
+        "measured_mean_ms": 10.3804,
+        "predicted_generic_ms": 0.3384,
+        "predicted_custom_ms": 4.9076
+      },
+      {
+        "id": "Q5",
+        "templates": [
+          "s778_gen_057"
+        ],
+        "measured_mean_ms": 10.3397,
+        "predicted_generic_ms": 11.93,
+        "predicted_custom_ms": 6.767
+      },
+      {
+        "id": "Q6",
+        "templates": [
+          "s778_gen_048"
+        ],
+        "measured_mean_ms": 93.5282,
+        "predicted_generic_ms": 42.87,
+        "predicted_custom_ms": 9.7866
+      },
+      {
+        "id": "Q7",
+        "templates": [
+          "s778_gen_029"
+        ],
+        "measured_mean_ms": 439.5927,
+        "predicted_generic_ms": 283.8,
+        "predicted_custom_ms": 349.2449
+      },
+      {
+        "id": "Q8",
+        "templates": [
+          "s778_gen_032"
+        ],
+        "measured_mean_ms": 83.1404,
+        "predicted_generic_ms": 51.47,
+        "predicted_custom_ms": 50.2622
+      },
+      {
+        "id": "Q9",
+        "templates": [
+          "s778_gen_003"
+        ],
+        "measured_mean_ms": 82.4029,
+        "predicted_generic_ms": 23.33,
+        "predicted_custom_ms": 20.6573
+      },
+      {
+        "id": "Q10",
+        "templates": [
+          "s778_gen_049"
+        ],
+        "measured_mean_ms": 71.6941,
+        "predicted_generic_ms": 54.18,
+        "predicted_custom_ms": 139.6413
+      },
+      {
+        "id": "Q11",
+        "templates": [
+          "s778_gen_009"
+        ],
+        "measured_mean_ms": 55.8658,
+        "predicted_generic_ms": 51.95,
+        "predicted_custom_ms": 54.2822
+      },
+      {
+        "id": "Q12",
+        "templates": [
+          "s778_gen_055"
+        ],
+        "measured_mean_ms": 3.8321,
+        "predicted_generic_ms": 5.767,
+        "predicted_custom_ms": 3.5019
+      },
+      {
+        "id": "Q13",
+        "templates": [
+          "s778_gen_007"
+        ],
+        "measured_mean_ms": 25.5541,
+        "predicted_generic_ms": 31.07,
+        "predicted_custom_ms": 31.5629
+      },
+      {
+        "id": "Q14",
+        "templates": [
+          "s778_gen_043"
+        ],
+        "measured_mean_ms": 25.2187,
+        "predicted_generic_ms": 4.99,
+        "predicted_custom_ms": 4.9468
+      },
+      {
+        "id": "Q15",
+        "templates": [
+          "s778_gen_002"
+        ],
+        "measured_mean_ms": 2.4527,
+        "predicted_generic_ms": 1.714,
+        "predicted_custom_ms": 1.4807
+      },
+      {
+        "id": "Q16",
+        "templates": [
+          "s778_gen_045"
+        ],
+        "measured_mean_ms": 24.4242,
+        "predicted_generic_ms": 33.26,
+        "predicted_custom_ms": 22.2445
+      },
+      {
+        "id": "Q17",
+        "templates": [
+          "s778_gen_025"
+        ],
+        "measured_mean_ms": 2.0507,
+        "predicted_generic_ms": 1.509,
+        "predicted_custom_ms": 1.4618
+      },
+      {
+        "id": "Q18",
+        "templates": [
+          "s778_gen_040"
+        ],
+        "measured_mean_ms": 97.5289,
+        "predicted_generic_ms": 52.43,
+        "predicted_custom_ms": 69.3746
+      },
+      {
+        "id": "Q19",
+        "templates": [
+          "s778_gen_033"
+        ],
+        "measured_mean_ms": 18.3202,
+        "predicted_generic_ms": 52.03,
+        "predicted_custom_ms": 7.6451
+      },
+      {
+        "id": "Q20",
+        "templates": [
+          "s778_gen_019"
+        ],
+        "measured_mean_ms": 90.6002,
+        "predicted_generic_ms": 91.79,
+        "predicted_custom_ms": 88.0317
+      }
+    ],
+    "unmatched_queries": 0
+  },
+  "full_advice": {
+    "recommended": [
+      "call_records(started_at)",
+      "call_records(subscriber_id, charge)",
+      "data_sessions(cell_id, duration_s)",
+      "data_sessions(started_at)",
+      "call_records(call_type, charge)"
+    ],
+    "workload": {
+      "read_ms_per_hour_before": 188000.0,
+      "read_ms_per_hour_after": 116000.0,
+      "write_ms_per_hour": 0.0,
+      "net_ms_per_hour_saved": 72010.0
+    },
+    "screening": {
+      "explains": 26616,
+      "seconds": 66.21
+    }
+  },
+  "overlap": {
+    "collector": [
+      "call_records(started_at)",
+      "data_sessions(started_at)",
+      "subscribers(activated_at)"
+    ],
+    "full": [
+      "call_records(call_type, charge)",
+      "call_records(started_at)",
+      "call_records(subscriber_id, charge)",
+      "data_sessions(cell_id, duration_s)",
+      "data_sessions(started_at)"
+    ],
+    "common": [
+      "call_records(started_at)",
+      "data_sessions(started_at)"
+    ],
+    "jaccard": 0.333
+  },
+  "measured": {
+    "collector": {
+      "indexes": [
+        "call_records(started_at)",
+        "subscribers(activated_at)",
+        "data_sessions(started_at)"
+      ],
+      "n_indexes": 3,
+      "storage_mb": 63.4,
+      "build_s": 0.62,
+      "read_ms_per_hour_before": 258149.935,
+      "read_ms_per_hour_after": 193060.678,
+      "read_reduction": 0.2521,
+      "queries_helped": 81,
+      "queries_regressed": 1,
+      "regressed": {
+        "s778_gen_055#0": {
+          "with_ms": [
+            5.772,
+            13.8175,
+            6.7095,
+            6.263,
+            5.8535
+          ],
+          "without_ms": [
+            1.079,
+            1.041,
+            0.8135,
+            0.6045,
+            0.7685
+          ],
+          "speedup": 0.121,
+          "saved_ms": -5.6585,
+          "ci95": [
+            0.075,
+            0.187
+          ],
+          "helped": false,
+          "regressed": true,
+          "used": [
+            "qca_subscribers__activated_at"
+          ],
+          "with_shape": "Nested Loop > Bitmap Heap Scan > Bitmap Index Scan[qca_subscribers__activated_at] > Bitmap Heap Scan > BitmapAnd > Bitmap Index Scan[qcx_call_records__subscriber_id] > Bitmap Index Scan[qcx_call_records__cell_id]",
+          "without_shape": "Nested Loop > Bitmap Heap Scan > Bitmap Index Scan[qcx_call_records__cell_id] > Memoize > Index Scan[subscribers_pkey]",
+          "censored_without": false
+        }
+      },
+      "profiles": {},
+      "measure_s": 145.1
+    },
+    "full": {
+      "indexes": [
+        "call_records(started_at)",
+        "call_records(subscriber_id, charge)",
+        "data_sessions(cell_id, duration_s)",
+        "data_sessions(started_at)",
+        "call_records(call_type, charge)"
+      ],
+      "n_indexes": 5,
+      "storage_mb": 198.7,
+      "build_s": 2.62,
+      "read_ms_per_hour_before": 259405.306,
+      "read_ms_per_hour_after": 179896.216,
+      "read_reduction": 0.3065,
+      "queries_helped": 72,
+      "queries_regressed": 0,
+      "regressed": {},
+      "profiles": {},
+      "measure_s": 151.0
+    }
+  },
+  "per_query_measured": {
+    "s778_gen_000#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 4.355,
+        "with_ms": 0.812,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 4.2745,
+        "with_ms": 0.4665,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__call_type_charge"
+        ]
+      }
+    },
+    "s778_gen_000#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.403,
+        "with_ms": 0.1645,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 0.473,
+        "with_ms": 0.046,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__call_type_charge"
+        ]
+      }
+    },
+    "s778_gen_000#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.6285,
+        "with_ms": 0.187,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 0.744,
+        "with_ms": 0.1305,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__call_type_charge"
+        ]
+      }
+    },
+    "s778_gen_001#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.0805,
+        "with_ms": 0.0795,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.083,
+        "with_ms": 0.09,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_001#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.063,
+        "with_ms": 0.0555,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.055,
+        "with_ms": 0.0555,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_001#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.0565,
+        "with_ms": 0.0565,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.0625,
+        "with_ms": 0.0565,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_002#0": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 2.2845,
+        "with_ms": 0.1195,
+        "censored_without": false,
+        "used": [
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 2.1085,
+        "with_ms": 2.138,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_002#1": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 2.223,
+        "with_ms": 0.0615,
+        "censored_without": false,
+        "used": [
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 2.052,
+        "with_ms": 2.0675,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_002#2": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 1.886,
+        "with_ms": 0.046,
+        "censored_without": false,
+        "used": [
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 1.647,
+        "with_ms": 1.6795,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_003#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 152.4905,
+        "with_ms": 1.1,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 147.7095,
+        "with_ms": 1.028,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_003#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 41.603,
+        "with_ms": 0.461,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 45.4405,
+        "with_ms": 0.421,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_003#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 19.787,
+        "with_ms": 18.395,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 18.083,
+        "with_ms": 16.911,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_004#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 43.1015,
+        "with_ms": 0.255,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 47.101,
+        "with_ms": 0.257,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_004#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 44.1935,
+        "with_ms": 6.183,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 49.8555,
+        "with_ms": 6.354,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_004#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 41.1095,
+        "with_ms": 1.696,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 45.494,
+        "with_ms": 1.5875,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_005#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.013,
+        "with_ms": 0.013,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.014,
+        "with_ms": 0.014,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_005#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.013,
+        "with_ms": 0.013,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.013,
+        "with_ms": 0.013,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_005#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.0165,
+        "with_ms": 0.015,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.012,
+        "with_ms": 0.012,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_006#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.0555,
+        "with_ms": 0.0555,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.0535,
+        "with_ms": 0.0545,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_006#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.066,
+        "with_ms": 0.0735,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.065,
+        "with_ms": 0.069,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_006#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.026,
+        "with_ms": 0.026,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.023,
+        "with_ms": 0.024,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_007#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 18.8715,
+        "with_ms": 0.456,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 25.456,
+        "with_ms": 0.433,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      }
+    },
+    "s778_gen_007#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 19.0315,
+        "with_ms": 0.783,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 25.2495,
+        "with_ms": 0.754,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      }
+    },
+    "s778_gen_007#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 16.619,
+        "with_ms": 0.1995,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 23.889,
+        "with_ms": 0.213,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      }
+    },
+    "s778_gen_008#0": {
+      "per_hour": 12.0,
+      "collector": {
+        "without_ms": 23.1305,
+        "with_ms": 22.815,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 21.4085,
+        "with_ms": 21.492,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_009#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 38.962,
+        "with_ms": 10.292,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 42.0065,
+        "with_ms": 10.0375,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__call_type_charge"
+        ]
+      }
+    },
+    "s778_gen_009#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 47.3245,
+        "with_ms": 30.6825,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 49.037,
+        "with_ms": 28.553,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__call_type_charge"
+        ]
+      }
+    },
+    "s778_gen_009#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 34.612,
+        "with_ms": 0.19,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 39.349,
+        "with_ms": 0.1685,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_010#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.0195,
+        "with_ms": 0.0175,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 0.016,
+        "with_ms": 0.016,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_010#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.0175,
+        "with_ms": 0.019,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 0.015,
+        "with_ms": 0.016,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_010#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.018,
+        "with_ms": 0.0185,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 0.015,
+        "with_ms": 0.0155,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_011#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.037,
+        "with_ms": 0.037,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.0345,
+        "with_ms": 0.035,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_011#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.0285,
+        "with_ms": 0.0295,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.027,
+        "with_ms": 0.027,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_011#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.024,
+        "with_ms": 0.0235,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.0225,
+        "with_ms": 0.0225,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_012#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 8.1625,
+        "with_ms": 8.394,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 8.4035,
+        "with_ms": 8.826,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_012#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 8.557,
+        "with_ms": 8.6655,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 8.062,
+        "with_ms": 8.056,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_012#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 8.6565,
+        "with_ms": 8.432,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 7.8385,
+        "with_ms": 7.7795,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_013#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.027,
+        "with_ms": 0.0265,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.024,
+        "with_ms": 0.0235,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_013#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.0195,
+        "with_ms": 0.02,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.0165,
+        "with_ms": 0.017,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_013#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.1015,
+        "with_ms": 0.128,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.081,
+        "with_ms": 0.085,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_014#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.262,
+        "with_ms": 0.2665,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.243,
+        "with_ms": 0.254,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_014#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.3345,
+        "with_ms": 0.3435,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.319,
+        "with_ms": 0.3255,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_014#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 1.8165,
+        "with_ms": 1.8495,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 1.7085,
+        "with_ms": 1.618,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_015#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 35.2795,
+        "with_ms": 1.2095,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 39.552,
+        "with_ms": 1.1175,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_015#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 73.99,
+        "with_ms": 57.907,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 78.137,
+        "with_ms": 62.287,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_015#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 34.366,
+        "with_ms": 0.675,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 39.379,
+        "with_ms": 0.6105,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_016#0": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 0.0255,
+        "with_ms": 0.025,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.02,
+        "with_ms": 0.02,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_016#1": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 0.1785,
+        "with_ms": 0.179,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.1725,
+        "with_ms": 0.1705,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_016#2": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 0.0905,
+        "with_ms": 0.09,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.0875,
+        "with_ms": 0.09,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_017#0": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 45.741,
+        "with_ms": 27.11,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 50.8935,
+        "with_ms": 25.042,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_017#1": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 379.972,
+        "with_ms": 386.457,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 366.2375,
+        "with_ms": 365.833,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_017#2": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 402.4815,
+        "with_ms": 402.6725,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 391.7265,
+        "with_ms": 391.7095,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_018#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 2.2275,
+        "with_ms": 2.3055,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 2.3955,
+        "with_ms": 2.3105,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_018#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 2.043,
+        "with_ms": 2.0225,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 2.022,
+        "with_ms": 2.0045,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_018#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 2.225,
+        "with_ms": 2.297,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 2.277,
+        "with_ms": 2.378,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_019#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 75.6985,
+        "with_ms": 76.3255,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 80.6595,
+        "with_ms": 81.589,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_019#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 55.3735,
+        "with_ms": 55.508,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 62.154,
+        "with_ms": 36.703,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__call_type_charge"
+        ]
+      }
+    },
+    "s778_gen_019#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 68.121,
+        "with_ms": 67.188,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 74.3115,
+        "with_ms": 75.209,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_020#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 6.8755,
+        "with_ms": 6.9745,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 7.1065,
+        "with_ms": 6.6595,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_020#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 6.718,
+        "with_ms": 6.9495,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 6.9385,
+        "with_ms": 6.786,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_020#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 4.5155,
+        "with_ms": 4.47,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 13.058,
+        "with_ms": 13.1415,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_021#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 18.083,
+        "with_ms": 0.266,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 26.5715,
+        "with_ms": 0.283,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      }
+    },
+    "s778_gen_021#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 22.357,
+        "with_ms": 6.6585,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 30.6135,
+        "with_ms": 13.94,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      }
+    },
+    "s778_gen_021#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 20.9305,
+        "with_ms": 6.644,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 28.385,
+        "with_ms": 14.395,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      }
+    },
+    "s778_gen_022#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 4.6245,
+        "with_ms": 4.6645,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 12.193,
+        "with_ms": 12.202,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_022#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 4.7025,
+        "with_ms": 4.6395,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 12.3405,
+        "with_ms": 12.187,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_022#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 4.7425,
+        "with_ms": 4.7695,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 13.017,
+        "with_ms": 12.766,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_023#0": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 0.1415,
+        "with_ms": 0.131,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 0.164,
+        "with_ms": 0.1415,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_023#1": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 0.033,
+        "with_ms": 0.037,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 0.0385,
+        "with_ms": 0.0385,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_023#2": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 37.8765,
+        "with_ms": 0.2315,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 46.308,
+        "with_ms": 0.2355,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_024#0": {
+      "per_hour": 6.0,
+      "collector": {
+        "without_ms": 0.1655,
+        "with_ms": 0.1745,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.166,
+        "with_ms": 0.1655,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_024#1": {
+      "per_hour": 6.0,
+      "collector": {
+        "without_ms": 0.287,
+        "with_ms": 0.2755,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.273,
+        "with_ms": 0.2765,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_025#0": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 1.8825,
+        "with_ms": 1.8705,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 1.789,
+        "with_ms": 1.7815,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_025#1": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 1.654,
+        "with_ms": 1.621,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 1.653,
+        "with_ms": 1.671,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_025#2": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 1.754,
+        "with_ms": 1.8065,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 1.6905,
+        "with_ms": 1.7245,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_026#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 0.18,
+        "with_ms": 0.17,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.1715,
+        "with_ms": 0.174,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_026#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 0.3655,
+        "with_ms": 0.377,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.332,
+        "with_ms": 0.346,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_026#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 0.5275,
+        "with_ms": 0.5405,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.541,
+        "with_ms": 0.55,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_027#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 1.638,
+        "with_ms": 1.6685,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 1.552,
+        "with_ms": 1.798,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_027#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 1.6675,
+        "with_ms": 1.647,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 1.5665,
+        "with_ms": 1.574,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_027#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 4.5395,
+        "with_ms": 4.5605,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 12.025,
+        "with_ms": 11.9395,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_028#0": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 0.0185,
+        "with_ms": 0.0245,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 0.0185,
+        "with_ms": 0.0245,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at",
+          "qca_call_records__subscriber_id_charge"
+        ]
+      }
+    },
+    "s778_gen_028#1": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 0.031,
+        "with_ms": 0.0675,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 0.0315,
+        "with_ms": 0.0675,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at",
+          "qca_call_records__subscriber_id_charge"
+        ]
+      }
+    },
+    "s778_gen_028#2": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 0.577,
+        "with_ms": 0.1285,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 0.5395,
+        "with_ms": 0.1305,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_029#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 471.0955,
+        "with_ms": 462.6795,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 458.195,
+        "with_ms": 462.4115,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_029#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 243.5875,
+        "with_ms": 245.53,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 240.4225,
+        "with_ms": 241.4725,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_029#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 576.4005,
+        "with_ms": 570.0355,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 570.735,
+        "with_ms": 569.32,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_030#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 58.3875,
+        "with_ms": 19.588,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 59.789,
+        "with_ms": 19.456,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_030#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 53.496,
+        "with_ms": 12.0615,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 53.596,
+        "with_ms": 12.2305,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_030#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 42.1475,
+        "with_ms": 0.3415,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 42.901,
+        "with_ms": 0.351,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_031#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 0.0475,
+        "with_ms": 0.0455,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.046,
+        "with_ms": 0.046,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_031#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 5.4785,
+        "with_ms": 5.5875,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 5.6255,
+        "with_ms": 5.701,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_031#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 0.108,
+        "with_ms": 0.111,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.1195,
+        "with_ms": 0.1225,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_032#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 64.7625,
+        "with_ms": 30.139,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 66.662,
+        "with_ms": 3.3125,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__call_type_charge"
+        ]
+      }
+    },
+    "s778_gen_032#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 65.68,
+        "with_ms": 2.0405,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 67.43,
+        "with_ms": 2.061,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_032#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 65.9945,
+        "with_ms": 4.498,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 68.809,
+        "with_ms": 4.4155,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_033#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 4.422,
+        "with_ms": 2.384,
+        "censored_without": false,
+        "used": [
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 5.017,
+        "with_ms": 4.749,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_033#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 1.929,
+        "with_ms": 0.0415,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at",
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 2.457,
+        "with_ms": 0.055,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_033#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 2.2095,
+        "with_ms": 2.4275,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at",
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 2.3305,
+        "with_ms": 2.4705,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_034#0": {
+      "per_hour": 12.0,
+      "collector": {
+        "without_ms": 4.4755,
+        "with_ms": 4.534,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 4.564,
+        "with_ms": 4.631,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_035#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 28.888,
+        "with_ms": 5.6225,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 30.814,
+        "with_ms": 5.81,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      }
+    },
+    "s778_gen_035#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 26.3395,
+        "with_ms": 10.801,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 27.0365,
+        "with_ms": 10.618,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      }
+    },
+    "s778_gen_035#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 23.117,
+        "with_ms": 0.0485,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 24.6705,
+        "with_ms": 0.0495,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      }
+    },
+    "s778_gen_036#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 2.1235,
+        "with_ms": 0.0435,
+        "censored_without": false,
+        "used": [
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 2.063,
+        "with_ms": 2.1165,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_036#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 1.789,
+        "with_ms": 0.0405,
+        "censored_without": false,
+        "used": [
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 1.8665,
+        "with_ms": 1.8975,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_036#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 2.008,
+        "with_ms": 0.0555,
+        "censored_without": false,
+        "used": [
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 2.0475,
+        "with_ms": 2.0135,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_037#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 36.2955,
+        "with_ms": 10.636,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 36.3235,
+        "with_ms": 10.208,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_037#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 32.4505,
+        "with_ms": 1.812,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 34.6305,
+        "with_ms": 1.875,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_037#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 33.841,
+        "with_ms": 1.0405,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 35.3545,
+        "with_ms": 1.084,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_038#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 53.887,
+        "with_ms": 6.5755,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 56.0425,
+        "with_ms": 6.205,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_038#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 49.8275,
+        "with_ms": 7.9045,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 52.8905,
+        "with_ms": 7.925,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_038#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 43.6885,
+        "with_ms": 7.795,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 46.1485,
+        "with_ms": 8.465,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_039#0": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 2.874,
+        "with_ms": 0.082,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at",
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 3.282,
+        "with_ms": 0.0695,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_039#1": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 1.9715,
+        "with_ms": 0.118,
+        "censored_without": false,
+        "used": [
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 1.9785,
+        "with_ms": 1.9635,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__subscriber_id_charge"
+        ]
+      }
+    },
+    "s778_gen_039#2": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 3.086,
+        "with_ms": 0.2765,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at",
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 3.331,
+        "with_ms": 0.296,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_040#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 84.7675,
+        "with_ms": 40.7305,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 91.4775,
+        "with_ms": 43.2705,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_040#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 90.8145,
+        "with_ms": 41.943,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 98.7755,
+        "with_ms": 46.626,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_040#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 74.229,
+        "with_ms": 9.28,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 77.453,
+        "with_ms": 9.879,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_041#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 2.215,
+        "with_ms": 0.268,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 2.249,
+        "with_ms": 0.275,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_041#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 1.2255,
+        "with_ms": 0.6155,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 1.2505,
+        "with_ms": 0.612,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_041#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 5.543,
+        "with_ms": 0.1715,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 5.46,
+        "with_ms": 0.1715,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_042#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 42.993,
+        "with_ms": 0.2015,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 45.7005,
+        "with_ms": 0.2245,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_042#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 40.2005,
+        "with_ms": 0.414,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 42.854,
+        "with_ms": 0.427,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_042#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 62.5255,
+        "with_ms": 62.6875,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 64.1905,
+        "with_ms": 64.7665,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_043#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 13.785,
+        "with_ms": 13.857,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 14.6115,
+        "with_ms": 14.5145,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      }
+    },
+    "s778_gen_043#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 13.7305,
+        "with_ms": 14.184,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 14.2075,
+        "with_ms": 14.108,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      }
+    },
+    "s778_gen_043#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 14.4165,
+        "with_ms": 13.9455,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 14.4835,
+        "with_ms": 13.911,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      }
+    },
+    "s778_gen_044#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.016,
+        "with_ms": 0.016,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.0165,
+        "with_ms": 0.018,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_044#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.0165,
+        "with_ms": 0.0165,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.0165,
+        "with_ms": 0.0165,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_044#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.02,
+        "with_ms": 0.02,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.022,
+        "with_ms": 0.023,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_045#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 1.0275,
+        "with_ms": 0.4775,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.9985,
+        "with_ms": 0.497,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_045#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 31.9275,
+        "with_ms": 0.2615,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 32.8115,
+        "with_ms": 0.265,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      }
+    },
+    "s778_gen_045#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 28.702,
+        "with_ms": 0.2305,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 30.9105,
+        "with_ms": 0.247,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      }
+    },
+    "s778_gen_046#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 0.0215,
+        "with_ms": 0.047,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 0.0215,
+        "with_ms": 0.046,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at",
+          "qca_call_records__subscriber_id_charge"
+        ]
+      }
+    },
+    "s778_gen_046#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 0.1155,
+        "with_ms": 0.113,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.1285,
+        "with_ms": 0.1315,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__subscriber_id_charge"
+        ]
+      }
+    },
+    "s778_gen_046#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 0.0265,
+        "with_ms": 0.027,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.0285,
+        "with_ms": 0.0285,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__subscriber_id_charge"
+        ]
+      }
+    },
+    "s778_gen_047#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 40.882,
+        "with_ms": 0.1985,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 43.8145,
+        "with_ms": 0.2125,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_047#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 87.159,
+        "with_ms": 59.2625,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 89.462,
+        "with_ms": 61.1425,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_047#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 45.552,
+        "with_ms": 8.7815,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 47.5905,
+        "with_ms": 9.01,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_048#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 153.3475,
+        "with_ms": 1.7945,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 157.201,
+        "with_ms": 1.6985,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_048#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 21.4815,
+        "with_ms": 2.556,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 24.273,
+        "with_ms": 2.468,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_048#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 52.4175,
+        "with_ms": 3.372,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 53.962,
+        "with_ms": 3.458,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_049#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 56.1025,
+        "with_ms": 5.267,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 55.5325,
+        "with_ms": 5.3505,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_049#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 60.01,
+        "with_ms": 60.3785,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 62.154,
+        "with_ms": 62.129,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_049#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 56.419,
+        "with_ms": 6.1635,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 61.3085,
+        "with_ms": 6.0545,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_050#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.3625,
+        "with_ms": 0.39,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.382,
+        "with_ms": 0.368,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_050#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.4815,
+        "with_ms": 0.467,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.4715,
+        "with_ms": 0.474,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_050#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.0155,
+        "with_ms": 0.015,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.016,
+        "with_ms": 0.016,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_051#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 12.7115,
+        "with_ms": 12.729,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 13.0675,
+        "with_ms": 13.0885,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_051#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 17.081,
+        "with_ms": 17.667,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 13.8925,
+        "with_ms": 17.396,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_051#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 13.1665,
+        "with_ms": 13.6205,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 12.887,
+        "with_ms": 13.206,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_052#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.1775,
+        "with_ms": 0.04,
+        "censored_without": false,
+        "used": [
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 0.135,
+        "with_ms": 0.1355,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_052#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.226,
+        "with_ms": 0.0405,
+        "censored_without": false,
+        "used": [
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 0.165,
+        "with_ms": 0.16,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_052#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.402,
+        "with_ms": 0.0605,
+        "censored_without": false,
+        "used": [
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 0.235,
+        "with_ms": 0.217,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_053#0": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.0915,
+        "with_ms": 0.086,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.081,
+        "with_ms": 0.083,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_053#1": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.0205,
+        "with_ms": 0.0195,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.019,
+        "with_ms": 0.019,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_053#2": {
+      "per_hour": 20.0,
+      "collector": {
+        "without_ms": 0.055,
+        "with_ms": 0.0475,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.0385,
+        "with_ms": 0.0375,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_054#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 30.411,
+        "with_ms": 1.197,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at",
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 31.0865,
+        "with_ms": 2.9125,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      }
+    },
+    "s778_gen_054#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 2.309,
+        "with_ms": 0.163,
+        "censored_without": false,
+        "used": [
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 2.1205,
+        "with_ms": 2.038,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_054#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 2.28,
+        "with_ms": 0.4315,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at",
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 2.243,
+        "with_ms": 2.4545,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__started_at"
+        ]
+      }
+    },
+    "s778_gen_055#0": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 0.8135,
+        "with_ms": 6.263,
+        "censored_without": false,
+        "used": [
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 0.7645,
+        "with_ms": 0.253,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__call_type_charge"
+        ]
+      }
+    },
+    "s778_gen_055#1": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 4.316,
+        "with_ms": 1.8575,
+        "censored_without": false,
+        "used": [
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 3.779,
+        "with_ms": 0.8055,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__call_type_charge"
+        ]
+      }
+    },
+    "s778_gen_055#2": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 3.608,
+        "with_ms": 1.4125,
+        "censored_without": false,
+        "used": [
+          "qca_subscribers__activated_at"
+        ]
+      },
+      "full": {
+        "without_ms": 3.5735,
+        "with_ms": 0.215,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__call_type_charge"
+        ]
+      }
+    },
+    "s778_gen_056#0": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 69.086,
+        "with_ms": 15.0725,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 70.0915,
+        "with_ms": 15.2965,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_056#1": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 61.965,
+        "with_ms": 6.8575,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 65.9375,
+        "with_ms": 6.881,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_056#2": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 55.8795,
+        "with_ms": 10.845,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 58.043,
+        "with_ms": 10.496,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_057#0": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 0.0335,
+        "with_ms": 0.0335,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.035,
+        "with_ms": 0.0345,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_057#1": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 30.499,
+        "with_ms": 31.476,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 32.779,
+        "with_ms": 1.046,
+        "censored_without": false,
+        "used": [
+          "qca_data_sessions__cell_id_duration_s"
+        ]
+      }
+    },
+    "s778_gen_057#2": {
+      "per_hour": 200.0,
+      "collector": {
+        "without_ms": 0.0495,
+        "with_ms": 0.0495,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 0.057,
+        "with_ms": 0.054,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_058#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 5.234,
+        "with_ms": 1.4435,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 5.747,
+        "with_ms": 1.457,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_058#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 1.4455,
+        "with_ms": 0.265,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 1.962,
+        "with_ms": 0.3055,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_058#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 2.7055,
+        "with_ms": 1.1575,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      },
+      "full": {
+        "without_ms": 3.2235,
+        "with_ms": 1.172,
+        "censored_without": false,
+        "used": [
+          "qca_call_records__started_at"
+        ]
+      }
+    },
+    "s778_gen_059#0": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 12.419,
+        "with_ms": 12.2645,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 12.9375,
+        "with_ms": 12.8065,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_059#1": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 12.3455,
+        "with_ms": 12.411,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 13.105,
+        "with_ms": 13.165,
+        "censored_without": false,
+        "used": []
+      }
+    },
+    "s778_gen_059#2": {
+      "per_hour": 4.0,
+      "collector": {
+        "without_ms": 12.4555,
+        "with_ms": 12.5215,
+        "censored_without": false,
+        "used": []
+      },
+      "full": {
+        "without_ms": 12.7135,
+        "with_ms": 13.4205,
+        "censored_without": false,
+        "used": []
+      }
+    }
+  },
+  "before_consistency": {
+    "read_ms_per_hour_before_each_set": [
+      258149.935,
+      259405.306
+    ],
+    "spread": 1.005
+  },
+  "headline": {
+    "collector_read_reduction": 0.2521,
+    "full_read_reduction": 0.3065,
+    "share_of_full_saving_kept": 0.819,
+    "reduction_ratio": 0.823,
+    "jaccard": 0.333,
+    "generic_median_q": 1.468,
+    "custom_median_q": 1.591
+  },
+  "seconds": 985.0
+}

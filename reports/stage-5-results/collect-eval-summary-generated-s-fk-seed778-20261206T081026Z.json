@@ -1,0 +1,134 @@
+{
+  "runs": [
+    {
+      "file": "collect-eval-generated-s-fk-seed778-20261206T073538Z.json",
+      "collector_read_reduction": 0.2534,
+      "full_read_reduction": 0.2989,
+      "share_of_full_saving_kept": 0.841,
+      "reduction_ratio": 0.848,
+      "jaccard": 0.333,
+      "generic_median_q": 1.464,
+      "custom_median_q": 1.661
+    },
+    {
+      "file": "collect-eval-generated-s-fk-seed778-20261206T075157Z.json",
+      "collector_read_reduction": 0.2624,
+      "full_read_reduction": 0.2974,
+      "share_of_full_saving_kept": 0.873,
+      "reduction_ratio": 0.882,
+      "jaccard": 0.333,
+      "generic_median_q": 1.49,
+      "custom_median_q": 1.584
+    },
+    {
+      "file": "collect-eval-generated-s-fk-seed778-20261206T081026Z.json",
+      "collector_read_reduction": 0.2521,
+      "full_read_reduction": 0.3065,
+      "share_of_full_saving_kept": 0.819,
+      "reduction_ratio": 0.823,
+      "jaccard": 0.333,
+      "generic_median_q": 1.468,
+      "custom_median_q": 1.591
+    }
+  ],
+  "collector_read_reduction": {
+    "mean": 0.256,
+    "min": 0.252,
+    "max": 0.262
+  },
+  "full_read_reduction": {
+    "mean": 0.301,
+    "min": 0.297,
+    "max": 0.306
+  },
+  "reduction_ratio": {
+    "mean": 0.851,
+    "min": 0.823,
+    "max": 0.882
+  },
+  "share_of_full_saving_kept": {
+    "mean": 0.844,
+    "min": 0.819,
+    "max": 0.873
+  },
+  "jaccard": {
+    "mean": 0.333,
+    "min": 0.333,
+    "max": 0.333
+  },
+  "generic_median_q": {
+    "mean": 1.474,
+    "min": 1.464,
+    "max": 1.49
+  },
+  "custom_median_q": {
+    "mean": 1.612,
+    "min": 1.584,
+    "max": 1.661
+  },
+  "collector_sets": [
+    [
+      "call_records(started_at)",
+      "data_sessions(started_at)",
+      "subscribers(activated_at)"
+    ],
+    [
+      "call_records(started_at)",
+      "data_sessions(started_at)",
+      "subscribers(activated_at)"
+    ],
+    [
+      "call_records(started_at)",
+      "data_sessions(started_at)",
+      "subscribers(activated_at)"
+    ]
+  ],
+  "full_sets": [
+    [
+      "call_records(call_type, charge)",
+      "call_records(started_at)",
+      "call_records(subscriber_id, charge)",
+      "data_sessions(cell_id, duration_s)",
+      "data_sessions(started_at)"
+    ],
+    [
+      "call_records(call_type, charge)",
+      "call_records(started_at)",
+      "call_records(subscriber_id, charge)",
+      "data_sessions(cell_id, duration_s)",
+      "data_sessions(started_at)"
+    ],
+    [
+      "call_records(call_type, charge)",
+      "call_records(started_at)",
+      "call_records(subscriber_id, charge)",
+      "data_sessions(cell_id, duration_s)",
+      "data_sessions(started_at)"
+    ]
+  ],
+  "fidelity": [
+    {
+      "templates": 60,
+      "templates_one_entry": 58,
+      "templates_calls_exact": 60,
+      "entries_shared_by_templates": 0
+    },
+    {
+      "templates": 60,
+      "templates_one_entry": 58,
+      "templates_calls_exact": 60,
+      "entries_shared_by_templates": 0
+    },
+    {
+      "templates": 60,
+      "templates_one_entry": 58,
+      "templates_calls_exact": 60,
+      "entries_shared_by_templates": 0
+    }
+  ],
+  "before_spread": [
+    1.008,
+    1.011,
+    1.005
+  ]
+}
