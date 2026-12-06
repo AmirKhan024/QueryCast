@@ -74,4 +74,4 @@ using only pg_stat_statements.
 3. `advisor/simulate.py` and the CLI commands; an integration test on the xs test schema.
 4. Security tests: hostile pg_stat_statements text.
 5. `collect-eval`: development run, then the final run on seed 778. Save the reports.
-6. Docs: STATUS, report `reports/stage-5-collector.md`, LEARNING, README, CLAUDE.md commands.
+6. Docs: STATUS, report `reports/stage-5-collector.md`, LEARNING, README, docs/commands.md.

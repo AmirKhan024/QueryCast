@@ -364,8 +364,8 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
 | 2026-12-03 | Gate: beat the converted baseline on the headline split, paired 95% CI below 1 at p50 and p90 | Champion-vs-challenger needs a frozen eval set (Stage 5) |
 | 2026-12-03 | Model artifacts: LightGBM text + JSON with SHA-256, no pickle | Pickle can run code on load; tampering detected |
 | 2026-12-03 | `libgomp1` in the API image | LightGBM needs OpenMP on Linux (import failed without it) |
-| 2026-12-03 | The user does the AWS console/server work themselves, guided step by step; no AWS keys for Claude | Learning value for interviews; fewer credentials to secure (supersedes the CLI-keys plan) |
-| 2026-12-03 | Claude operates AWS via the CLI with short-lived credentials from the user's own login (never pasted in chat); every action recorded step by step in `docs/aws-setup-log.md` | User's request (supersedes the row above): Free plan limits make guided clicking awkward; the log keeps the learning value |
+| 2026-12-03 | The user does the AWS console/server work themselves, guided step by step; no shared AWS keys | Learning value for interviews; fewer credentials to secure (supersedes the CLI-keys plan) |
+| 2026-12-03 | AWS is operated via the CLI with short-lived credentials from the user's own login (never pasted in chat); every action recorded step by step in `docs/aws-setup-log.md` | User's request (supersedes the row above): Free plan limits make guided clicking awkward; the log keeps the learning value |
 | 2026-12-03 | AWS region Sydney (ap-southeast-2), not Mumbai | Free plan can't change region; ~150 ms extra latency from India is fine for a demo |
 | 2026-12-03 | SQL guard uses pglast (libpg_query, PostgreSQL 18 grammar), not sqlglot or regex | Same parser as the server: no parser-differential bypasses; installs on Windows |
 | 2026-12-03 | Function **allowlist** (~90 common functions), not a denylist | Unknown = refused; denylists miss things (e.g. `repeat()` allocates 1 GB while the planner folds constants) |

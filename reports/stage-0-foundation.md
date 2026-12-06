@@ -8,7 +8,7 @@ Set up a secure, reproducible base: repo and docs, a Postgres container with the
 QueryCast needs, a minimal API, tests, and CI that enforces quality and security from day one.
 
 ## What was built
-- **Docs:** `source_of_truth_v1.md`, `CLAUDE.md`, `STATUS.md`, `LEARNING.md`, report template.
+- **Docs:** `source_of_truth_v1.md`, `STATUS.md`, `LEARNING.md`, report template.
 - **Database container** (`docker/postgres/`): PostgreSQL 18.7 with `pg_stat_statements` and HypoPG 1.4.5.
 - **Read-only role** `querycast_reader`: SELECT-only, read-only transactions, 5 s statement timeout, not superuser.
 - **API** (`src/querycast/api/main.py`): FastAPI `/health` (liveness) and `/ready` (DB readiness).

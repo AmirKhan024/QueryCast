@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploy one commit on the server; go back to the previous commit if it doesn't come up ready.
 # Run as root by CI through SSM:  git show <sha>:deploy/server-deploy.sh | bash -s <sha>
-# It does not run database role scripts: those stay manual (see CLAUDE.md commands).
+# It does not run database role scripts: those stay manual (see docs/commands.md).
 set -euo pipefail
 
 C="docker compose -f docker-compose.yml -f docker-compose.prod.yml"

@@ -31,3 +31,4 @@ Thumbs.db
 # Diagram toolkit (npm install + fonts, see assets/diagrams/src/README.md)
 assets/diagrams/src/node_modules/
 assets/diagrams/src/*.ttf
+

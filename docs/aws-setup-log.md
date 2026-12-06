@@ -53,10 +53,10 @@ quietly eat the credit.
 
 ## Step 3 – Give the AWS command-line tool (CLI) a temporary login (done by Amir, 2026-12-03)
 
-**Why:** Claude works through commands, not by clicking. Instead of creating permanent "access
+**Why:** all AWS work here is done through commands, not by clicking. Instead of creating permanent "access
 keys" (long-lived passwords that can leak), `aws login` borrows your normal website sign-in for
 a few hours. The credentials stay on the laptop in `~/.aws/`, never in chat or in git. When they
-expire, Claude can't touch AWS until you log in again.
+expire, nothing can touch AWS until you log in again.
 
 1. **Updated the AWS CLI** from 2.28 to 2.43.2 (`aws login` is new) by installing
    `https://awscli.amazonaws.com/AWSCLIV2.msi`, then checking with `aws --version`.
@@ -71,7 +71,7 @@ expire, Claude can't touch AWS until you log in again.
    - PowerShell answered:
      `Updated profile querycast to use arn:aws:sts::<account-id>:assumed-role/AccountFullAccessRole/… credentials.`
 3. **Small slip, fixed:** at the prompt `AWS Region [ap-southeast-2]:` a command was typed by
-   accident, and it was saved as the region name. Claude fixed it:
+   accident, and it was saved as the region name. Fixed with:
    ```
    aws configure set region ap-southeast-2 --profile querycast
    aws configure get region --profile querycast   → ap-southeast-2
@@ -79,13 +79,13 @@ expire, Claude can't touch AWS until you log in again.
    Lesson: a line ending in `]:` or `[y/n]` is a question. Pressing Enter accepts the value in
    brackets.
 4. **Declined the "AI coding agent" setup.** After login, the CLI offered to configure "AWS
-   skills and the AWS MCP server" for five AI tools on the laptop (Claude Code, Cline, Codex,
-   Cursor, Gemini CLI). We cancelled with **Ctrl + C**:
+   skills and the AWS MCP server" for five AI coding tools on the laptop. We cancelled with
+   **Ctrl + C**:
    - It would have given your AWS login to four tools that don't need it (least privilege: give
      each tool only the access it needs).
-   - Claude uses the plain CLI, so every action is a visible command that can go in this log.
-   - Verified afterwards: nothing was added to `~/.claude` (no AWS skills, no AWS MCP server).
-5. **Checked** (both Amir and Claude):
+   - We use the plain CLI, so every action is a visible command that can go in this log.
+   - Verified afterwards: no AWS skills or AWS MCP server were added to any tool.
+5. **Checked:**
    ```
    aws sts get-caller-identity --profile querycast
    → Account <account-id>, Arn …:assumed-role/AccountFullAccessRole/…
@@ -96,7 +96,7 @@ log won't say "it expired" each time.
 
 ---
 
-## Step 4 – Look around before building anything (Claude, read-only, 2026-12-03)
+## Step 4 – Look around before building anything (read-only, 2026-12-03)
 
 **Why:** know the starting state, so we never confuse our resources with anything that was already
 there, and so we can later prove we cleaned up.
@@ -130,7 +130,7 @@ and approved before anything is created.
 **See it yourself:** search bar → **EC2** → left menu **Instances** (empty) and **Security Groups**
 (only `default`).
 
-## Step 5 – Prices before choosing a server (Claude, read-only, 2026-12-03)
+## Step 5 – Prices before choosing a server (read-only, 2026-12-03)
 
 **What and why:** looked up which instance types the Free plan covers here, and their prices,
 so the cost is known before anything is created. Both calls are read-only and free.
@@ -179,7 +179,7 @@ Approved cost: about **$28/month** always on (t3.small ~$19 + 30 GB disk ~$5.76 
 
 ---
 
-## Step 7 – A role so the server can be managed without SSH (Claude, 2026-12-03, free)
+## Step 7 – A role so the server can be managed without SSH (2026-12-03, free)
 
 **What:** an IAM **role** is an identity that a machine (not a person) can use. This one lets
 **AWS Systems Manager (SSM)** run commands on the server. It has one AWS-managed policy,
@@ -204,7 +204,7 @@ aws iam add-role-to-instance-profile --instance-profile-name querycast-ec2 --rol
 
 ---
 
-## Step 8 – Firewall (security group) (Claude, 2026-12-03, free)
+## Step 8 – Firewall (security group) (2026-12-03, free)
 
 **What:** security group `querycast-web` (`sg-09dd9af4ac53730d8`) in the default network (VPC
 `vpc-00f1d00ca7d0af824`). Inbound: **only TCP 80 and 443** from anywhere. No SSH (22), and the
@@ -222,7 +222,7 @@ aws ec2 authorize-security-group-ingress --group-id sg-09dd9af4ac53730d8 \
 
 ---
 
-## Step 9 – Launch the measuring server (Claude, 2026-12-03, **paid: $0.1197/h**)
+## Step 9 – Launch the measuring server (2026-12-03, **paid: $0.1197/h**)
 
 **What:** one EC2 instance, `querycast` (`i-06532610c18901528`), in `ap-southeast-2a`:
 
@@ -274,7 +274,7 @@ Docker 29.10.1, Compose v5.8.1, 7.6 GiB RAM, 2 CPUs, 24 GB free disk; repo at co
 
 ---
 
-## Step 10 – Generate the data and measure on the server (Claude, 2026-12-03)
+## Step 10 – Generate the data and measure on the server (2026-12-03)
 
 Everything runs inside the project's own Docker image (the `tools` service), so the server
 needs no Python:
@@ -304,7 +304,7 @@ The run finished at 17:21 UTC: **13,392 rows** (13,384 measured, 8 timeouts kept
 
 ---
 
-## Step 11 – Train on the server's measurements (Claude, 2026-12-03)
+## Step 11 – Train on the server's measurements (2026-12-03)
 
 ```
 docker compose --profile tools run --rm tools querycast-model train \
@@ -319,7 +319,7 @@ The model and the dataset stay on the server (git-ignored, as on the laptop).
 
 ---
 
-## Step 12 – Resize to the cheap serving size (Claude, 2026-12-03, **now $0.0264/h**)
+## Step 12 – Resize to the cheap serving size (2026-12-03, **now $0.0264/h**)
 
 ```
 docker compose down                                          # on the server: clean database shutdown
@@ -343,7 +343,7 @@ aws ec2 modify-instance-credit-specification \
 
 ---
 
-## Step 13 – HTTPS and go live (Claude, 2026-12-03)
+## Step 13 – HTTPS and go live (2026-12-03)
 
 ```
 echo "QC_DOMAIN=16-179-62-229.sslip.io" >> /opt/querycast/.env
@@ -368,7 +368,7 @@ Checks from the laptop:
 
 ---
 
-## Step 14 – Load test against the live site (Claude, 2026-12-03)
+## Step 14 – Load test against the live site (2026-12-03)
 
 The rate limit (30/min per IP) was raised for 90 seconds, because all test traffic comes from one
 IP, then set back to 30 (checked).
@@ -407,7 +407,7 @@ then delete the security group and the role.
 
 ---
 
-## Step 15 – Stop overnight (Claude, 2026-12-03, at the user's request)
+## Step 15 – Stop overnight (2026-12-03, at the user's request)
 
 ```
 aws ec2 stop-instances --instance-ids i-06532610c18901528   → running → stopping → stopped
@@ -423,7 +423,7 @@ Or in the console: **EC2 → Instances → `querycast` → Instance state → St
 
 ---
 
-## Step 16 – Start again after the overnight stop (Claude, 2026-12-04, back to ~$0.04/h)
+## Step 16 – Start again after the overnight stop (2026-12-04, back to ~$0.04/h)
 
 The user refreshed the CLI login (`aws login --profile querycast --region ap-southeast-2`) first.
 ```
@@ -448,7 +448,7 @@ Running costs ~$0.04/h again (~$28/month). Stop it with Step 15's command when n
 
 ---
 
-## Step 17 – Deploy the index advisor (Claude, 2026-12-04, no new cost)
+## Step 17 – Deploy the index advisor (2026-12-04, no new cost)
 
 The user approved the push and the deploy ("push it … you are the brain"). Same instance, same
 price. Everything ran over SSM Run Command (scripts wrapped in `bash <<'EOF'`, because SSM runs
@@ -490,7 +490,7 @@ cd /opt/querycast && sudo docker compose -f docker-compose.yml -f docker-compose
 `/api/info` then shows `"llm_explanations": true`. The advise endpoint is limited to 6 requests
 per minute per IP and explanations are cached, which bounds Groq usage.
 
-## Step 18 – Stop for a few weeks (Claude, 2026-12-04, at the user's request)
+## Step 18 – Stop for a few weeks (2026-12-04, at the user's request)
 
 ```
 17:15Z  aws ec2 stop-instances --instance-ids i-06532610c18901528   → running → stopping → stopped
@@ -501,7 +501,7 @@ no snapshots, no other instances. While stopped, only the disk (~$5.76/month) an
 (~$3.60/month) cost money: **about $9/month instead of ~$28**. The site is offline. Start again
 with Step 15's commands (the address, sslip.io name and certificate stay the same).
 
-## Step 19 – Automatic deployment from GitHub, and the Groq key (Claude, 2026-12-05, no new cost)
+## Step 19 – Automatic deployment from GitHub, and the Groq key (2026-12-05, no new cost)
 
 The user signed in (`aws login --profile querycast --region ap-southeast-2`) and approved the
 changes below. Started the server (Step 15) first.
@@ -557,7 +557,7 @@ number checked. Console: **Systems Manager → Parameter Store → /querycast/CO
 **Cost:** none (IAM, OIDC, standard parameters and the AWS-managed KMS key are free; the
 instance ran ~1 h). Then the server was stopped again (Step 15's command).
 
-## Step 20 – Monitoring: Prometheus, Grafana, email alerts (Claude, 2026-12-05, no new cost)
+## Step 20 – Monitoring: Prometheus, Grafana, email alerts (2026-12-05, no new cost)
 
 **What runs** (added to `docker-compose.prod.yml`, nothing publishes a port):
 
@@ -601,14 +601,14 @@ disk 26% free; `pg_up` 1; no alerts firing. Public: `/grafana/` 200, `/metrics` 
    with `GOMEMLIMIT` and bundled-plugin downloads disabled.
 
 **Email test (15:40Z):** the user confirmed the SNS subscription; a test alert was sent from
-inside Alertmanager (`amtool alert add QueryCastTest …`, command in CLAUDE.md). Alertmanager's
+inside Alertmanager (`amtool alert add QueryCastTest …`, command in [docs/commands.md](commands.md)). Alertmanager's
 counters: `alertmanager_notifications_total{integration="sns"} 1`, every
 `notifications_failed_total` reason 0. Then the server was stopped again (Step 15's command).
 
-## Step 21 – Deploy Stage 5 and take live screenshots (Claude, 2026-12-06, ~$0.04/h while running)
+## Step 21 – Deploy Stage 5 and take live screenshots (2026-12-06, ~$0.04/h while running)
 
-1. The user signed in (`aws login --profile querycast --region ap-southeast-2`). Claude started
-   the instance (`aws ec2 start-instances ... i-06532610c18901528`, then `aws ec2 wait
+1. The user signed in (`aws login --profile querycast --region ap-southeast-2`), then the
+   instance was started (`aws ec2 start-instances ... i-06532610c18901528`, then `aws ec2 wait
    instance-running`). `/ready` answered `ready` within a minute.
 2. Pushed `ff2b70f` (Stage 5 collector + illustrated README). CI run 47637038536: all four jobs
    passed, and the deploy job logged `deploying ff2b70f (was d8be4ee)` → `deployed ff2b70f`.

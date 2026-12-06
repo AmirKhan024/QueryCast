@@ -576,7 +576,7 @@ cd assets/diagrams/src && npm install && python render.py .. 1.5        # README
 ```
 
 Every command (larger scales, advisor evaluation, LLM evaluation, load tests, the production
-stack) is listed in [CLAUDE.md → Commands](CLAUDE.md#commands).
+stack) is listed in [docs/commands.md](docs/commands.md).
 
 ## Docs
 
