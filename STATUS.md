@@ -311,6 +311,12 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
 
 ## Blockers / needs the human
 
+- **Git history was rewritten on 2026-12-06** (commit-message trailers removed, the local working-guide file dropped from
+  history). The server's deploy script is fast-forward only, so at the next server start re-sync once
+  over SSM: `cd /opt/querycast && git fetch -q origin main && git reset --hard origin/main`, then
+  `bash deploy/server-deploy.sh <full sha>`. Local clones elsewhere need the same reset. A backup of the
+  old history is in `Documents/querycast-backup-before-rewrite.bundle` (outside the repo).
+
 - **Found while planning Stage 4 (fix in Part A task 3):** `querycast_api` can EXECUTE `hypopg_*`
   (PostgreSQL's default PUBLIC grant). Not exploitable today because the guard's function allowlist
   refuses them, but one defense layer is missing. Also, `bench_m` on the server is in the `tuned`
@@ -424,6 +430,7 @@ Plan: [docs/stage-3-plan.md](docs/stage-3-plan.md).
 | 2026-12-06 | "Why LightGBM" answered by a measured comparison (cost line, ridge, random forest, plain and residual boosting) with settings fixed a priori; residual boosting kept | Tree models tie on the median; ours has the smallest p99 on unseen templates and extrapolates via the cost line; nothing was tuned on the test rows |
 | 2026-12-06 | README diagrams drawn as code (rough.js + Kalam, Playwright render), same style and colours as the user's reimbursement project; chart numbers copied from saved result files | Reproducible, editable, readable; every chart names its source file |
 | 2026-12-06 | Diagram toolkit's `node_modules` and fonts git-ignored (re-fetched by the commands in its README) | Keeps the repo small; the fonts are OFL and one `curl` away |
+| 2026-12-06 | History rewritten with git-filter-repo: co-author trailers removed from all 72 commits, the local working-guide file purged and now git-ignored; commands table moved to `docs/commands.md`; force-pushed | The owner wants the commit history and contributor list to show only their own name |
 
 ## Open questions
 
