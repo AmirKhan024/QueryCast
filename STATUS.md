@@ -65,10 +65,10 @@ collector from `pg_stat_statements`; PR-comment bot only if time remains.
       split p90 / p99: cost line 4.22 / 20.3, ridge 2.94 / 11.8, random forest 2.05 / 6.9, plain
       boosting 2.09 / 7.6, residual boosting (ours) 2.05 / 5.9; tree models tie on the median
       (1.20-1.23); grouped 5-fold p90 plain 2.33 vs ours 2.40 (noise). Tests: 632 passed.
-- [ ] **Next: push the README** (ask first), then **deploy** (start the server, ~$0.04/h, after
-      `aws login --profile querycast --region ap-southeast-2`); take live screenshots including
-      Grafana for the README; stop the server. The collector is CLI-only; on the server it runs in
-      the `tools` container with both `-f` files.
+- [x] **Pushed and deployed** (2026-12-06, user's OK; AWS log Step 21): `ff2b70f` live, then the
+      README screenshots were retaken from the live site plus the Grafana dashboard, and the server
+      was stopped again. The collector is CLI-only; on the server it runs in the `tools` container
+      with both `-f` files.
 - [ ] Then: the user's study time and a mock interview. The PR-comment bot is optional.
 
 ## Stage 4 progress

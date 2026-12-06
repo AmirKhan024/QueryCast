@@ -43,7 +43,10 @@ def shot(page, name: str, full: bool = False, clip_to: str | None = None) -> Non
 
 with sync_playwright() as p:
     browser = p.chromium.launch()
-    page = browser.new_page(viewport={"width": 1280, "height": 900}, device_scale_factor=1.25)
+    # bypass_csp: the live site's strict CSP (script-src 'self') blocks Playwright's own wait scripts.
+    page = browser.new_page(
+        viewport={"width": 1280, "height": 900}, device_scale_factor=1.25, bypass_csp=True
+    )
     page.goto(BASE + "/")
     page.wait_for_function("document.querySelectorAll('#example option').length > 1")
     page.wait_for_timeout(500)
@@ -78,4 +81,10 @@ with sync_playwright() as p:
     pick(page, "Refused")
     predict(page)
     shot(page, "06-refused", clip_to="main")
+
+    if BASE.startswith("https://"):  # the live server also serves the public Grafana dashboard
+        tall = browser.new_page(viewport={"width": 1600, "height": 1300}, device_scale_factor=1)
+        tall.goto(BASE + "/grafana/d/querycast?orgId=1&from=now-30m&to=now&kiosk")
+        tall.wait_for_timeout(8000)  # let every panel query Prometheus and draw
+        shot(tall, "07-grafana")
     browser.close()

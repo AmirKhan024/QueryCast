@@ -93,16 +93,17 @@ typical prediction is within 23% of the measured time, whether it is too high or
 
 ## See it in action
 
-Screenshots of the real app (local stack, every number comes from the running service). They are
+Screenshots of the **live server** on AWS, taken 2026-12-06. Every number is a real output of
+the deployed model, which was trained on the measuring server (AWS `m7i-flex.large`). They are
 made by [`assets/screenshots/take_screenshots.py`](assets/screenshots/take_screenshots.py).
 
 <table>
 <tr>
 <td width="50%"><img src="assets/screenshots/01-home.png" alt="Home page"><br><b>1. The page.</b> Pick an example or paste a <code>SELECT</code>, and choose a data size (100K to 20M call records).</td>
-<td width="50%"><img src="assets/screenshots/02-fast-query.png" alt="Fast query"><br><b>2. A fast query.</b> The last 100 calls of one subscriber out of 20M: <b>0.05 ms</b> (range 0.02 to 0.13 ms). PostgreSQL's own cost, converted to time, would say 0.72 ms.</td>
+<td width="50%"><img src="assets/screenshots/02-fast-query.png" alt="Fast query"><br><b>2. A fast query.</b> The last 100 calls of one subscriber out of 20M: <b>0.06 ms</b> (range 0.03 to 0.15 ms). PostgreSQL's own cost, converted to time, would say 1.0 ms.</td>
 </tr>
 <tr>
-<td><img src="assets/screenshots/03-slow-query.png" alt="Slow query"><br><b>3. A slow query.</b> Counting daily active callers over 20M calls: <b>711 ms, SLOW</b>, range 297 ms to 1.7 s. Nothing was executed to get this.</td>
+<td><img src="assets/screenshots/03-slow-query.png" alt="Slow query"><br><b>3. A slow query.</b> Counting daily active callers over 20M calls: <b>2.0 s, SLOW</b>, range 809 ms to 4.8 s. Nothing was executed to get this.</td>
 <td><img src="assets/screenshots/04-risky-plan.png" alt="Risky plan warning"><br><b>4. A risk warning.</b> A plan that relies on <code>LIMIT</code> stopping early. Such plans had larger errors in testing, so the range shown is the one measured on exactly those plans.</td>
 </tr>
 <tr>
@@ -110,6 +111,14 @@ made by [`assets/screenshots/take_screenshots.py`](assets/screenshots/take_scree
 <td><img src="assets/screenshots/06-refused.png" alt="Refused query"><br><b>6. Hostile SQL is refused.</b> A <code>DELETE</code> hidden in a CTE is caught by PostgreSQL's own parser before anything reaches the database.</td>
 </tr>
 </table>
+
+**7. The live monitoring dashboard** ([open it](https://16-179-62-229.sslip.io/grafana/), public and
+read-only). Shown here: the HTTPS check, firing alerts, request rate, 5xx share, prediction p95
+and certificate lifetime; then traffic and latency per route; refused SQL by reason and
+predictions by verdict; and server and PostgreSQL health. The traffic in this picture is a few
+minutes of demo requests sent right after a deploy.
+
+![Grafana dashboard](assets/screenshots/07-grafana.png)
 
 ## How a request works, step by step
 

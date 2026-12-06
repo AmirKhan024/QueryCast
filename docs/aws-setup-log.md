@@ -604,3 +604,19 @@ disk 26% free; `pg_up` 1; no alerts firing. Public: `/grafana/` 200, `/metrics` 
 inside Alertmanager (`amtool alert add QueryCastTest …`, command in CLAUDE.md). Alertmanager's
 counters: `alertmanager_notifications_total{integration="sns"} 1`, every
 `notifications_failed_total` reason 0. Then the server was stopped again (Step 15's command).
+
+## Step 21 – Deploy Stage 5 and take live screenshots (Claude, 2026-12-06, ~$0.04/h while running)
+
+1. The user signed in (`aws login --profile querycast --region ap-southeast-2`). Claude started
+   the instance (`aws ec2 start-instances ... i-06532610c18901528`, then `aws ec2 wait
+   instance-running`). `/ready` answered `ready` within a minute.
+2. Pushed `ff2b70f` (Stage 5 collector + illustrated README). CI run 47637038536: all four jobs
+   passed, and the deploy job logged `deploying ff2b70f (was d8be4ee)` → `deployed ff2b70f`.
+   `/api/info` afterwards: model `gbm_20261203T172340Z`, `plans_match_reference: true`,
+   LLM explanations on.
+3. Six minutes of light demo traffic (52 requests, 10 a minute, below the 30-a-minute limit),
+   then `python assets/screenshots/take_screenshots.py https://16-179-62-229.sslip.io` saved the
+   README screenshots from the live site and the Grafana dashboard. The site's strict CSP
+   (`script-src 'self'`) blocked Playwright's own helper scripts, so the screenshot browser uses
+   `bypass_csp=True`. That setting is only in the test browser; the site is unchanged.
+4. The instance was stopped again after the README deploy (Step 15's command).
